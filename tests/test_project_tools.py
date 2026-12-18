@@ -1,3 +1,4 @@
+import hashlib
 import json
 import struct
 import tempfile
@@ -28,6 +29,41 @@ class ProjectToolsTests(unittest.TestCase):
             "prepared_assets": {"banner_frames": "banner_frames/"}
         }), encoding="utf-8")
         return project
+
+    def make_sound_bin(self, project: Path) -> Path:
+        meta = project / "meta"
+        meta.mkdir(exist_ok=True)
+        payload = b"RIFF" + struct.pack("<I", 4) + b"WAVE"
+        data = (
+            b"IMD5"
+            + struct.pack(">I", len(payload))
+            + bytes(8)
+            + hashlib.md5(payload).digest()
+            + payload
+        )
+        sound_bin = meta / "sound.bin"
+        sound_bin.write_bytes(data)
+        manifest_path = project / "project.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["prepared_assets"]["sound_bin"] = "meta/sound.bin"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        return sound_bin
+
+    def test_validates_wii_sound_bin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = self.make_project(Path(tmp))
+            self.make_sound_bin(project)
+            self.assertEqual(validate_project(project), [])
+
+    def test_rejects_corrupt_wii_sound_bin_checksum(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = self.make_project(Path(tmp))
+            sound_bin = self.make_sound_bin(project)
+            data = bytearray(sound_bin.read_bytes())
+            data[-1] ^= 0xFF
+            sound_bin.write_bytes(data)
+            problems = validate_project(project)
+            self.assertTrue(any("IMD5 checksum" in problem for problem in problems))
 
     def test_valid_project(self):
         with tempfile.TemporaryDirectory() as tmp:
