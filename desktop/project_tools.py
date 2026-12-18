@@ -7,6 +7,7 @@ icon.bin, sound.bin, installable WADs, or NAND installation packages.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import struct
 import sys
@@ -126,7 +127,26 @@ def validate_project(project_dir: Path) -> list[str]:
         if len(header) < 12 or header[:4] != b"RIFF" or header[8:12] != b"WAVE":
             problems.append(f"Audio asset is missing or is not a RIFF/WAVE file: {sound}")
 
-    if not any((banner, icon, sound)):
+    sound_bin = assets.get("sound_bin")
+    if sound_bin:
+        sound_path = _safe_asset_path(project_dir, sound_bin)
+        try:
+            data = sound_path.read_bytes() if sound_path.is_file() else b""
+        except OSError:
+            data = b""
+        if len(data) < 44 or data[:4] != b"IMD5":
+            problems.append(f"Wii sound asset is missing or has no IMD5 header: {sound_bin}")
+        else:
+            declared_size = struct.unpack(">I", data[4:8])[0]
+            payload = data[0x20:]
+            if declared_size != len(payload) or data[8:16] != bytes(8):
+                problems.append(f"Wii sound asset has an invalid IMD5 header: {sound_bin}")
+            elif hashlib.md5(payload).digest() != data[16:32]:
+                problems.append(f"Wii sound asset has an invalid IMD5 checksum: {sound_bin}")
+            elif len(payload) < 12 or payload[:4] != b"RIFF" or payload[8:12] != b"WAVE":
+                problems.append(f"Wii sound asset is not a supported PCM WAV: {sound_bin}")
+
+    if not any((banner, icon, sound, sound_bin)):
         problems.append("Project does not reference any prepared assets.")
     return problems
 
