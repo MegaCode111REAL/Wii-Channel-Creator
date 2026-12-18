@@ -106,7 +106,7 @@ class Creator:
         if p: self.output.set(p)
 
     def _check(self):
-        missing = [x for x in ("ffmpeg",) if not shutil.which(x)]
+        missing = [x for x in ("ffmpeg", "ffprobe") if not shutil.which(x)]
         self.status.set("Missing tools: " + ", ".join(missing) if missing else "FFmpeg detected · Ready")
 
     def _prepare(self):
@@ -133,7 +133,7 @@ class Creator:
                    "-vf", f"fps=15,scale={width}:{height}:force_original_aspect_ratio=decrease,"
                           f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black",
                    "-frames:v", "180", str(target / "frame_%04d.png")])
-        return len(list(target.glob("frame_*.png")))
+        frame_count = len(list(target.glob("frame_*.png")))\n        if frame_count == 0:\n            raise RuntimeError(f"No video frames were produced for {source}")\n        return frame_count
 
     def _worker(self):
         try:
