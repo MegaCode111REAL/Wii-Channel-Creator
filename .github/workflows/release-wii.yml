@@ -19,7 +19,8 @@ jobs:
           repository: GRRLIB/GRRLIB
           path: third_party/GRRLIB
       - name: Check Python syntax
-        run: python3 -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/wad_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py
+        run: |
+          python3 -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/wad_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py
           python3 -m unittest discover -s tests -v
       - name: Build Wii application and install GRRLIB dependencies
         run: |
