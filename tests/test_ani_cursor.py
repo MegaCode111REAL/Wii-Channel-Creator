@@ -1,10 +1,11 @@
+import io
 import struct
 import unittest
 from unittest.mock import patch
 
 from PIL import Image
 
-from scripts.extract_ani_cursor import CursorError, chunks, read_ani, sample_frames
+from scripts.extract_ani_cursor import CursorError, chunks, decode_cur, read_ani, sample_frames
 
 
 def riff_chunk(kind: bytes, payload: bytes) -> bytes:
@@ -17,6 +18,17 @@ class AniCursorTests(unittest.TestCase):
         payload = riff_chunk(b"ONE!", b"abc") + riff_chunk(b"TWO!", b"1234")
         parsed = list(chunks(payload, 0, len(payload)))
         self.assertEqual(parsed, [(b"ONE!", b"abc"), (b"TWO!", b"1234")])
+
+    def test_decodes_png_backed_cur_directory(self):
+        image = Image.new("RGBA", (32, 32), (255, 30, 120, 200))
+        stream = io.BytesIO()
+        image.save(stream, format="PNG")
+        png = stream.getvalue()
+        directory = struct.pack("<HHH", 0, 2, 1)
+        entry = struct.pack("<BBBBHHII", 32, 32, 0, 0, 3, 4, len(png), 22)
+        decoded = decode_cur(directory + entry + png)
+        self.assertEqual(decoded.size, (32, 32))
+        self.assertEqual(decoded.getpixel((0, 0)), (255, 30, 120, 200))
 
     def test_read_ani_extracts_embedded_cursor_resources_and_sequence(self):
         frames = riff_chunk(b"icon", b"frame-a") + riff_chunk(b"icon", b"frame-b")
