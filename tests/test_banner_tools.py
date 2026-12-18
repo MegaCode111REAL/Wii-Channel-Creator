@@ -2,6 +2,7 @@ import hashlib
 import struct
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 from libWiiPy.archive.lz77 import compress_lz77
@@ -10,6 +11,7 @@ from libWiiPy.archive.u8 import U8Archive, pack_u8
 from desktop.banner_tools import (
     BannerBuildError,
     build_channel_banner_app,
+    build_sound_bin,
     validate_banner_components,
 )
 
@@ -66,6 +68,37 @@ class BannerToolsTests(unittest.TestCase):
             self.assertTrue({"meta", "banner.bin", "icon.bin", "sound.bin"}.issubset(
                 set(archive.file_name_list)
             ))
+
+    def test_build_sound_bin_from_pcm_wav(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wav_path = root / "sound.wav"
+            with wave.open(str(wav_path), "wb") as audio:
+                audio.setnchannels(1)
+                audio.setsampwidth(2)
+                audio.setframerate(32000)
+                audio.writeframes(struct.pack("<100h", *([0] * 100)))
+
+            output = build_sound_bin(wav_path, root / "meta" / "sound.bin")
+            data = output.read_bytes()
+            payload = data[0x20:]
+            self.assertEqual(data[:4], b"IMD5")
+            self.assertEqual(struct.unpack(">I", data[4:8])[0], len(payload))
+            self.assertEqual(hashlib.md5(payload).digest(), data[16:32])
+            self.assertEqual(payload[:4], b"RIFF")
+            self.assertEqual(payload[8:12], b"WAVE")
+
+    def test_rejects_non_pcm_wav_for_sound_bin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            wav_path = root / "wrong.wav"
+            with wave.open(str(wav_path), "wb") as audio:
+                audio.setnchannels(1)
+                audio.setsampwidth(1)
+                audio.setframerate(32000)
+                audio.writeframes(bytes(100))
+            with self.assertRaises(BannerBuildError):
+                build_sound_bin(wav_path, root / "meta" / "sound.bin")
 
     def test_rejects_corrupt_imd5_checksum(self):
         with tempfile.TemporaryDirectory() as tmp:
