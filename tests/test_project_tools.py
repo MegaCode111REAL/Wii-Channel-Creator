@@ -7,7 +7,7 @@ from pathlib import Path
 from desktop.project_tools import ProjectError, export_project, validate_project
 
 PNG_1X1 = (
-    b"\\x89PNG\\r\\n\\x1a\\n"
+    b"\x89PNG\r\n\x1a\n"
     + struct.pack(">I", 13)
     + b"IHDR"
     + struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
