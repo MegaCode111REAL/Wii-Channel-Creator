@@ -98,6 +98,52 @@ def check_external_tools() -> bool:
     return ok
 
 
+def check_wii_toolchain() -> bool:
+    """Check the separate devkitPro toolchain used to build the Wii executable."""
+    print("\\nChecking Wii development tools:")
+    ok = True
+    for tool in ("make", "powerpc-eabi-gcc"):
+        path = shutil.which(tool)
+        if path:
+            print(f"  OK: {tool}: {path}")
+        else:
+            ok = False
+            print(f"  MISSING: {tool}")
+
+    devkitpro = os.environ.get("DEVKITPRO")
+    devkitppc = os.environ.get("DEVKITPPC")
+    if not devkitpro or not devkitppc:
+        ok = False
+        print("  MISSING: DEVKITPRO and/or DEVKITPPC environment variables")
+    else:
+        print(f"  OK: DEVKITPRO={devkitpro}")
+        print(f"  OK: DEVKITPPC={devkitppc}")
+
+    if devkitpro:
+        root = Path(devkitpro)
+        include_candidates = [
+            root / "portlibs" / "wii" / "include" / "grrlib.h",
+            root / "libogc" / "include" / "grrlib.h",
+        ]
+        library_candidates = [
+            root / "portlibs" / "wii" / "lib" / "libgrrlib.a",
+            root / "libogc" / "lib" / "wii" / "libgrrlib.a",
+        ]
+        if any(path.is_file() for path in include_candidates):
+            print("  OK: GRRLIB headers")
+        else:
+            ok = False
+            print("  MISSING: GRRLIB headers (install GRRLIB into Wii portlibs)")
+        if any(path.is_file() for path in library_candidates):
+            print("  OK: GRRLIB library")
+        else:
+            ok = False
+            print("  MISSING: libgrrlib.a (build/install GRRLIB)")
+    if not ok:
+        print("  See wii/README.md for the Wii toolchain and GRRLIB setup.")
+    return ok
+
+
 def launch(interpreter: Path) -> None:
     if not DESKTOP_APP.is_file():
         raise SystemExit(f"Desktop application not found: {DESKTOP_APP}")
@@ -117,6 +163,8 @@ def main() -> int:
                         help="Launch the desktop application after setup.")
     parser.add_argument("--check-only", action="store_true",
                         help="Only check the current machine; do not create or modify a venv.")
+    parser.add_argument("--check-wii", action="store_true",
+                        help="Also verify devkitPPC, make, and the GRRLIB development library.")
     args = parser.parse_args()
 
     print("Wii Channel Creator · Development setup")
@@ -130,7 +178,8 @@ def main() -> int:
         print("\nChecking current Python Tkinter:")
         tkinter_ok = run([sys.executable, "-c", "import tkinter"], check=False).returncode == 0
         print("  " + ("OK: tkinter" if tkinter_ok else "MISSING/BROKEN: tkinter"))
-        return 0 if tools_ok and tkinter_ok else 1
+        wii_ok = check_wii_toolchain() if args.check_wii else True
+        return 0 if tools_ok and tkinter_ok and wii_ok else 1
 
     interpreter = create_environment(args.force_venv)
     if not args.no_install:
