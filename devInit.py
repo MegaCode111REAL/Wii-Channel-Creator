@@ -66,6 +66,8 @@ def check_python_modules(interpreter: Path) -> bool:
         "PyInstaller": "import PyInstaller",
         "project_tools": "import sys; sys.path.insert(0, 'desktop'); import project_tools",
         "wad_tools": "import sys; sys.path.insert(0, 'desktop'); import wad_tools",
+        "libWiiPy": "import libWiiPy; from libWiiPy.archive.u8 import U8Archive, IMETHeader",
+        "banner_tools": "import sys; sys.path.insert(0, 'desktop'); import banner_tools",
     }
     ok = True
     for name, statement in checks.items():
