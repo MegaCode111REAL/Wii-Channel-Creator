@@ -39,6 +39,35 @@ def ensure_supported_python() -> None:
             "Install a supported Python version and rerun devInit.py."
         )
 
+    # Tkinter is part of the base Python installation, not a pip dependency.
+    # Check it before creating a venv so a broken base interpreter does not
+    # produce an environment that can never launch this Tk desktop app.
+    tkinter_check = subprocess.run(
+        [sys.executable, "-c", "import tkinter; import _tkinter"],
+        cwd=ROOT,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    if tkinter_check.returncode:
+        print("\\nTkinter is not available in the selected Python interpreter.")
+        if platform.system() == "Darwin" and sys.prefix.startswith("/opt/homebrew"):
+            version = f"{sys.version_info.major}.{sys.version_info.minor}"
+            print(
+                "This Homebrew Python installs Tkinter separately. "
+                f"Ask the Homebrew administrator to install the matching formula:\\n"
+                f"  brew install python-tk@{version}"
+            )
+        else:
+            print(
+                "Install or select a Python distribution that includes Tcl/Tk support. "
+                "On macOS, the official python.org installer includes Tcl/Tk."
+            )
+        detail = tkinter_check.stderr.strip().splitlines()
+        if detail:
+            print("Interpreter error: " + detail[-1])
+        raise SystemExit(1)
+
 
 def create_environment(force: bool = False) -> Path:
     interpreter = venv_python()
