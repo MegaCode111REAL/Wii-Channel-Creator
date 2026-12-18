@@ -30,7 +30,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build desktop application
         run: python -m PyInstaller --clean --noconfirm WiiChannelCreator.spec
-      - name: Verify and stage macOS app bundle
+      - name: Package and verify macOS disk image
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -42,33 +42,49 @@ jobs:
           APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
           test -n "$APP_EXECUTABLE"
           test -x "$APP/Contents/MacOS/$APP_EXECUTABLE"
+
           mkdir -p artifact-staging/macos
-          ditto "$APP" "artifact-staging/macos/WiiChannelCreator.app"
-      - name: Upload macOS app
+          DMG="artifact-staging/macos/WiiChannelCreator-macOS.dmg"
+          hdiutil create -quiet -volname "Wii Channel Creator" \
+            -srcfolder "$APP" -ov -format UDZO "$DMG"
+
+          MOUNT_POINT="$RUNNER_TEMP/wcc-dmg-check"
+          mkdir -p "$MOUNT_POINT"
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$MOUNT_POINT" "$DMG"
+          test -d "$MOUNT_POINT/WiiChannelCreator.app/Contents"
+          test -f "$MOUNT_POINT/WiiChannelCreator.app/Contents/Info.plist"
+          MOUNTED_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$MOUNT_POINT/WiiChannelCreator.app/Contents/Info.plist")"
+          test -x "$MOUNT_POINT/WiiChannelCreator.app/Contents/MacOS/$MOUNTED_EXECUTABLE"
+          hdiutil detach -quiet "$MOUNT_POINT"
+      - name: Upload macOS disk image
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
         with:
           name: WiiChannelCreator-macOS
-          # The wildcard keeps the .app directory itself inside the artifact.
-          # Uploading the .app path directly made Contents/ the archive root.
-          path: artifact-staging/macos/*
+          path: artifact-staging/macos/WiiChannelCreator-macOS.dmg
           if-no-files-found: error
-      - name: Verify downloaded macOS artifact keeps the .app wrapper
+      - name: Verify downloaded macOS disk image
         if: runner.os == 'macOS'
         uses: actions/download-artifact@v4
         with:
           name: WiiChannelCreator-macOS
           path: artifact-check
-      - name: Check downloaded macOS bundle layout
+      - name: Verify downloaded macOS app bundle
         if: runner.os == 'macOS'
         shell: bash
         run: |
           set -euo pipefail
-          APP="artifact-check/WiiChannelCreator.app"
+          DMG="artifact-check/WiiChannelCreator-macOS.dmg"
+          test -f "$DMG"
+          MOUNT_POINT="$RUNNER_TEMP/wcc-downloaded-dmg-check"
+          mkdir -p "$MOUNT_POINT"
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$MOUNT_POINT" "$DMG"
+          APP="$MOUNT_POINT/WiiChannelCreator.app"
           test -d "$APP/Contents"
           test -f "$APP/Contents/Info.plist"
-          test -d "$APP/Contents/MacOS"
-          echo "Verified: WiiChannelCreator.app/Contents/... is preserved in the artifact."
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          test -x "$APP/Contents/MacOS/$EXECUTABLE"
+          hdiutil detach -quiet "$MOUNT_POINT"
       - name: Upload Windows application
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
