@@ -6,7 +6,7 @@ import wave
 from pathlib import Path
 
 from libWiiPy.archive.lz77 import compress_lz77
-from libWiiPy.archive.u8 import U8Archive, pack_u8
+from libWiiPy.archive.u8 import IMETHeader, U8Archive, pack_u8
 
 from desktop.banner_tools import (
     BannerBuildError,
@@ -58,9 +58,11 @@ class BannerToolsTests(unittest.TestCase):
             data = output.read_bytes()
             self.assertEqual(data[0x80:0x84], b"IMET")
             archive = U8Archive()
-            archive.load(data)
-            self.assertEqual(archive.imet_header.channel_names[1], "Test Channel")
-            self.assertEqual(archive.imet_header.sizes, [
+            archive.load(data[0x640:])
+            imet = IMETHeader()
+            imet.load(data[0x40:0x640])
+            self.assertEqual(imet.channel_names[1], "Test Channel")
+            self.assertEqual(imet.sizes, [
                 (meta / "icon.bin").stat().st_size,
                 (meta / "banner.bin").stat().st_size,
                 (meta / "sound.bin").stat().st_size,
