@@ -133,38 +133,67 @@ class Creator:
                    "-vf", f"fps=15,scale={width}:{height}:force_original_aspect_ratio=decrease,"
                           f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black",
                    "-frames:v", "180", str(target / "frame_%04d.png")])
-        frame_count = len(list(target.glob("frame_*.png")))\n        if frame_count == 0:\n            raise RuntimeError(f"No video frames were produced for {source}")\n        return frame_count
+        frame_count = len(list(target.glob("frame_*.png")))
+        if frame_count == 0:
+            raise RuntimeError(f"No video frames were produced for {source}")
+        return frame_count
 
-    def _worker(self):
+    def _worker(self, banner, icon, audio, output):
         try:
-            base = Path(self.output.get()).expanduser(); base.mkdir(parents=True, exist_ok=True)
+            base = Path(output).expanduser()
+            base.mkdir(parents=True, exist_ok=True)
             project = base / ("WiiChannelProject-" + datetime.now().strftime("%Y%m%d-%H%M%S"))
             project.mkdir()
             b, i, a = banner, icon, audio
             inputs = {}
-            if b: inputs["banner_video"] = {"source_name": Path(b).name,
-                "frames": self._frames(b, project/"banner_frames", 640, 480), "size": [640,480]}
-            if i: inputs["icon_video"] = {"source_name": Path(i).name,
-                "frames": self._frames(i, project/"icon_frames", 128, 96), "size": [128,96]}
+            if b:
+                inputs["banner_video"] = {
+                    "source_name": Path(b).name,
+                    "frames": self._frames(b, project / "banner_frames", 640, 480),
+                    "size": [640, 480],
+                }
+            if i:
+                inputs["icon_video"] = {
+                    "source_name": Path(i).name,
+                    "frames": self._frames(i, project / "icon_frames", 128, 96),
+                    "size": [128, 96],
+                }
             if a:
-                self._run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", a,
-                           "-vn", "-ac", "1", "-ar", "32000", "-sample_fmt", "s16",
-                           str(project/"sound.wav")])
-                inputs["audio"] = {"source_name": Path(a).name, "prepared_file": "sound.wav",
-                                   "format": "WAV PCM 16-bit mono 32000 Hz"}
-            manifest = {"format": "wii-channel-creator-project", "schema_version": 1,
-                "created_utc": datetime.now(timezone.utc).isoformat(), "project_name": project.name,
-                "inputs": inputs, "prepared_assets": {
+                self._run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", a,
+                    "-vn", "-ac", "1", "-ar", "32000", "-sample_fmt", "s16",
+                    str(project / "sound.wav"),
+                ])
+                if not (project / "sound.wav").is_file() or (project / "sound.wav").stat().st_size == 0:
+                    raise RuntimeError("FFmpeg did not produce a valid audio output.")
+                inputs["audio"] = {
+                    "source_name": Path(a).name,
+                    "prepared_file": "sound.wav",
+                    "format": "WAV PCM 16-bit mono 32000 Hz",
+                }
+            manifest = {
+                "format": "wii-channel-creator-project",
+                "schema_version": 1,
+                "created_utc": datetime.now(timezone.utc).isoformat(),
+                "project_name": project.name,
+                "inputs": inputs,
+                "prepared_assets": {
                     "banner_frames": "banner_frames/" if b else None,
                     "icon_frames": "icon_frames/" if i else None,
-                    "sound": "sound.wav" if a else None},
+                    "sound": "sound.wav" if a else None,
+                },
                 "status": "prepared-media-not-a-wii-channel",
-                "notes": ["PNG/WAV assets are not banner.bin, icon.bin or sound.bin.",
-                          "A real channel needs valid U8/IMET, TPL, BRLYT/BRLAN and sound packaging.",
-                          "No WAD was created; no console storage was modified."]}
-            (project/"project.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-            (project/"README.txt").write_text("Prepared source media only; not an installable Wii channel/WAD.\n",
-                                              encoding="utf-8")
+                "notes": [
+                    "PNG/WAV assets are not banner.bin, icon.bin or sound.bin.",
+                    "A real channel needs valid U8/IMET, TPL, BRLYT/BRLAN and sound packaging.",
+                    "No WAD was created; no console storage was modified.",
+                ],
+            }
+            (project / "project.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+            (project / "README.txt").write_text(
+                "Prepared source media only; not an installable Wii channel/WAD.\n",
+                encoding="utf-8",
+            )
             self.root.after(0, lambda: self._done(project))
         except Exception as exc:
             self.root.after(0, lambda message=str(exc): self._error(message))
