@@ -19,3 +19,7 @@ WiiXplorer by Dimok and contributors is a design and navigation reference only. 
 The native Wii application is built using devkitPro's devkitPPC toolchain and libogc. Refer to their upstream project licenses and notices:
 - https://github.com/devkitPro
 - https://github.com/devkitPro/libogc
+
+## Supplied Wii hand cursor artwork
+
+The repository owner supplied the Windows ANI/CUR cursor artwork in the repository root. The Wii release build extracts its embedded cursor frames for use as the Wii Remote pointer. The original filenames identify SweezyCursors as the source; this artwork is separate from the project's GPL-3.0-or-later code and GRRLIB's MIT license. Retain the original creator/source attribution and check the source artwork's terms before redistributing it outside this repository.
