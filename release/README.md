@@ -1,0 +1,1 @@
+The release workflow creates `WiiChannelCreator-HBC.zip`. Its root contains exactly one folder: `WiiChannelCreator/`, containing `boot.dol`, `meta.xml`, and `icon.png` (128x48 PNG). Extract that folder into `SD:/apps/` or `USB:/apps/`. Do not distribute the repository source tree as the HBB app archive.
