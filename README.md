@@ -42,7 +42,7 @@ python3 desktop/project_tools.py export /path/to/project --output /path/to/proje
 
 Install devkitPro's Wii toolchain, libogc, GRRLIB and GRRLIB's required Wii portlibs. See [wii/README.md](wii/README.md) for the exact dependency list and build commands. Run `make` inside `wii/`.
 
-The native app currently provides a graphical SD/USB browser with a Wii Remote pointer, folder navigation, scrolling, and recognition of project folders (`project.json`) and Homebrew app folders (`boot.dol`).
+The native app currently provides a graphical SD/USB browser with a Wii Remote pointer, folder navigation, scrolling, PNG image preview, and recognition of project folders (`project.json`) and Homebrew app folders (`boot.dol`).
 
 ## Homebrew Channel / Open Shop Channel package
 
