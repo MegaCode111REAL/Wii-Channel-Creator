@@ -29,7 +29,9 @@ Useful setup options:
 - `python3 devInit.py --force-venv` — recreate the local environment.
 - `python3 devInit.py --no-install` — create/check the environment without pip installation.
 
-The desktop app accepts separate optional banner video, icon video and audio inputs. It prepares PNG frame sequences and PCM WAV audio in a project folder. The **Validate** and **Export ZIP** controls check the project manifest and create a portable source-assets archive. **Build 00000000.app** validates supplied IMD5-wrapped banner/icon/sound files and packages them into an IMET + U8 channel banner container. **Inspect WAD** checks the outer section table and alignment. **Pack WAD** assembles user-supplied certificate-chain, ticket, TMD and encrypted-content sections into an aligned outer container, with an optional footer. It does not create or alter signatures, tickets, TMDs, title keys or encrypted content.
+The desktop app is a five-step channel builder: choose a banner video, choose an icon image/video, choose optional audio, name the channel, then build. It automatically samples up to 8 seconds of banner video at 1.5 fps, centre-crops to 4:3 and creates RGB5A3 TPL textures plus BRLYT/BRLAN animation data. Icon video uses up to two frames; still images create a static icon. Audio is trimmed to 3 seconds, converted to mono 32 kHz DSP-ADPCM/BNS, and wrapped as a Wii sound component. The app generates and validates `meta/banner.bin`, `meta/icon.bin`, `meta/sound.bin`, then builds the IMET/U8 `00000000.app` banner-content container. Source frames and a project manifest are kept beside the outputs.
+
+**Important:** `00000000.app` is channel banner/content data, not a complete installable WAD. The advanced **Inspect WAD** tool checks the outer section table and alignment. **Assemble existing WAD sections** only packages user-supplied certificate-chain, ticket, TMD and encrypted-content sections; it does not create or alter signatures, tickets, TMDs, title keys or encrypted content.
 
 Command-line project checks are also available:
 
@@ -45,7 +47,7 @@ python3 desktop/wad_tools.py assemble --cert cert.bin --ticket ticket.bin --tmd 
 
 Install devkitPro's Wii toolchain, libogc, GRRLIB and GRRLIB's required Wii portlibs. See [wii/README.md](wii/README.md) for the exact dependency list and build commands. Run `make` inside `wii/`.
 
-The native app currently provides a graphical SD/USB browser with a Wii Remote pointer, folder navigation, scrolling, PNG image preview, and recognition of project folders (`project.json`) and Homebrew app folders (`boot.dol`).
+The native app provides a graphical SD/USB browser with folder navigation, scrolling, PNG image preview, recognition of project folders (`project.json`) and Homebrew app folders (`boot.dol`), and an animated Wii hand pointer. The release workflow extracts eight frames from the repository's Windows ANI cursor (using the CUR file as a fallback) and embeds them into the Wii executable.
 
 ## Downloading the macOS desktop app
 
@@ -59,7 +61,7 @@ A release archive has one app directory at its root, named `WiiChannelCreator/`,
 
 ## Important implementation boundaries
 
-Prepared PNG frames and WAV audio are source assets, not Wii channel files. Real channel banners require valid U8/IMET archives, TPL textures, BRLYT/BRLAN layout/animation data and the correct sound container. The desktop app still does **not** convert prepared PNG/WAV media directly into valid BRLYT/BRLAN layouts, TPL textures, or the required banner/icon animation files; those must be supplied as valid banner.bin and icon.bin inputs. The new 00000000.app builder only wraps user-supplied valid components with IMET/U8. Its WAD assembler only packages user-supplied sections; it does not create or verify signatures, tickets, TMDs or encrypted content, so installability is not established. The project does not install channels or write to NAND.
+The desktop app now generates the channel's banner, icon and sound components from ordinary media and wraps them into `00000000.app`. It does **not** create a complete installable WAD: valid title metadata, ticket, certificates and encrypted content are separate inputs, and this project does not create signatures, tickets, title keys or encrypted content. It does not install channels or write to NAND.
 
 The Wii browser currently identifies Homebrew app folders but does not launch their DOL files. Wii game images are not treated as DOL executables and are not launched directly.
 
