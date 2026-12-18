@@ -42,6 +42,13 @@ static bool show_hidden = false;
 static bool preview_active = false;
 static GRRLIB_texImg *preview_texture = NULL;
 static char preview_path[PATH_SIZE] = "";
+static int detail_mode = 0; /* 1 = Homebrew app, 2 = prepared project */
+static char detail_path[PATH_SIZE] = "";
+static char detail_title[128] = "";
+static char detail_line1[192] = "";
+static char detail_line2[192] = "";
+static char detail_line3[192] = "";
+static char detail_line4[192] = "";
 
 static const u32 C_BG       = RGBA(232, 245, 251, 255);
 static const u32 C_NAVY     = RGBA(8, 67, 108, 255);
@@ -58,6 +65,81 @@ static bool has_suffix(const char *name, const char *suffix) {
     size_t a = strlen(name), b = strlen(suffix);
     if (b > a) return false;
     return strcasecmp(name + a - b, suffix) == 0;
+}
+
+static void read_xml_tag(const char *path, const char *tag, char *out, size_t out_size) {
+    FILE *file = fopen(path, "r");
+    char line[512], open_tag[64], close_tag[64];
+    snprintf(out, out_size, "Not specified");
+    if (!file) return;
+    snprintf(open_tag, sizeof(open_tag), "<%s>", tag);
+    snprintf(close_tag, sizeof(close_tag), "</%s>", tag);
+    while (fgets(line, sizeof(line), file)) {
+        char *start = strstr(line, open_tag);
+        if (start) {
+            char *end;
+            start += strlen(open_tag);
+            end = strstr(start, close_tag);
+            if (end) {
+                size_t n = (size_t)(end - start);
+                if (n >= out_size) n = out_size - 1;
+                memcpy(out, start, n);
+                out[n] = 0;
+                while (n > 0 && (out[n-1] == '\\r' || out[n-1] == '\\n' || out[n-1] == ' ')) out[--n] = 0;
+                fclose(file);
+                return;
+            }
+        }
+    }
+    fclose(file);
+}
+
+static void read_json_string(const char *path, const char *key, char *out, size_t out_size) {
+    FILE *file = fopen(path, "r");
+    char line[512], key_text[96];
+    snprintf(out, out_size, "Not specified");
+    if (!file) return;
+    snprintf(key_text, sizeof(key_text), "\\\"%s\\\"",
+             key);
+    while (fgets(line, sizeof(line), file)) {
+        char *value = strstr(line, key_text);
+        if (value) {
+            char *start = strchr(value, ':');
+            if (!start) continue;
+            start++;
+            while (*start == ' ' || *start == '\\t' || *start == '\\\"') start++;
+            char *end = start;
+            while (*end && *end != '\\\"' && *end != ',' && *end != '\\n' && *end != '\\r') end++;
+            size_t n = (size_t)(end - start);
+            if (n >= out_size) n = out_size - 1;
+            memcpy(out, start, n);
+            out[n] = 0;
+            fclose(file);
+            return;
+        }
+    }
+    fclose(file);
+}
+
+static void open_folder_details(const BrowserEntry *entry) {
+    detail_mode = entry->is_homebrew ? 1 : 2;
+    snprintf(detail_path, sizeof(detail_path), "%s", entry->path);
+    snprintf(detail_title, sizeof(detail_title), "%s", entry->name);
+    if (detail_mode == 1) {
+        char meta_path[PATH_SIZE];
+        snprintf(meta_path, sizeof(meta_path), "%s/meta.xml", entry->path);
+        read_xml_tag(meta_path, "coder", detail_line1, sizeof(detail_line1));
+        read_xml_tag(meta_path, "version", detail_line2, sizeof(detail_line2));
+        read_xml_tag(meta_path, "short_description", detail_line3, sizeof(detail_line3));
+        read_xml_tag(meta_path, "long_description", detail_line4, sizeof(detail_line4));
+    } else {
+        char manifest_path[PATH_SIZE];
+        snprintf(manifest_path, sizeof(manifest_path), "%s/project.json", entry->path);
+        read_json_string(manifest_path, "project_name", detail_line1, sizeof(detail_line1));
+        read_json_string(manifest_path, "created_utc", detail_line2, sizeof(detail_line2));
+        read_json_string(manifest_path, "status", detail_line3, sizeof(detail_line3));
+        snprintf(detail_line4, sizeof(detail_line4), "Open this folder to browse its prepared assets.");
+    }
 }
 
 static bool has_file(const char *folder, const char *name) {
@@ -131,6 +213,11 @@ static void switch_device(void) {
 static void enter_selected(void) {
     if (entry_count <= 0) return;
     if (entries[selected].is_dir) {
+        if (entries[selected].is_homebrew || entries[selected].is_project) {
+            open_folder_details(&entries[selected]);
+            snprintf(status_text, sizeof(status_text), "%s details", entries[selected].is_homebrew ? "Homebrew app" : "Project");
+            return;
+        }
         snprintf(current_path, sizeof(current_path), "%s", entries[selected].path);
         if (strstr(current_path, "/apps") || strstr(current_path, "apps/"))
             snprintf(status_text, sizeof(status_text), "Homebrew app folder");
@@ -183,7 +270,32 @@ static void draw_ui(void) {
     draw_button(430, 18, 82, "BROWSE", active_tab == 0);
     draw_button(520, 18, 96, "ABOUT", active_tab == 1);
 
-    if (preview_active && preview_texture) {
+    if (detail_mode != 0) {
+        GRRLIB_Rectangle(22, 91, 596, 324, C_WHITE, 1);
+        GRRLIB_Rectangle(22, 91, 596, 324, C_BORDER, 0);
+        draw_text(42, 111, 20, C_NAVY, detail_mode == 1 ? "Homebrew application" : "Prepared media project");
+        draw_text(42, 144, 17, C_TEXT, detail_title);
+        if (detail_mode == 1) {
+            draw_text(42, 187, 12, C_MUTED, "Coder");
+            draw_text(170, 187, 13, C_TEXT, detail_line1);
+            draw_text(42, 215, 12, C_MUTED, "Version");
+            draw_text(170, 215, 13, C_TEXT, detail_line2);
+            draw_text(42, 250, 12, C_MUTED, "Short description");
+            draw_text(42, 272, 13, C_TEXT, detail_line3);
+            draw_text(42, 310, 12, C_MUTED, "Description");
+            draw_text(42, 332, 11, C_TEXT, detail_line4);
+            draw_text(42, 375, 11, C_GREEN, "boot.dol detected");
+        } else {
+            draw_text(42, 187, 12, C_MUTED, "Project name");
+            draw_text(170, 187, 13, C_TEXT, detail_line1);
+            draw_text(42, 215, 12, C_MUTED, "Created");
+            draw_text(170, 215, 11, C_TEXT, detail_line2);
+            draw_text(42, 250, 12, C_MUTED, "Preparation status");
+            draw_text(42, 274, 12, C_TEXT, detail_line3);
+            draw_text(42, 332, 12, C_GREEN, "project.json detected");
+        }
+        draw_text(42, 393, 11, C_BLUE, "A  Browse folder");
+    } else if (preview_active && preview_texture) {
         f32 scale_x = 520.0f / preview_texture->w;
         f32 scale_y = 265.0f / preview_texture->h;
         f32 scale = scale_x < scale_y ? scale_x : scale_y;
@@ -246,7 +358,7 @@ static void draw_ui(void) {
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
     GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
     draw_text(24, 444, 12, C_MUTED, status_text);
-    draw_text(24, 463, 10, C_MUTED, preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Select   B Back   1 Switch SD/USB   HOME Exit");
+    draw_text(24, 463, 10, C_MUTED, detail_mode ? "A Browse folder   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Select   B Back   1 Switch SD/USB   HOME Exit");
 
     /* Wiimote pointer. */
     WPADData *wd = WPAD_Data(0);
@@ -299,7 +411,9 @@ int main(int argc, char **argv) {
         if (down & WPAD_BUTTON_HOME) break;
         if (down & WPAD_BUTTON_1) switch_device();
         if (down & WPAD_BUTTON_B) {
-            if (preview_active) {
+            if (detail_mode) {
+                detail_mode = 0;
+            } else if (preview_active) {
                 preview_active = false;
                 if (preview_texture) {
                     GRRLIB_FreeTexture(preview_texture);
@@ -309,7 +423,13 @@ int main(int argc, char **argv) {
             else if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/")) switch_device();
             else go_up();
         }
-        if (preview_active) {
+        if (detail_mode) {
+            if (down & WPAD_BUTTON_A) {
+                snprintf(current_path, sizeof(current_path), "%s", detail_path);
+                detail_mode = 0;
+                scan_directory();
+            }
+        } else if (preview_active) {
             /* Preview is modal; B closes it. */
         } else if (active_tab == 0) {
             if ((down & WPAD_BUTTON_UP) && selected > 0) selected--;
