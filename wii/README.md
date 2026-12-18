@@ -39,6 +39,6 @@ The output is `boot.dol`. To stage a Homebrew Channel package, the release workf
 
 ## Current limitations
 
-The app browses storage, previews PNG images, and recognises likely Homebrew app folders and prepared-media projects. It does not yet launch DOL/ELF files, preview audio/video, or generate WADs. It does not install anything or write to NAND. Wii game images are not executable DOL files.
+The app browses storage, previews PNG images, and opens detail screens for Homebrew app folders (reading their meta.xml) and prepared-media projects (reading project.json). It does not yet launch DOL/ELF files, preview audio/video, or generate channel assets/WADs. It does not install anything or write to NAND. Wii game images are not executable DOL files.
 
 The GUI is an original Wii-inspired implementation using GRRLIB; it does not copy WiiXplorer source or artwork.
