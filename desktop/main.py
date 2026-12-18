@@ -10,9 +10,10 @@ import threading
 import tkinter as tk
 from datetime import datetime, timezone
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from project_tools import ProjectError, export_project, validate_project
 from wad_tools import WadError, assemble_wad, format_report, inspect_wad
+from banner_tools import BannerBuildError, build_channel_banner_app
 
 def find_tool(name: str) -> str | None:
     """Find media tools even when a macOS GUI app has a reduced Finder PATH."""
@@ -95,6 +96,8 @@ class Creator:
         self.progress.pack(fill="x", pady=(0, 9))
         row = tk.Frame(bottom, bg=BG); row.pack(fill="x")
         tk.Label(row, textvariable=self.status, bg=BG, fg=TEXT).pack(side="left")
+        ttk.Button(row, text="Build 00000000.app", style="Wii.TButton",
+                   command=self._build_channel_banner_app).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Pack WAD", style="Wii.TButton",
                    command=self._assemble_wad).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Inspect WAD", style="Wii.TButton",
@@ -236,6 +239,39 @@ class Creator:
             messagebox.showinfo("WAD inspection", report)
         except (WadError, OSError) as exc:
             messagebox.showerror("WAD inspection", str(exc))
+
+    def _build_channel_banner_app(self):
+        meta_folder = filedialog.askdirectory(
+            title="Choose the meta folder containing banner.bin, icon.bin and sound.bin",
+        )
+        if not meta_folder:
+            return
+        title = simpledialog.askstring(
+            "Channel title",
+            "English channel title (maximum 42 characters):",
+            initialvalue="My Channel",
+            parent=self.root,
+        )
+        if title is None:
+            return
+        destination = filedialog.asksaveasfilename(
+            title="Save channel banner content",
+            initialfile="00000000.app",
+            defaultextension=".app",
+            filetypes=[("Wii channel banner content", "*.app"), ("All files", "*.*")],
+        )
+        if not destination:
+            return
+        try:
+            output = build_channel_banner_app(Path(meta_folder), Path(destination), title)
+            messagebox.showinfo(
+                "Channel banner built",
+                f"Created and verified the outer channel banner container:\\n{output}\\n\\n"
+                "The supplied banner/icon animations and textures were not edited. "
+                "This file alone is not an installable channel or WAD.",
+            )
+        except (BannerBuildError, OSError, ValueError) as exc:
+            messagebox.showerror("Channel banner build failed", str(exc))
 
     def _assemble_wad(self):
         messagebox.showinfo(
