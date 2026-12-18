@@ -13,7 +13,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from project_tools import ProjectError, export_project, validate_project
 from wad_tools import WadError, assemble_wad, format_report, inspect_wad
-from banner_tools import BannerBuildError, build_channel_banner_app
+from banner_tools import BannerBuildError, build_channel_banner_app, build_sound_bin
 
 def find_tool(name: str) -> str | None:
     """Find media tools even when a macOS GUI app has a reduced Finder PATH."""
@@ -195,10 +195,14 @@ class Creator:
                 ])
                 if not (project / "sound.wav").is_file() or (project / "sound.wav").stat().st_size == 0:
                     raise RuntimeError("FFmpeg did not produce a valid audio output.")
+                meta_dir = project / "meta"
+                meta_dir.mkdir(exist_ok=True)
+                build_sound_bin(project / "sound.wav", meta_dir / "sound.bin")
                 inputs["audio"] = {
                     "source_name": Path(a).name,
                     "prepared_file": "sound.wav",
-                    "format": "WAV PCM 16-bit mono 32000 Hz",
+                    "prepared_sound_bin": "meta/sound.bin",
+                    "format": "WAV PCM 16-bit mono 32000 Hz with Wii IMD5 wrapper",
                 }
             manifest = {
                 "format": "wii-channel-creator-project",
@@ -210,6 +214,7 @@ class Creator:
                     "banner_frames": "banner_frames/" if b else None,
                     "icon_frames": "icon_frames/" if i else None,
                     "sound": "sound.wav" if a else None,
+                    "sound_bin": "meta/sound.bin" if a else None,
                 },
                 "status": "prepared-media-not-a-wii-channel",
                 "notes": [
