@@ -97,6 +97,8 @@ def export_project(project_dir: Path, output: Path) -> Path:
     root_name = project_dir.name
     with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(project_dir.rglob("*")):
+            if path.is_symlink():
+                raise ProjectError(f"Project export does not include symlinks: {path}")
             if path.is_file():
                 archive.write(path, Path(root_name) / path.relative_to(project_dir))
     return output
