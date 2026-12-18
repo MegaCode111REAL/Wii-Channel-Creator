@@ -20,7 +20,7 @@ class ProjectToolsTests(unittest.TestCase):
         project.mkdir()
         frames = project / "banner_frames"
         frames.mkdir()
-        (frames / "frame_0001.png").write_bytes(PNG_1X1)
+        (frames / "frame_0001.png").write_bytes(PNG_640x480)
         (project / "project.json").write_text(json.dumps({
             "format": "wii-channel-creator-project",
             "schema_version": 1,
