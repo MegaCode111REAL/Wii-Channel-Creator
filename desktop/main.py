@@ -410,7 +410,7 @@ class Creator:
             raise RuntimeError(f"FFmpeg could not extract any frames from {Path(source).name}.")
         return frames
 
-    def _extract_audio(self, source: str | None) -> bytes:
+    def _extract_audio(self, source: str | None, *, strict: bool) -> bytes:
         if source:
             result = subprocess.run([
                 find_tool("ffmpeg"), "-hide_banner", "-loglevel", "error",
@@ -420,7 +420,7 @@ class Creator:
             ], capture_output=True)
             if result.returncode == 0 and result.stdout:
                 return result.stdout
-            if self.audio.get().strip():
+            if strict:
                 message = result.stderr.decode("utf-8", "replace")[-1200:]
                 raise RuntimeError("Could not convert the selected audio file:\n" + message)
         # A valid silent BNS stream keeps sound.bin present even when the
@@ -472,7 +472,7 @@ class Creator:
                 build_static_icon_bin(icon_path, meta / "icon.bin")
 
             chosen_audio = audio or banner
-            pcm = self._extract_audio(chosen_audio)
+            pcm = self._extract_audio(chosen_audio, strict=bool(audio))
             build_sound_bin_from_pcm(pcm, meta / "sound.bin", sample_rate=AUDIO_RATE)
 
             app_path = build_channel_banner_app(meta, project / "00000000.app", title)
