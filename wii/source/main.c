@@ -270,14 +270,20 @@ int main(int argc, char **argv) {
             if ((down & WPAD_BUTTON_DOWN) && selected + 1 < entry_count) selected++;
             if (selected < scroll_offset) scroll_offset = selected;
             if (selected >= scroll_offset + VISIBLE_ROWS) scroll_offset = selected - VISIBLE_ROWS + 1;
-            if (down & WPAD_BUTTON_A) enter_selected();
-            if (down & WPAD_BUTTON_PLUS) show_hidden = !show_hidden, scan_directory();
+            if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) {
+                pointer_action(wd->ir.x, wd->ir.y);
+            } else if (down & WPAD_BUTTON_A) {
+                enter_selected();
+            }
+            if (down & WPAD_BUTTON_PLUS) {
+                show_hidden = !show_hidden;
+                scan_directory();
+            }
             if (down & WPAD_BUTTON_MINUS) {
                 if (current_path[0] == 's') snprintf(current_path, sizeof(current_path), "sd:/apps");
                 else snprintf(current_path, sizeof(current_path), "usb:/apps");
                 scan_directory();
             }
-            if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) pointer_action(wd->ir.x, wd->ir.y);
         } else if (down & WPAD_BUTTON_A) active_tab = 0;
 
         draw_ui();
