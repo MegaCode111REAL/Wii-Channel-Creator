@@ -1,4 +1,5 @@
 # Desktop dependencies.
+imageio-ffmpeg>=0.6.0
 pyinstaller>=6.0.0
 libWiiPy==0.6.0
 Pillow>=10.0.0
