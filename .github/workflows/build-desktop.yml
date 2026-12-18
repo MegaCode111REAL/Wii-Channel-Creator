@@ -53,6 +53,22 @@ jobs:
           # Uploading the .app path directly made Contents/ the archive root.
           path: artifact-staging/macos/*
           if-no-files-found: error
+      - name: Verify downloaded macOS artifact keeps the .app wrapper
+        if: runner.os == 'macOS'
+        uses: actions/download-artifact@v4
+        with:
+          name: WiiChannelCreator-macOS
+          path: artifact-check
+      - name: Check downloaded macOS bundle layout
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="artifact-check/WiiChannelCreator.app"
+          test -d "$APP/Contents"
+          test -f "$APP/Contents/Info.plist"
+          test -d "$APP/Contents/MacOS"
+          echo "Verified: WiiChannelCreator.app/Contents/... is preserved in the artifact."
       - name: Upload Windows application
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
