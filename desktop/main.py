@@ -39,16 +39,20 @@ AUDIO_RATE = 32000
 
 
 def find_tool(name: str) -> str | None:
-    """Find FFmpeg even when a macOS GUI app has a reduced Finder PATH."""
-    found = shutil.which(name)
-    if found:
-        return found
-    if platform.system() == "Darwin":
-        for folder in ("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"):
-            candidate = Path(folder) / name
-            if candidate.is_file() and os.access(candidate, os.X_OK):
-                return str(candidate)
-    return None
+    """Find the bundled FFmpeg first, then optionally use a system executable.
+
+    imageio-ffmpeg ships a platform-specific FFmpeg binary inside its wheel,
+    so ordinary desktop use does not depend on Homebrew or administrator access.
+    """
+    if name == "ffmpeg":
+        try:
+            import imageio_ffmpeg
+            bundled = imageio_ffmpeg.get_ffmpeg_exe()
+            if bundled and Path(bundled).is_file() and os.access(bundled, os.X_OK):
+                return bundled
+        except (ImportError, RuntimeError, OSError):
+            pass
+    return shutil.which(name)
 
 
 def safe_folder_name(value: str) -> str:
@@ -349,7 +353,7 @@ class Creator:
 
     def _check_tools(self):
         ffmpeg = find_tool("ffmpeg")
-        self.status.set("FFmpeg detected · Ready" if ffmpeg else "FFmpeg is required · Install FFmpeg to build")
+        self.status.set("Bundled FFmpeg detected · Ready" if ffmpeg else "FFmpeg unavailable · Run devInit.py to install it")
 
     def _next(self):
         if self.step == 0 and not self._validate_file(self.banner.get(), "Choose a banner video first."):
@@ -431,7 +435,7 @@ class Creator:
         if self.busy:
             return
         if not find_tool("ffmpeg"):
-            messagebox.showerror("FFmpeg required", "Install FFmpeg, then reopen Wii Channel Creator.")
+            messagebox.showerror("FFmpeg unavailable", "Run devInit.py to install the bundled FFmpeg dependency, then reopen Wii Channel Creator.")
             return
         if not self._validate_file(self.banner.get(), "Choose a banner video first."):
             return
