@@ -29,14 +29,15 @@ Useful setup options:
 - `python3 devInit.py --force-venv` — recreate the local environment.
 - `python3 devInit.py --no-install` — create/check the environment without pip installation.
 
-The desktop app accepts separate optional banner video, icon video and audio inputs. It prepares PNG frame sequences and PCM WAV audio in a project folder. The **Validate** and **Export ZIP** controls check the project manifest and create a portable source-assets archive. The **Inspect WAD** control checks the outer WAD section table and alignment; it does not generate WADs or verify signatures.
+The desktop app accepts separate optional banner video, icon video and audio inputs. It prepares PNG frame sequences and PCM WAV audio in a project folder. The **Validate** and **Export ZIP** controls check the project manifest and create a portable source-assets archive. **Inspect WAD** checks the outer section table and alignment. **Pack WAD** assembles user-supplied certificate-chain, ticket, TMD and encrypted-content sections into an aligned outer container, with an optional footer. It does not create or alter signatures, tickets, TMDs, title keys or encrypted content.
 
 Command-line project checks are also available:
 
 ```bash
 python3 desktop/project_tools.py validate /path/to/project
 python3 desktop/project_tools.py export /path/to/project --output /path/to/project.zip
-python3 desktop/wad_tools.py /path/to/channel.wad
+python3 desktop/wad_tools.py inspect /path/to/channel.wad
+python3 desktop/wad_tools.py assemble --cert cert.bin --ticket ticket.bin --tmd title.tmd --content 00000000.app --output output.wad
 ```
 
 ## Native Wii build
@@ -51,7 +52,7 @@ A release archive has one app directory at its root, named `WiiChannelCreator/`,
 
 ## Important implementation boundaries
 
-Prepared PNG frames and WAV audio are source assets, not Wii channel files. Real channel banners require valid U8/IMET archives, TPL textures, BRLYT/BRLAN layout/animation data and the correct sound container. A valid installable WAD also requires correctly structured ticket/TMD/certificate/content sections. This repository does **not** yet generate those channel binaries or WADs, install channels, or write to NAND.
+Prepared PNG frames and WAV audio are source assets, not Wii channel files. Real channel banners require valid U8/IMET archives, TPL textures, BRLYT/BRLAN layout/animation data and the correct sound container. The desktop app still does **not** convert prepared PNG/WAV media directly into those channel assets. Its WAD assembler only packages user-supplied sections; it does not create or verify signatures, tickets, TMDs or encrypted content, so installability is not established. The project does not install channels or write to NAND.
 
 The Wii browser currently identifies Homebrew app folders but does not launch their DOL files. Wii game images are not treated as DOL executables and are not launched directly.
 
