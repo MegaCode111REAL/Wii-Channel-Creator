@@ -1,4 +1,6 @@
 #include <gccore.h>
+#include <ogc/console.h>
+#include <ogc/system.h>
 #include <fat.h>
 #include <wiiuse/wpad.h>
 #include <stdio.h>
@@ -12,7 +14,7 @@ typedef struct { char name[PATH_LEN]; char path[PATH_LEN]; int is_dir; } Entry;
 static Entry items[MAX_ITEMS];
 static int count, selected, scroll;
 static char current_path[PATH_LEN] = "sd:/apps";
-static char title[64] = "Homebrew applications · SD";
+static char title[64] = "Homebrew applications - SD";
 static GXRModeObj *video_mode;
 
 static void scan(void) {
@@ -61,7 +63,7 @@ int main(void) {
     scan();
     if (!count) {
         strcpy(current_path, "usb:/apps");
-        strcpy(title, "Homebrew applications · USB");
+        strcpy(title, "Homebrew applications - USB");
         scan();
     }
     while (1) {
