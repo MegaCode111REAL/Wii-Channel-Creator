@@ -151,20 +151,19 @@ def build_channel_banner_app(meta_dir: Path, output: Path, title: str) -> Path:
         for name, data in components.items():
             (meta / name).write_bytes(data)
 
-        # Build the standard U8 directory tree first, then attach the channel IMET.
+        # Build the standard U8 archive, then prepend the channel-specific
+        # build tag and IMET header. libWiiPy 0.6.0 parses these structures,
+        # but its U8Archive.dump() does not yet write them for us.
         u8_data = pack_u8(root)
-        archive = U8Archive()
-        archive.load(u8_data)
 
         imet = IMETHeader()
         imet.create(
             sizes,
             [(IMETHeader.LocalizedTitles.TITLE_ENGLISH, title)],
         )
-        archive.imet_header = imet
-        # Channel content uses the 0x40-byte build tag, placing IMET magic at 0x80.
-        archive.build_tag = bytes(CHANNEL_BUILD_TAG_SIZE)
-        final_data = archive.dump()
+        # IMETHeader.dump() contributes its own 0x40-byte prefix. The extra
+        # 0x40-byte channel build tag places the IMET magic at file offset 0x80.
+        final_data = bytes(CHANNEL_BUILD_TAG_SIZE) + imet.dump() + u8_data
         _verify_output(final_data, title, sizes)
 
         temp_output = output.with_name(output.name + ".tmp")
