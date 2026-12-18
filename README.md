@@ -1,34 +1,73 @@
 # Wii Channel Creator
 
-Wii-inspired desktop channel-media authoring tool and Wii homebrew project browser.
+A desktop media-preparation tool and native Wii SD/USB project browser.
 
 ## Repository layout
 
-- `desktop/` — Python/Tkinter media preparation application.
-- `wii/` — native devkitPPC/libogc application source.
-- `release/` — Homebrew Channel package staging layout and release instructions.
+- `desktop/` — Python/Tkinter desktop application and project validation/export tools.
+- `devInit.py` — cross-platform Python virtual-environment bootstrapper.
+- `wii/` — native devkitPPC/libogc application with a GRRLIB interface.
+- `scripts/` — Homebrew Channel icon generation and correctly rooted ZIP packaging.
+- `tests/` — project-manifest and export tests.
+- `release/` — Homebrew Channel package staging and release instructions.
 
-## Homebrew Channel / Open Shop Channel format
+## Desktop setup (macOS, Windows and Linux)
 
-A release archive must contain one app directory at its root, named `WiiChannelCreator/`, with `boot.dol`, `meta.xml`, and `icon.png` (128×48 PNG). The extracted SD card layout is `SD:/apps/WiiChannelCreator/{boot.dol,meta.xml,icon.png}`. Do not zip the repository root or put an extra wrapper directory around `WiiChannelCreator/`. The release workflow builds the DOL and assembles this exact package.
+Python 3.10+, Tkinter, FFmpeg and FFprobe are required. The application itself uses the Python standard library; PyInstaller is installed from `requirements.txt` for optional desktop packaging.
 
-## Desktop requirements
+From the repository root:
 
-Python 3.10+, Tkinter, FFmpeg and FFprobe on PATH. Run `python desktop/main.py`. The desktop tool takes independent optional banner video, icon video and audio inputs, then prepares PNG frame sequences and WAV audio in a project folder.
+- macOS / Linux: `python3 devInit.py --launch`
+- Windows: `py devInit.py --launch`
 
-## Wii build
+The bootstrapper creates `.venv`, installs Python requirements into it, and checks Tkinter, FFmpeg and FFprobe. On macOS, Homebrew can install FFmpeg with `brew install ffmpeg`. If Tkinter is missing, install a Python distribution that includes Tk support; Tkinter is not a pip package.
 
-Install devkitPro's Wii toolchain and libogc. Run `make` in `wii/`. The current Wii app is a storage/project browser baseline; it does not yet generate WADs or write to NAND.
+Useful setup options:
 
-## Important format boundary
+- `python3 devInit.py --check-only` — check the current Python and media tools without changing the environment.
+- `python3 devInit.py --check-wii` — also check devkitPPC and GRRLIB.
+- `python3 devInit.py --force-venv` — recreate the local environment.
+- `python3 devInit.py --no-install` — create/check the environment without pip installation.
 
-PNG frame sequences and WAV audio are not Wii channel files. Real channels require correctly built U8/IMET, TPL, BRLYT/BRLAN and audio assets. WAD authoring is not enabled, and this tool never claims loose media is an installable channel.
+The desktop app accepts separate optional banner video, icon video and audio inputs. It prepares PNG frame sequences and PCM WAV audio in a project folder. The **Validate** and **Export ZIP** controls check the project manifest and create a portable source-assets archive.
 
-## UI inspiration and licensing
+Command-line project checks are also available:
 
-WiiXplorer (Dimok and contributors) is the primary Wii UI/navigation reference; it is GPL-licensed and its graphics are credited to NeoRame. This repository currently implements its own Wii-inspired UI and does not redistribute WiiXplorer artwork or Nintendo assets. libwiigui is a candidate for native GUI integration; its license and notices must be preserved if code is incorporated.
+```bash
+python3 desktop/project_tools.py validate /path/to/project
+python3 desktop/project_tools.py export /path/to/project --output /path/to/project.zip
+```
 
-References: https://github.com/niuus/wiixplorer · https://wiibrew.org/wiki/WiiXplorer · https://wiibrew.org/wiki/Homebrew_Channel · https://wiibrew.org/wiki/Homebrew_Browser
+## Native Wii build
+
+Install devkitPro's Wii toolchain, libogc, GRRLIB and GRRLIB's required Wii portlibs. See [wii/README.md](wii/README.md) for the exact dependency list and build commands. Run `make` inside `wii/`.
+
+The native app currently provides a graphical SD/USB browser with a Wii Remote pointer, folder navigation, scrolling, and recognition of project folders (`project.json`) and Homebrew app folders (`boot.dol`).
+
+## Homebrew Channel / Open Shop Channel package
+
+A release archive has one app directory at its root, named `WiiChannelCreator/`, with `boot.dol`, `meta.xml`, and `icon.png` (128×48 PNG). The extracted SD layout is `SD:/apps/WiiChannelCreator/{boot.dol,meta.xml,icon.png}`. The release workflow compiles the DOL and creates this package structure.
+
+## Important implementation boundaries
+
+Prepared PNG frames and WAV audio are source assets, not Wii channel files. Real channel banners require valid U8/IMET archives, TPL textures, BRLYT/BRLAN layout/animation data and the correct sound container. A valid installable WAD also requires correctly structured ticket/TMD/certificate/content sections. This repository does **not** yet generate those channel binaries or WADs, install channels, or write to NAND.
+
+The Wii browser currently identifies Homebrew app folders but does not launch their DOL files. Wii game images are not treated as DOL executables and are not launched directly.
+
+## UI and licensing
+
+The native interface is an original Wii-inspired design using the MIT-licensed GRRLIB graphics library. WiiXplorer is a design/navigation reference only; this repository does not redistribute its GPL source or NeoRame's artwork. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Testing
+
+Run the Python checks with:
+
+```bash
+python3 -m py_compile devInit.py desktop/main.py desktop/project_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py
+python3 -m unittest discover -s tests -v
+```
+
+The Wii binary and real-console behaviour still require a successful devkitPro build and testing on Dolphin or physical Wii hardware.
 
 ## License
 
