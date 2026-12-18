@@ -18,11 +18,12 @@ jobs:
           repository: GRRLIB/GRRLIB
           path: third_party/GRRLIB
       - name: Check Python syntax
-        run: python3 -m py_compile devInit.py desktop/main.py scripts/make_hbb_icon.py scripts/package_hbb.py
+        run: python3 -m py_compile devInit.py desktop/main.py desktop/project_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py
+          python3 -m unittest discover -s tests -v
       - name: Build Wii application and install GRRLIB dependencies
         run: |
           docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:latest bash -lc '
-            pacman -Syu --noconfirm --needed libfat-ogc ppc-libpng ppc-freetype ppc-libjpeg-turbo
+            pacman -S --noconfirm --needed libfat-ogc ppc-libpng ppc-freetype ppc-libjpeg-turbo
             make -C third_party/GRRLIB clean all install
             make -C wii
           '
