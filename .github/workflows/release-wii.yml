@@ -12,11 +12,20 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Check out GRRLIB
+        uses: actions/checkout@v4
+        with:
+          repository: GRRLIB/GRRLIB
+          path: third_party/GRRLIB
       - name: Check Python syntax
         run: python3 -m py_compile devInit.py desktop/main.py scripts/make_hbb_icon.py scripts/package_hbb.py
-      - name: Build with devkitPro Wii toolchain
+      - name: Build Wii application and install GRRLIB dependencies
         run: |
-          docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:latest bash -lc "make -C wii"
+          docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:latest bash -lc '
+            pacman -Syu --noconfirm --needed libfat-ogc ppc-libpng ppc-freetype ppc-libjpeg-turbo
+            make -C third_party/GRRLIB clean all install
+            make -C wii
+          '
       - name: Stage and package HBC application
         run: |
           mkdir -p release/staging/WiiChannelCreator
