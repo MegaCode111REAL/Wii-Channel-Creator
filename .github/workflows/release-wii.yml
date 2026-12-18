@@ -17,17 +17,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: GRRLIB/GRRLIB
+          ref: master
           path: third_party/GRRLIB
-      - name: Check Python syntax
+      - name: Check Python syntax and tests
         run: |
           python3 -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/wad_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py
           python3 -m unittest discover -s tests -v
-      - name: Build Wii application and install GRRLIB dependencies
+      - name: Build native Wii application
         run: |
-          docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:latest bash -lc '
-            pacman -S --noconfirm --needed libfat-ogc ppc-libpng ppc-freetype ppc-libjpeg-turbo
-            make -C third_party/GRRLIB clean all install
-            make -C wii
+          docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:20261102 bash -lc '
+            set -euxo pipefail
+            echo "DEVKITPRO=$DEVKITPRO"
+            echo "DEVKITPPC=$DEVKITPPC"
+            command -v dkp-pacman
+            dkp-pacman -S --needed --noconfirm libfat-ogc ppc-libpng ppc-freetype ppc-libjpeg-turbo
+            make -C third_party/GRRLIB/GRRLIB/lib/pngu clean all install
+            make -C third_party/GRRLIB/GRRLIB/GRRLIB clean all install
+            test -f "$DEVKITPRO/portlibs/wii/include/grrlib.h"
+            test -f "$DEVKITPRO/portlibs/wii/lib/libgrrlib.a"
+            make -C wii clean all
+            test -s wii/boot.dol
           '
       - name: Stage and package HBC application
         run: |
