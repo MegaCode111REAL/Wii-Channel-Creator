@@ -27,7 +27,7 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Check Python syntax and tests
         run: |
-          python -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/wad_tools.py desktop/banner_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py scripts/extract_ani_cursor.py
+          python -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/channel_assets.py desktop/wad_tools.py desktop/banner_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py scripts/extract_ani_cursor.py
           python -m unittest discover -s tests -v
       - name: Extract animated Wii pointer frames
         run: |
