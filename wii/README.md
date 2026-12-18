@@ -1,0 +1,1 @@
+Native Wii app source. Build with devkitPro's Wii toolchain by running `make` here. The release workflow assembles `boot.dol`, `meta.xml`, and the required 128x48 `icon.png` into `apps/WiiChannelCreator/` and zips that app folder. This initial app is a basic storage browser, not a WAD installer or DOL launcher.
