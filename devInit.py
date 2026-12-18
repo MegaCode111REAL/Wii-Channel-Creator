@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Wii Channel Creator development environment bootstrapper.
+"""Set up the Wii Channel Creator desktop development environment.
 
-Creates a project-local virtual environment, installs Python dependencies,
-checks external tools, and optionally launches the desktop application.
-Supports macOS (Apple Silicon and Intel), Windows, and Linux.
+Uses uv automatically when available, otherwise falls back to Python's venv
+and pip. FFmpeg is supplied by the imageio-ffmpeg wheel, so Homebrew and
+system-wide FFmpeg installation are not required.
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 VENV_DIR = ROOT / ".venv"
 REQUIREMENTS = ROOT / "requirements.txt"
 DESKTOP_APP = ROOT / "desktop" / "main.py"
+UV = shutil.which("uv")
 
 
 def run(command: list[str], *, check: bool = True) -> subprocess.CompletedProcess:
@@ -46,24 +47,32 @@ def create_environment(force: bool = False) -> Path:
         shutil.rmtree(VENV_DIR)
     if not interpreter.exists():
         print(f"Creating virtual environment: {VENV_DIR}")
-        venv.EnvBuilder(with_pip=True, clear=False, upgrade_deps=True).create(VENV_DIR)
+        if UV:
+            run([UV, "venv", "--python", sys.executable, str(VENV_DIR)])
+        else:
+            venv.EnvBuilder(with_pip=True, clear=False).create(VENV_DIR)
     return interpreter
 
 
 def install_dependencies(interpreter: Path) -> None:
-    print("Updating pip...")
-    run([str(interpreter), "-m", "pip", "install", "--upgrade", "pip"])
-    if REQUIREMENTS.exists():
-        print("Installing project requirements...")
-        run([str(interpreter), "-m", "pip", "install", "-r", str(REQUIREMENTS)])
-    else:
+    if not REQUIREMENTS.exists():
         print("No requirements.txt found; skipping dependency installation.")
+        return
+    print("Installing project requirements...")
+    if UV:
+        # --python targets this project venv; no system Python or Homebrew paths
+        # are modified.
+        run([UV, "pip", "install", "--python", str(interpreter), "-r", str(REQUIREMENTS)])
+    else:
+        run([str(interpreter), "-m", "pip", "install", "--upgrade", "pip"])
+        run([str(interpreter), "-m", "pip", "install", "-r", str(REQUIREMENTS)])
 
 
 def check_python_modules(interpreter: Path) -> bool:
     checks = {
         "tkinter": "import tkinter",
         "PyInstaller": "import PyInstaller",
+        "imageio-ffmpeg": "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())",
         "project_tools": "import sys; sys.path.insert(0, 'desktop'); import project_tools",
         "wad_tools": "import sys; sys.path.insert(0, 'desktop'); import wad_tools",
         "libWiiPy": "import libWiiPy; from libWiiPy.archive.u8 import U8Archive, IMETHeader",
@@ -80,27 +89,29 @@ def check_python_modules(interpreter: Path) -> bool:
     return ok
 
 
-def check_external_tools() -> bool:
-    ok = True
-    for tool in ("ffmpeg", "ffprobe"):
-        path = shutil.which(tool)
-        if path:
-            print(f"  OK: {tool}: {path}")
-        else:
-            ok = False
-            print(f"  MISSING: {tool}")
-    if not ok:
-        system = platform.system()
-        print("\nFFmpeg is required by the desktop media-preparation app.")
-        if system == "Darwin":
-            print("macOS: install Homebrew, then run: brew install ffmpeg")
-            print("Homebrew: https://brew.sh/")
-        elif system == "Windows":
-            print("Windows: install FFmpeg and add its bin directory to PATH.")
-            print("Guide: https://ffmpeg.org/download.html")
-        else:
-            print("Linux: install ffmpeg using your distribution package manager.")
-    return ok
+def check_external_tools(interpreter: Path) -> bool:
+    """Verify that the app can resolve a working bundled or system FFmpeg."""
+    print("\nChecking FFmpeg:")
+    probe = (
+        "import shutil; "
+        "import imageio_ffmpeg; "
+        "p=imageio_ffmpeg.get_ffmpeg_exe(); "
+        "print(p); "
+        "raise SystemExit(0 if p and shutil.which(p) or p else 1)"
+    )
+    result = run([str(interpreter), "-c", probe], check=False)
+    if result.returncode == 0:
+        print("  OK: FFmpeg executable is available from imageio-ffmpeg.")
+        return True
+
+    system_ffmpeg = shutil.which("ffmpeg")
+    if system_ffmpeg:
+        print(f"  OK: system FFmpeg fallback: {system_ffmpeg}")
+        return True
+
+    print("  MISSING: FFmpeg. Install project requirements with uv or pip.")
+    print("  The imageio-ffmpeg package supplies its own executable; Homebrew is not required.")
+    return False
 
 
 def check_wii_toolchain() -> bool:
@@ -160,31 +171,41 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Set up and verify the Wii Channel Creator development environment."
     )
-    parser.add_argument("--force-venv", action="store_true",
-                        help="Recreate .venv from scratch (installed packages will be removed).")
-    parser.add_argument("--no-install", action="store_true",
-                        help="Create/check the venv without installing requirements.")
-    parser.add_argument("--launch", action="store_true",
-                        help="Launch the desktop application after setup.")
-    parser.add_argument("--check-only", action="store_true",
-                        help="Only check the current machine; do not create or modify a venv.")
-    parser.add_argument("--check-wii", action="store_true",
-                        help="Also verify devkitPPC, make, and the GRRLIB development library.")
+    parser.add_argument(
+        "--force-venv", action="store_true",
+        help="Recreate .venv from scratch (installed packages will be removed).",
+    )
+    parser.add_argument(
+        "--no-install", action="store_true",
+        help="Create/check the venv without installing requirements.",
+    )
+    parser.add_argument(
+        "--launch", action="store_true",
+        help="Launch the desktop application after setup.",
+    )
+    parser.add_argument(
+        "--check-only", action="store_true",
+        help="Only check the current machine; do not create or modify a venv.",
+    )
+    parser.add_argument(
+        "--check-wii", action="store_true",
+        help="Also verify devkitPPC, make, and the GRRLIB development library.",
+    )
     args = parser.parse_args()
 
     print("Wii Channel Creator · Development setup")
     print(f"Platform: {platform.system()} {platform.machine()}")
     print(f"Python:   {platform.python_version()}")
+    print(f"uv:       {UV or 'not found (will use venv + pip)'}")
     ensure_supported_python()
 
     if args.check_only:
-        print("\nChecking external tools:")
-        tools_ok = check_external_tools()
         print("\nChecking current Python Tkinter:")
         tkinter_ok = run([sys.executable, "-c", "import tkinter"], check=False).returncode == 0
         print("  " + ("OK: tkinter" if tkinter_ok else "MISSING/BROKEN: tkinter"))
+        tools_ok = check_external_tools(Path(sys.executable))
         wii_ok = check_wii_toolchain() if args.check_wii else True
-        return 0 if tools_ok and tkinter_ok and wii_ok else 1
+        return 0 if tkinter_ok and tools_ok and wii_ok else 1
 
     interpreter = create_environment(args.force_venv)
     if not args.no_install:
@@ -192,24 +213,17 @@ def main() -> int:
 
     print("\nChecking virtual environment modules:")
     modules_ok = check_python_modules(interpreter)
-    print("\nChecking external tools:")
-    tools_ok = check_external_tools()
+    tools_ok = check_external_tools(interpreter)
     wii_ok = check_wii_toolchain() if args.check_wii else True
 
     print("\nEnvironment interpreter:")
     print(interpreter)
     print("\nTo activate manually:")
-    if os.name == "nt":
-        print(r".venv\Scripts\activate")
-    else:
-        print("source .venv/bin/activate")
+    print(r".venv\\Scripts\\activate" if os.name == "nt" else "source .venv/bin/activate")
 
     if args.launch:
-        if not modules_ok:
-            print("Cannot launch: required Python modules are unavailable.")
-            return 1
-        if not tools_ok:
-            print("Cannot launch: install FFmpeg and rerun devInit.py.")
+        if not modules_ok or not tools_ok:
+            print("Cannot launch: required Python modules or bundled FFmpeg are unavailable.")
             return 1
         launch(interpreter)
 
