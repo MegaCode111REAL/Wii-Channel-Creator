@@ -47,6 +47,12 @@ Install devkitPro's Wii toolchain, libogc, GRRLIB and GRRLIB's required Wii port
 
 The native app currently provides a graphical SD/USB browser with a Wii Remote pointer, folder navigation, scrolling, PNG image preview, and recognition of project folders (`project.json`) and Homebrew app folders (`boot.dol`).
 
+## Downloading the macOS desktop app
+
+The macOS Actions artifact contains `WiiChannelCreator-macOS.dmg`. Download the artifact ZIP and extract it, then open the DMG. Inside it is the complete `WiiChannelCreator.app` bundle; drag that app into Applications to install it. Do not open or move the inner `Contents` folder by itself.
+
+The DMG is used because GitHub's normal directory artifacts do not preserve executable file permissions. The workflow mounts the completed disk image and checks that the app's `Contents/Info.plist` and executable are present and runnable before publishing the artifact.
+
 ## Homebrew Channel / Open Shop Channel package
 
 A release archive has one app directory at its root, named `WiiChannelCreator/`, with `boot.dol`, `meta.xml`, and `icon.png` (128×48 PNG). The extracted SD layout is `SD:/apps/WiiChannelCreator/{boot.dol,meta.xml,icon.png}`. The release workflow compiles the DOL and creates this package structure.
