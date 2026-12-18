@@ -2,6 +2,7 @@ name: Build Wii Homebrew release
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags:
       - "v*"
 permissions:
