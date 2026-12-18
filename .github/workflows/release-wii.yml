@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Check Python syntax
+        run: python3 -m py_compile desktop/main.py scripts/make_hbb_icon.py scripts/package_hbb.py
       - name: Build with devkitPro Wii toolchain
         run: |
           docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:latest bash -lc "make -C wii"
