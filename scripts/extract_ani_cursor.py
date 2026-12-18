@@ -37,10 +37,44 @@ def chunks(data: bytes, start: int, end: int):
 
 
 def decode_cur(data: bytes) -> Image.Image:
+    """Decode the largest embedded PNG image in a CUR resource.
+
+    Windows CUR resources may store DIB bitmaps or PNG streams. These supplied
+    cursor resources use PNG streams, so read the CUR directory and open the
+    PNG payload directly instead of passing the whole CUR to Pillow.
+    """
+    if len(data) < 6 or data[:4] != bytes((0, 0, 2, 0)):
+        raise CursorError("ANI frame resource is not a Windows CUR image.")
+    count = struct.unpack_from("<H", data, 4)[0]
+    if count < 1 or 6 + count * 16 > len(data):
+        raise CursorError("CUR directory is truncated.")
+
+    candidates = []
+    png_signature = bytes((137, 80, 78, 71, 13, 10, 26, 10))
+    for index in range(count):
+        entry = 6 + index * 16
+        width = data[entry] or 256
+        height = data[entry + 1] or 256
+        size, offset = struct.unpack_from("<II", data, entry + 8)
+        end = offset + size
+        if size and offset >= 6 + count * 16 and end <= len(data):
+            payload = data[offset:end]
+            if payload.startswith(png_signature):
+                candidates.append((width * height, payload))
+
+    if candidates:
+        _, png_data = max(candidates, key=lambda item: item[0])
+        try:
+            with Image.open(io.BytesIO(png_data)) as source:
+                return source.convert("RGBA").copy()
+        except OSError as exc:
+            raise CursorError(f"Could not decode PNG image in CUR resource: {exc}") from exc
+
+    # Keep compatibility with older CUR files containing DIB bitmap resources.
     try:
         with Image.open(io.BytesIO(data)) as source:
             if source.format != "CUR":
-                raise CursorError("ANI frame resource is not a Windows CUR image.")
+                raise CursorError("CUR contains no supported image resource.")
             return source.convert("RGBA").copy()
     except (OSError, ValueError) as exc:
         raise CursorError(f"Could not decode embedded CUR frame: {exc}") from exc
@@ -101,15 +135,14 @@ def sample_frames(frames: list[Image.Image], order: list[int], count: int) -> li
 
 def read_fallback(path: Path, count: int) -> list[Image.Image]:
     try:
-        with Image.open(path) as source:
-            frame = source.convert("RGBA")
-            frame.thumbnail(CANVAS, Image.Resampling.LANCZOS)
-            canvas = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
-            canvas.alpha_composite(
-                frame, ((CANVAS[0] - frame.width) // 2, (CANVAS[1] - frame.height) // 2)
-            )
-            return [canvas.copy() for _ in range(count)]
-    except OSError as exc:
+        frame = decode_cur(path.read_bytes())
+        frame.thumbnail(CANVAS, Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+        canvas.alpha_composite(
+            frame, ((CANVAS[0] - frame.width) // 2, (CANVAS[1] - frame.height) // 2)
+        )
+        return [canvas.copy() for _ in range(count)]
+    except (OSError, CursorError) as exc:
         raise CursorError(f"Could not decode fallback cursor {path}: {exc}") from exc
 
 
