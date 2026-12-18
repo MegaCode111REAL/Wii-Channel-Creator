@@ -2,6 +2,8 @@
 """Wii-inspired desktop media preparation utility."""
 from __future__ import annotations
 import json
+import os
+import platform
 import shutil
 import subprocess
 import threading
@@ -10,6 +12,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from project_tools import ProjectError, export_project, validate_project
+
+def find_tool(name: str) -> str | None:
+    """Find media tools even when a macOS GUI app has a reduced Finder PATH."""
+    found = shutil.which(name)
+    if found:
+        return found
+    if platform.system() == "Darwin":
+        for folder in ("/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"):
+            candidate = Path(folder) / name
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+    return None
+
 
 BG, BLUE, NAVY, TEXT, WHITE = "#eaf5fb", "#168acb", "#07558b", "#23445b", "#ffffff"
 
@@ -111,7 +126,7 @@ class Creator:
         if p: self.output.set(p)
 
     def _check(self):
-        missing = [x for x in ("ffmpeg", "ffprobe") if not shutil.which(x)]
+        missing = [x for x in ("ffmpeg", "ffprobe") if not find_tool(x)]
         self.status.set("Missing tools: " + ", ".join(missing) if missing else "FFmpeg detected · Ready")
 
     def _prepare(self):
@@ -121,7 +136,7 @@ class Creator:
         for path in sources:
             if path and not Path(path).is_file():
                 messagebox.showerror("Wii Channel Creator", "File not found:\n" + path); return
-        missing = [tool for tool in ("ffmpeg", "ffprobe") if not shutil.which(tool)]
+        missing = [tool for tool in ("ffmpeg", "ffprobe") if not find_tool(tool)]
         if missing:
             messagebox.showerror("Wii Channel Creator", "Missing required tools: " + ", ".join(missing)); return
         self.progress.start(12); self.status.set("Preparing media…")
@@ -135,7 +150,7 @@ class Creator:
 
     def _frames(self, source, target, width, height):
         target.mkdir(parents=True, exist_ok=True)
-        self._run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", source,
+        self._run([find_tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-i", source,
                    "-vf", f"fps=15,scale={width}:{height}:force_original_aspect_ratio=decrease,"
                           f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black",
                    "-frames:v", "180", str(target / "frame_%04d.png")])
@@ -166,7 +181,7 @@ class Creator:
                 }
             if a:
                 self._run([
-                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", a,
+                    find_tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-i", a,
                     "-vn", "-ac", "1", "-ar", "32000", "-sample_fmt", "s16",
                     str(project / "sound.wav"),
                 ])
