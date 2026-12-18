@@ -100,7 +100,7 @@ def check_external_tools() -> bool:
 
 def check_wii_toolchain() -> bool:
     """Check the separate devkitPro toolchain used to build the Wii executable."""
-    print("\\nChecking Wii development tools:")
+    print("\nChecking Wii development tools:")
     ok = True
     for tool in ("make", "powerpc-eabi-gcc"):
         path = shutil.which(tool)
@@ -189,6 +189,7 @@ def main() -> int:
     modules_ok = check_python_modules(interpreter)
     print("\nChecking external tools:")
     tools_ok = check_external_tools()
+    wii_ok = check_wii_toolchain() if args.check_wii else True
 
     print("\nEnvironment interpreter:")
     print(interpreter)
@@ -207,7 +208,7 @@ def main() -> int:
             return 1
         launch(interpreter)
 
-    if not modules_ok or not tools_ok:
+    if not modules_ok or not tools_ok or not wii_ok:
         print("\nSetup is incomplete. Resolve the missing components above and rerun.")
         return 1
     print("\nDevelopment environment is ready.")
