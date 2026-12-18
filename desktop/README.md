@@ -2,7 +2,7 @@
 
 Run from the repository root with `python3 devInit.py --launch`, or from this folder with `python main.py`.
 
-Requires Python 3.10+, Tkinter, FFmpeg and the Python packages in the repository's `requirements.txt`.
+Requires Python 3.10+, Tkinter and the Python packages in the repository's `requirements.txt`. `imageio-ffmpeg` supplies its own FFmpeg executable; Homebrew and a system FFmpeg installation are not required. The root `devInit.py` script uses `uv` automatically when available.
 
 The desktop app is a five-step wizard:
 
