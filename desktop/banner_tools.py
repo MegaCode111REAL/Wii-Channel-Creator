@@ -177,20 +177,29 @@ def _verify_output(data: bytes, title: str, sizes: list[int]) -> None:
     if data[0x80:0x84] != b"IMET":
         raise BannerBuildError("Generated channel banner does not contain IMET at offset 0x80.")
     try:
+        # libWiiPy 0.6.0's combined IMET+U8 loader leaves its stream at the U8
+        # magic instead of after it. Parse the two documented regions separately.
         archive = U8Archive()
-        archive.load(data)
+        archive.load(data[0x640:])
+        imet = IMETHeader()
+        imet.load(data[0x40:0x640])
     except Exception as exc:
         raise BannerBuildError(f"Generated channel banner failed U8/IMET verification: {exc}") from exc
 
-    if archive.imet_header.magic != "IMET":
+    if imet.magic != "IMET":
         raise BannerBuildError("Generated channel banner is missing a parsed IMET header.")
-    if archive.imet_header.channel_names[1] != title:
+    if imet.channel_names[1] != title:
         raise BannerBuildError("Generated IMET title did not round-trip correctly.")
-    if archive.imet_header.sizes != sizes:
+    if imet.sizes != sizes:
         raise BannerBuildError("Generated IMET component sizes did not round-trip correctly.")
+    file_names = set(archive.file_name_list)
     required_names = {"meta", *COMPONENTS}
-    if not required_names.issubset(set(archive.file_name_list)):
-        raise BannerBuildError("Generated U8 archive is missing one or more meta components.")
+    if not required_names.issubset(file_names):
+        missing = sorted(required_names - file_names)
+        raise BannerBuildError(
+            "Generated U8 archive is missing entries: " + ", ".join(missing)
+            + " (parsed: " + ", ".join(archive.file_name_list) + ")"
+        )
 
 
 def build_channel_banner_app(meta_dir: Path, output: Path, title: str) -> Path:
