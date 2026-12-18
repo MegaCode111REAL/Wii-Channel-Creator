@@ -7,7 +7,7 @@ a = Analysis(
     binaries=[],
     datas=[],
     hiddenimports=[
-        "project_tools", "wad_tools", "banner_tools",
+        "project_tools", "wad_tools", "banner_tools", "channel_assets",
         "libWiiPy.archive.u8", "libWiiPy.archive.lz77",
     ],
     hookspath=[],
