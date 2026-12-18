@@ -1,2 +1,3 @@
-# Desktop packaging dependency. The application itself uses Python's standard library.
+# Desktop dependencies.
 pyinstaller>=6.0.0
+libWiiPy==0.6.0
