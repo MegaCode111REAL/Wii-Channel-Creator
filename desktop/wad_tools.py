@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Read-only structural inspection of installable Wii WAD containers.
+"""Inspect and assemble the outer structure of Wii WAD containers.
 
-This checks the outer section table and 0x40-byte alignment. It does not
-verify RSA signatures, decrypt content, or make a WAD installable.
+Assembly places user-supplied certificate, ticket, TMD, and encrypted-content
+sections into the aligned WAD container. It does not create or alter tickets,
+TMDs, signatures, title keys, or encrypted content, and it cannot establish
+that a WAD is installable.
 """
 from __future__ import annotations
 
@@ -13,10 +15,12 @@ from pathlib import Path
 
 ALIGNMENT = 0x40
 HEADER_SIZE = 0x20
+HEADER_FORMAT = ">I2sHIIIIII"
+SECTION_NAMES = ("certificate_chain", "ticket", "title_metadata", "encrypted_content", "footer")
 
 
 class WadError(ValueError):
-    pass
+    """Raised when a WAD cannot be safely inspected or assembled."""
 
 
 def align(value: int) -> int:
@@ -33,10 +37,11 @@ def inspect_wad(path: Path) -> dict:
 
     with path.open("rb") as stream:
         header = stream.read(HEADER_SIZE)
+    if len(header) != HEADER_SIZE:
+        raise WadError("Incomplete WAD header.")
 
-    header_size, wad_type, version, cert_size, reserved, ticket_size, tmd_size, data_size, footer_size = struct.unpack(
-        ">I2sHIIIIII", header
-    )
+    (header_size, wad_type, version, cert_size, reserved, ticket_size,
+     tmd_size, data_size, footer_size) = struct.unpack(HEADER_FORMAT, header)
     if header_size != HEADER_SIZE:
         raise WadError(f"Unexpected header size: 0x{header_size:X}")
     if wad_type not in (b"Is", b"ib"):
@@ -46,13 +51,7 @@ def inspect_wad(path: Path) -> dict:
 
     sections = []
     offset = align(HEADER_SIZE)
-    for name, size in (
-        ("certificate_chain", cert_size),
-        ("ticket", ticket_size),
-        ("title_metadata", tmd_size),
-        ("encrypted_content", data_size),
-        ("footer", footer_size),
-    ):
+    for name, size in zip(SECTION_NAMES, (cert_size, ticket_size, tmd_size, data_size, footer_size)):
         start = offset
         end = start + size
         if end > file_size:
@@ -62,7 +61,7 @@ def inspect_wad(path: Path) -> dict:
         sections.append({"name": name, "offset": start, "size": size})
         offset = align(end)
 
-    minimum_size = sections[-1]["offset"] + sections[-1]["size"] if sections else align(HEADER_SIZE)
+    minimum_size = sections[-1]["offset"] + sections[-1]["size"]
     return {
         "path": str(path),
         "file_size": file_size,
@@ -100,15 +99,133 @@ def format_report(report: dict) -> str:
     return "\n".join(lines)
 
 
+def assemble_wad(
+    certificate_chain: Path,
+    ticket: Path,
+    tmd: Path,
+    encrypted_content: Path,
+    output: Path,
+    *,
+    footer: Path | None = None,
+    wad_type: str = "Is",
+    version: int = 0,
+) -> Path:
+    """Assemble a WAD container from caller-provided sections without signing."""
+    if wad_type not in ("Is", "ib"):
+        raise WadError("WAD type must be 'Is' or 'ib'.")
+    if not 0 <= version <= 0xFFFF:
+        raise WadError("WAD header version must fit in an unsigned 16-bit value.")
+
+    section_paths = [certificate_chain, ticket, tmd, encrypted_content, footer]
+    resolved_inputs: list[Path | None] = []
+    section_data: list[bytes] = []
+    for index, section_path in enumerate(section_paths):
+        if section_path is None:
+            resolved_inputs.append(None)
+            section_data.append(b"")
+            continue
+        path = section_path.expanduser().resolve()
+        if not path.is_file():
+            if index == 0 and not str(path):
+                path = None
+            else:
+                raise WadError(f"Required WAD section does not exist: {path}")
+        if path is None:
+            resolved_inputs.append(None)
+            section_data.append(b"")
+            continue
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            raise WadError(f"Cannot read {path}: {exc}") from exc
+        if index in (1, 2, 3) and not data:
+            raise WadError(f"Required WAD section is empty: {path}")
+        if len(data) > 0xFFFFFFFF:
+            raise WadError(f"WAD section is too large: {path}")
+        resolved_inputs.append(path)
+        section_data.append(data)
+
+    output = output.expanduser().resolve()
+    if output in [item for item in resolved_inputs if item is not None]:
+        raise WadError("Output path must not overwrite one of the input sections.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    cert_data, ticket_data, tmd_data, content_data, footer_data = section_data
+    header = struct.pack(
+        HEADER_FORMAT,
+        HEADER_SIZE,
+        wad_type.encode("ascii"),
+        version,
+        len(cert_data),
+        0,
+        len(ticket_data),
+        len(tmd_data),
+        len(content_data),
+        len(footer_data),
+    )
+
+    temp_output = output.with_name(output.name + ".tmp")
+    try:
+        with temp_output.open("wb") as stream:
+            stream.write(header)
+            position = HEADER_SIZE
+            padding = align(position) - position
+            stream.write(bytes(padding))
+            position += padding
+            for index, data in enumerate(section_data):
+                stream.write(data)
+                position += len(data)
+                if index != len(section_data) - 1:
+                    padding = align(position) - position
+                    stream.write(bytes(padding))
+                    position += padding
+        inspect_wad(temp_output)
+        temp_output.replace(output)
+    except Exception:
+        try:
+            temp_output.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+
+    return output
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Inspect the outer structure of a Wii WAD file.")
-    parser.add_argument("wad", type=Path)
+    parser = argparse.ArgumentParser(description="Inspect or assemble a Wii WAD container.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    inspect = sub.add_parser("inspect", help="Inspect WAD sections and alignment.")
+    inspect.add_argument("wad", type=Path)
+
+    build = sub.add_parser(
+        "assemble",
+        help="Assemble supplied WAD sections without creating or changing signatures.",
+    )
+    build.add_argument("--cert", type=Path, required=True, help="Certificate-chain section.")
+    build.add_argument("--ticket", type=Path, required=True, help="Ticket section.")
+    build.add_argument("--tmd", type=Path, required=True, help="Title metadata section.")
+    build.add_argument("--content", type=Path, required=True, help="Encrypted content section.")
+    build.add_argument("--footer", type=Path, help="Optional footer section.")
+    build.add_argument("--type", choices=("Is", "ib"), default="Is", dest="wad_type")
+    build.add_argument("--version", type=int, default=0)
+    build.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args(argv)
     try:
-        print(format_report(inspect_wad(args.wad)))
+        if args.command == "inspect":
+            print(format_report(inspect_wad(args.wad)))
+            return 0
+        output = assemble_wad(
+            args.cert, args.ticket, args.tmd, args.content, args.output,
+            footer=args.footer, wad_type=args.wad_type, version=args.version,
+        )
+        print(f"Assembled WAD container: {output}")
+        print(format_report(inspect_wad(output)))
+        print("Note: section signatures were not created or verified; installability is not established.")
         return 0
-    except (OSError, WadError) as exc:
-        print(f"WAD inspection failed: {exc}", file=sys.stderr)
+    except (OSError, WadError, struct.error) as exc:
+        print(f"WAD operation failed: {exc}", file=sys.stderr)
         return 2
 
 
