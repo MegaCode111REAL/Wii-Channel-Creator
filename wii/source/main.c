@@ -12,12 +12,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <ctype.h>
 
 #define MAX_ITEMS 160
 #define PATH_SIZE 512
 #define ROW_H 27
-#define LIST_TOP 112
+#define LIST_TOP 158
 #define LIST_BOTTOM 414
 #define VISIBLE_ROWS ((LIST_BOTTOM-LIST_TOP)/ROW_H)
 
@@ -49,16 +50,6 @@ static const u32 C_MUTED    = RGBA(91, 123, 142, 255);
 static const u32 C_BORDER   = RGBA(174, 211, 230, 255);
 static const u32 C_SELECT   = RGBA(194, 229, 246, 255);
 static const u32 C_GREEN    = RGBA(43, 139, 102, 255);
-
-static bool ends_with(const char *s, const char *suffix) {
-    size_t a = strlen(s), b = strlen(suffix);
-    if (b > a) return false;
-    s += a - b;
-    while (*s && *suffix) {
-        if (tolower((unsigned char)*s++) != tolower((unsigned char)*suffix++)) return false;
-    }
-    return true;
-}
 
 static bool has_file(const char *folder, const char *name) {
     char p[PATH_SIZE];
