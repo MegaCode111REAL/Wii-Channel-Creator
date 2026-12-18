@@ -1,9 +1,17 @@
 import json
+import struct
 import tempfile
 import unittest
 from pathlib import Path
 
 from desktop.project_tools import ProjectError, export_project, validate_project
+
+PNG_1X1 = (
+    b"\\x89PNG\\r\\n\\x1a\\n"
+    + struct.pack(">I", 13)
+    + b"IHDR"
+    + struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
+)
 
 
 class ProjectToolsTests(unittest.TestCase):
@@ -12,7 +20,7 @@ class ProjectToolsTests(unittest.TestCase):
         project.mkdir()
         frames = project / "banner_frames"
         frames.mkdir()
-        (frames / "frame_0001.png").write_bytes(b"not-a-real-png-but-present")
+        (frames / "frame_0001.png").write_bytes(PNG_1X1)
         (project / "project.json").write_text(json.dumps({
             "format": "wii-channel-creator-project",
             "schema_version": 1,
@@ -51,6 +59,19 @@ class ProjectToolsTests(unittest.TestCase):
             project = self.make_project(Path(tmp))
             (project / "banner_frames" / "frame_0001.png").unlink()
             self.assertTrue(validate_project(project))
+
+    def test_rejects_invalid_png(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = self.make_project(Path(tmp))
+            (project / "banner_frames" / "frame_0001.png").write_bytes(b"not png")
+            self.assertTrue(validate_project(project))
+
+    def test_rejects_non_object_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = self.make_project(Path(tmp))
+            (project / "project.json").write_text("[]", encoding="utf-8")
+            with self.assertRaises(ProjectError):
+                validate_project(project)
 
 
 if __name__ == "__main__":
