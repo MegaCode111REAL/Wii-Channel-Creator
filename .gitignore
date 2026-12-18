@@ -10,3 +10,4 @@ release/*.zip
 *.elf
 *.map
 .DS_Store
+wii/data/pointer_*.png
