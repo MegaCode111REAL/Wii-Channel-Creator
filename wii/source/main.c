@@ -26,7 +26,7 @@
 /* ANI jifRate=23; first CUR frame hotspot (110,32) scaled from 128x128 to 48x48. */
 #define POINTER_HOTSPOT_X 41
 #define POINTER_HOTSPOT_Y 12
-#define POINTER_FRAME_DELAY 23
+#define POINTER_FRAME_DELAY 6
 
 #define MAX_ITEMS 160
 #define PATH_SIZE 512
