@@ -23,6 +23,11 @@
 #include "pointer_06_png.h"
 #include "pointer_07_png.h"
 
+/* ANI jifRate=23; first CUR frame hotspot (110,32) scaled from 128x128 to 48x48. */
+#define POINTER_HOTSPOT_X 41
+#define POINTER_HOTSPOT_Y 12
+#define POINTER_FRAME_DELAY 23
+
 #define MAX_ITEMS 160
 #define PATH_SIZE 512
 #define ROW_H 27
@@ -436,7 +441,7 @@ static void draw_ui(void) {
     WPADData *wd = WPAD_Data(0);
     if (wd && wd->ir.valid) {
         if (pointer_frames[pointer_frame]) {
-            GRRLIB_DrawImg(wd->ir.x - 7, wd->ir.y - 4,
+            GRRLIB_DrawImg(wd->ir.x - POINTER_HOTSPOT_X, wd->ir.y - POINTER_HOTSPOT_Y,
                            pointer_frames[pointer_frame], 0, 1.0f, 1.0f, 0xFFFFFFFF);
         } else {
             GRRLIB_Circle(wd->ir.x, wd->ir.y, 8, RGBA(255,255,255,230), 1);
@@ -487,7 +492,7 @@ int main(int argc, char **argv) {
 
     while (SYS_MainLoop()) {
         WPAD_ScanPads();
-        if (++pointer_tick >= 5) {
+        if (++pointer_tick >= POINTER_FRAME_DELAY) {
             pointer_tick = 0;
             pointer_frame = (pointer_frame + 1) % 8;
         }
