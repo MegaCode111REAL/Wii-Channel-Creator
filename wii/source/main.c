@@ -258,6 +258,30 @@ static void draw_text(int x, int y, unsigned size, u32 color, const char *text) 
     GRRLIB_PrintfSystemFont(x, y, text, size, color);
 }
 
+static void draw_wrapped_text(int x, int y, unsigned size, u32 color,
+                              const char *text, int max_chars, int max_lines) {
+    const char *cursor = text;
+    int line_number = 0;
+    if (!cursor || max_chars < 1 || max_lines < 1) return;
+    while (*cursor && line_number < max_lines) {
+        char line[160];
+        size_t length = strlen(cursor);
+        size_t take = length < (size_t)max_chars ? length : (size_t)max_chars;
+        if (length > take) {
+            size_t split = take;
+            while (split > 0 && cursor[split] != ' ') split--;
+            if (split > 0) take = split;
+        }
+        if (take >= sizeof(line)) take = sizeof(line) - 1;
+        memcpy(line, cursor, take);
+        line[take] = 0;
+        draw_text(x, y + line_number * ((int)size + 5), size, color, line);
+        cursor += take;
+        while (*cursor == ' ') cursor++;
+        line_number++;
+    }
+}
+
 static void draw_button(int x, int y, int w, const char *label, bool active) {
     GRRLIB_Rectangle(x, y, w, 30, active ? C_BLUE : C_WHITE, 1);
     GRRLIB_Rectangle(x, y, w, 30, C_BORDER, 0);
@@ -287,9 +311,9 @@ static void draw_ui(void) {
             draw_text(42, 215, 12, C_MUTED, "Version");
             draw_text(170, 215, 13, C_TEXT, detail_line2);
             draw_text(42, 250, 12, C_MUTED, "Short description");
-            draw_text(42, 272, 13, C_TEXT, detail_line3);
+            draw_wrapped_text(42, 272, 13, C_TEXT, detail_line3, 76, 2);
             draw_text(42, 310, 12, C_MUTED, "Description");
-            draw_text(42, 332, 11, C_TEXT, detail_line4);
+            draw_wrapped_text(42, 332, 11, C_TEXT, detail_line4, 82, 2);
             draw_text(42, 375, 11, C_GREEN, "boot.dol detected");
         } else {
             draw_text(42, 187, 12, C_MUTED, "Project name");
@@ -297,7 +321,7 @@ static void draw_ui(void) {
             draw_text(42, 215, 12, C_MUTED, "Created");
             draw_text(170, 215, 11, C_TEXT, detail_line2);
             draw_text(42, 250, 12, C_MUTED, "Preparation status");
-            draw_text(42, 274, 12, C_TEXT, detail_line3);
+            draw_wrapped_text(42, 274, 12, C_TEXT, detail_line3, 78, 2);
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
         }
         draw_text(42, 393, 11, C_BLUE, "A  Browse folder");
