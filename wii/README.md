@@ -1,1 +1,44 @@
-Native Wii app source. Build with devkitPro's Wii toolchain by running `make` here. The release workflow assembles `boot.dol`, `meta.xml`, and the required 128x48 `icon.png` into `apps/WiiChannelCreator/` and zips that app folder. This initial app is a basic storage browser, not a WAD installer or DOL launcher.
+# Native Wii application
+
+The Wii application is a graphical SD/USB browser built with GRRLIB and libogc. It uses the Wii Remote IR pointer and D-pad, sorts folders before files, and marks folders containing `project.json` or `boot.dol`.
+
+## Build dependencies
+
+Install devkitPro's Wii toolchain and the Wii portlibs required by GRRLIB:
+
+- `libfat-ogc`
+- `ppc-libpng`
+- `ppc-freetype`
+- `ppc-libjpeg-turbo`
+
+Build and install GRRLIB from its upstream source with:
+
+```sh
+make clean all install
+```
+
+The GRRLIB source repository is checked out by the GitHub Actions workflow into `third_party/GRRLIB`. See the upstream GRRLIB installation instructions for platform-specific setup. The Makefile links GRRLIB, PNGU, the pkg-config FreeType/PNG/JPEG libraries, libfat and libogc.
+
+Build this application:
+
+```sh
+make
+```
+
+The output is `boot.dol`. To stage a Homebrew Channel package, the release workflow adds `meta.xml` and the 128×48 `icon.png`.
+
+## Controls
+
+- D-pad Up/Down: select entries
+- A: open folder / select file
+- B: go up one level (or switch SD/USB at the root)
+- 1: switch between SD and USB
+- +: toggle hidden files
+- −: jump to the device's `apps` folder
+- HOME: exit
+
+## Current limitations
+
+The app browses storage and recognises likely Homebrew app folders and prepared-media projects. It does not yet launch DOL/ELF files, preview image/audio/video assets, or generate WADs. It does not install anything or write to NAND. Wii game images are not executable DOL files.
+
+The GUI is an original Wii-inspired implementation using GRRLIB; it does not copy WiiXplorer source or artwork.
