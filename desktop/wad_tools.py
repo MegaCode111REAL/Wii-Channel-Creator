@@ -9,14 +9,17 @@ that a WAD is installable.
 from __future__ import annotations
 
 import argparse
+import shutil
 import struct
 import sys
+import tempfile
 from pathlib import Path
 
 ALIGNMENT = 0x40
 HEADER_SIZE = 0x20
 HEADER_FORMAT = ">I2sHIIIIII"
 SECTION_NAMES = ("certificate_chain", "ticket", "title_metadata", "encrypted_content", "footer")
+COPY_CHUNK_SIZE = 1024 * 1024
 
 
 class WadError(ValueError):
@@ -116,76 +119,85 @@ def assemble_wad(
     if not 0 <= version <= 0xFFFF:
         raise WadError("WAD header version must fit in an unsigned 16-bit value.")
 
-    section_paths = [certificate_chain, ticket, tmd, encrypted_content, footer]
+    inputs: list[Path | None] = [
+        certificate_chain, ticket, tmd, encrypted_content, footer
+    ]
     resolved_inputs: list[Path | None] = []
-    section_data: list[bytes] = []
-    for index, section_path in enumerate(section_paths):
+    sizes: list[int] = []
+    for index, section_path in enumerate(inputs):
         if section_path is None:
             resolved_inputs.append(None)
-            section_data.append(b"")
+            sizes.append(0)
             continue
         path = section_path.expanduser().resolve()
         if not path.is_file():
-            if index == 0 and not str(path):
-                path = None
-            else:
-                raise WadError(f"Required WAD section does not exist: {path}")
-        if path is None:
-            resolved_inputs.append(None)
-            section_data.append(b"")
-            continue
-        try:
-            data = path.read_bytes()
-        except OSError as exc:
-            raise WadError(f"Cannot read {path}: {exc}") from exc
-        if index in (1, 2, 3) and not data:
+            raise WadError(f"Required WAD section does not exist: {path}")
+        size = path.stat().st_size
+        if index < 4 and size == 0:
             raise WadError(f"Required WAD section is empty: {path}")
-        if len(data) > 0xFFFFFFFF:
+        if size > 0xFFFFFFFF:
             raise WadError(f"WAD section is too large: {path}")
         resolved_inputs.append(path)
-        section_data.append(data)
+        sizes.append(size)
 
     output = output.expanduser().resolve()
     if output in [item for item in resolved_inputs if item is not None]:
         raise WadError("Output path must not overwrite one of the input sections.")
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    cert_data, ticket_data, tmd_data, content_data, footer_data = section_data
     header = struct.pack(
         HEADER_FORMAT,
         HEADER_SIZE,
         wad_type.encode("ascii"),
         version,
-        len(cert_data),
+        sizes[0],
         0,
-        len(ticket_data),
-        len(tmd_data),
-        len(content_data),
-        len(footer_data),
+        sizes[1],
+        sizes[2],
+        sizes[3],
+        sizes[4],
     )
 
-    temp_output = output.with_name(output.name + ".tmp")
+    temp_name: str | None = None
     try:
-        with temp_output.open("wb") as stream:
-            stream.write(header)
+        with tempfile.NamedTemporaryFile(
+            mode="wb", prefix=output.name + ".", suffix=".tmp",
+            dir=output.parent, delete=False,
+        ) as destination:
+            temp_name = destination.name
+            destination.write(header)
             position = HEADER_SIZE
             padding = align(position) - position
-            stream.write(bytes(padding))
+            destination.write(bytes(padding))
             position += padding
-            for index, data in enumerate(section_data):
-                stream.write(data)
-                position += len(data)
-                if index != len(section_data) - 1:
+
+            for index, source_path in enumerate(resolved_inputs):
+                if source_path is not None:
+                    copied = 0
+                    with source_path.open("rb") as source:
+                        while True:
+                            chunk = source.read(COPY_CHUNK_SIZE)
+                            if not chunk:
+                                break
+                            destination.write(chunk)
+                            copied += len(chunk)
+                    if copied != sizes[index]:
+                        raise WadError(f"WAD section changed while being read: {source_path}")
+                    position += copied
+
+                if index != len(resolved_inputs) - 1:
                     padding = align(position) - position
-                    stream.write(bytes(padding))
+                    destination.write(bytes(padding))
                     position += padding
-        inspect_wad(temp_output)
-        temp_output.replace(output)
+
+        inspect_wad(Path(temp_name))
+        Path(temp_name).replace(output)
     except Exception:
-        try:
-            temp_output.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if temp_name:
+            try:
+                Path(temp_name).unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
 
     return output
