@@ -39,6 +39,9 @@ static char device_name[16] = "SD CARD";
 static char status_text[128] = "Ready";
 static int active_tab = 0;
 static bool show_hidden = false;
+static bool preview_active = false;
+static GRRLIB_texImg *preview_texture = NULL;
+static char preview_path[PATH_SIZE] = "";
 
 static const u32 C_BG       = RGBA(232, 245, 251, 255);
 static const u32 C_NAVY     = RGBA(8, 67, 108, 255);
@@ -50,6 +53,12 @@ static const u32 C_MUTED    = RGBA(91, 123, 142, 255);
 static const u32 C_BORDER   = RGBA(174, 211, 230, 255);
 static const u32 C_SELECT   = RGBA(194, 229, 246, 255);
 static const u32 C_GREEN    = RGBA(43, 139, 102, 255);
+
+static bool has_suffix(const char *name, const char *suffix) {
+    size_t a = strlen(name), b = strlen(suffix);
+    if (b > a) return false;
+    return strcasecmp(name + a - b, suffix) == 0;
+}
 
 static bool has_file(const char *folder, const char *name) {
     char p[PATH_SIZE];
@@ -130,6 +139,23 @@ static void enter_selected(void) {
         else
             snprintf(status_text, sizeof(status_text), "Opened folder");
         scan_directory();
+    } else if (has_suffix(entries[selected].name, ".png")) {
+        if (preview_texture) {
+            GRRLIB_FreeTexture(preview_texture);
+            preview_texture = NULL;
+        }
+        preview_texture = GRRLIB_LoadTextureFromFile(entries[selected].path);
+        if (preview_texture) {
+            preview_active = true;
+            snprintf(preview_path, sizeof(preview_path), "%s", entries[selected].path);
+            snprintf(status_text, sizeof(status_text), "Image preview");
+        } else {
+            snprintf(status_text, sizeof(status_text), "Could not load PNG preview");
+        }
+    } else if (has_suffix(entries[selected].name, ".wav")) {
+        snprintf(status_text, sizeof(status_text), "WAV selected - audio preview is not available yet");
+    } else if (has_suffix(entries[selected].name, ".dol") || has_suffix(entries[selected].name, ".elf")) {
+        snprintf(status_text, sizeof(status_text), "Executable selected - launching is not enabled yet");
     } else {
         snprintf(status_text, sizeof(status_text), "Selected: %.100s", entries[selected].name);
     }
@@ -157,7 +183,19 @@ static void draw_ui(void) {
     draw_button(430, 18, 82, "BROWSE", active_tab == 0);
     draw_button(520, 18, 96, "ABOUT", active_tab == 1);
 
-    if (active_tab == 1) {
+    if (preview_active && preview_texture) {
+        f32 scale_x = 520.0f / preview_texture->w;
+        f32 scale_y = 265.0f / preview_texture->h;
+        f32 scale = scale_x < scale_y ? scale_x : scale_y;
+        f32 draw_w = preview_texture->w * scale;
+        f32 draw_h = preview_texture->h * scale;
+        GRRLIB_Rectangle(22, 91, 596, 324, C_WHITE, 1);
+        GRRLIB_Rectangle(22, 91, 596, 324, C_BORDER, 0);
+        draw_text(38, 103, 15, C_NAVY, "Image preview");
+        draw_text(38, 126, 10, C_MUTED, preview_path);
+        GRRLIB_DrawImg((640.0f-draw_w)/2.0f, 150.0f+(265.0f-draw_h)/2.0f,
+                       preview_texture, 0, scale, scale, C_WHITE);
+    } else if (active_tab == 1) {
         GRRLIB_Rectangle(22, 94, 596, 300, C_WHITE, 1);
         GRRLIB_Rectangle(22, 94, 596, 300, C_BORDER, 0);
         draw_text(45, 119, 19, C_NAVY, "About this application");
@@ -208,7 +246,7 @@ static void draw_ui(void) {
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
     GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
     draw_text(24, 444, 12, C_MUTED, status_text);
-    draw_text(24, 463, 10, C_MUTED, "D-PAD Navigate   A Select   B Back   1 Switch SD/USB   HOME Exit");
+    draw_text(24, 463, 10, C_MUTED, preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Select   B Back   1 Switch SD/USB   HOME Exit");
 
     /* Wiimote pointer. */
     WPADData *wd = WPAD_Data(0);
@@ -261,11 +299,19 @@ int main(int argc, char **argv) {
         if (down & WPAD_BUTTON_HOME) break;
         if (down & WPAD_BUTTON_1) switch_device();
         if (down & WPAD_BUTTON_B) {
-            if (active_tab == 1) active_tab = 0;
+            if (preview_active) {
+                preview_active = false;
+                if (preview_texture) {
+                    GRRLIB_FreeTexture(preview_texture);
+                    preview_texture = NULL;
+                }
+            } else if (active_tab == 1) active_tab = 0;
             else if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/")) switch_device();
             else go_up();
         }
-        if (active_tab == 0) {
+        if (preview_active) {
+            /* Preview is modal; B closes it. */
+        } else if (active_tab == 0) {
             if ((down & WPAD_BUTTON_UP) && selected > 0) selected--;
             if ((down & WPAD_BUTTON_DOWN) && selected + 1 < entry_count) selected++;
             if (selected < scroll_offset) scroll_offset = selected;
@@ -289,6 +335,7 @@ int main(int argc, char **argv) {
         draw_ui();
     }
 
+    if (preview_texture) GRRLIB_FreeTexture(preview_texture);
     GRRLIB_Exit();
     return 0;
 }
