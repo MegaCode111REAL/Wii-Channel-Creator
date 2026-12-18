@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from project_tools import ProjectError, export_project, validate_project
+from wad_tools import WadError, format_report, inspect_wad
 
 def find_tool(name: str) -> str | None:
     """Find media tools even when a macOS GUI app has a reduced Finder PATH."""
@@ -94,6 +95,8 @@ class Creator:
         self.progress.pack(fill="x", pady=(0, 9))
         row = tk.Frame(bottom, bg=BG); row.pack(fill="x")
         tk.Label(row, textvariable=self.status, bg=BG, fg=TEXT).pack(side="left")
+        ttk.Button(row, text="Inspect WAD", style="Wii.TButton",
+                   command=self._inspect_wad).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Export ZIP", style="Wii.TButton",
                    command=self._export_project).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Validate", style="Wii.TButton",
@@ -218,6 +221,19 @@ class Creator:
             self.root.after(0, lambda: self._done(project))
         except Exception as exc:
             self.root.after(0, lambda message=str(exc): self._error(message))
+
+    def _inspect_wad(self):
+        filename = filedialog.askopenfilename(
+            title="Inspect a Wii WAD",
+            filetypes=[("Wii WAD files", "*.wad"), ("All files", "*.*")],
+        )
+        if not filename:
+            return
+        try:
+            report = format_report(inspect_wad(Path(filename)))
+            messagebox.showinfo("WAD inspection", report)
+        except (WadError, OSError) as exc:
+            messagebox.showerror("WAD inspection", str(exc))
 
     def _validate_project(self):
         folder = filedialog.askdirectory(title="Choose a prepared project")
