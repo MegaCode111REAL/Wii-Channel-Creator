@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="48" viewBox="0 0 128 48" role="img" aria-labelledby="title desc">
+  <title id="title">Wii Channel Creator Homebrew icon</title>
+  <desc id="desc">A compact blue channel card with a white screen and the initials WCC.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#168acb"/>
+      <stop offset="1" stop-color="#07558b"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="3" width="43" height="42" rx="7" fill="#003b61" opacity=".3"/>
+  <rect x="1" y="2" width="43" height="42" rx="7" fill="url(#bg)" stroke="#a8e1ff" stroke-width="1.2"/>
+  <rect x="6" y="7" width="33" height="25" rx="3.5" fill="#f4fbff"/>
+  <rect x="9" y="10" width="27" height="16" rx="2" fill="#0a669f"/>
+  <path d="M9 22l7-6 5 3 6-5 9 5v7H9z" fill="#64c7f2"/>
+  <path d="M17 36h11" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M63 8h3v12h-3zM68 8h3v12h-3zM74 8h3v12h-3z" fill="#ffffff" opacity=".92"/>
+  <path d="M63 26h15" stroke="#74d0f7" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="85" y="22" fill="#ffffff" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing=".3">WCC</text>
+  <text x="85" y="33" fill="#c9efff" font-family="Arial,sans-serif" font-size="5.5" font-weight="700" letter-spacing=".25">CHANNEL CREATOR</text>
+  <path d="M119 5l2.2 5.2 5.2 2.2-5.2 2.2L119 20l-2.2-5.4-5.2-2.2 5.2-2.2z" fill="#ffffff"/>
+</svg>
