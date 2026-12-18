@@ -71,7 +71,10 @@ static void read_xml_tag(const char *path, const char *tag, char *out, size_t ou
     FILE *file = fopen(path, "r");
     char line[512], open_tag[64], close_tag[64];
     snprintf(out, out_size, "Not specified");
-    if (!file) return;
+    if (!file || out_size == 0) {
+        if (file) fclose(file);
+        return;
+    }
     snprintf(open_tag, sizeof(open_tag), "<%s>", tag);
     snprintf(close_tag, sizeof(close_tag), "</%s>", tag);
     while (fgets(line, sizeof(line), file)) {
@@ -85,7 +88,7 @@ static void read_xml_tag(const char *path, const char *tag, char *out, size_t ou
                 if (n >= out_size) n = out_size - 1;
                 memcpy(out, start, n);
                 out[n] = 0;
-                while (n > 0 && (out[n-1] == '\\r' || out[n-1] == '\\n' || out[n-1] == ' ')) out[--n] = 0;
+                while (n > 0 && (out[n-1] == '\r' || out[n-1] == '\n' || out[n-1] == ' ')) out[--n] = 0;
                 fclose(file);
                 return;
             }
@@ -97,19 +100,22 @@ static void read_xml_tag(const char *path, const char *tag, char *out, size_t ou
 static void read_json_string(const char *path, const char *key, char *out, size_t out_size) {
     FILE *file = fopen(path, "r");
     char line[512], key_text[96];
+    if (out_size == 0) {
+        if (file) fclose(file);
+        return;
+    }
     snprintf(out, out_size, "Not specified");
     if (!file) return;
-    snprintf(key_text, sizeof(key_text), "\\\"%s\\\"",
-             key);
+    snprintf(key_text, sizeof(key_text), "\"%s\"", key);
     while (fgets(line, sizeof(line), file)) {
         char *value = strstr(line, key_text);
         if (value) {
             char *start = strchr(value, ':');
             if (!start) continue;
             start++;
-            while (*start == ' ' || *start == '\\t' || *start == '\\\"') start++;
+            while (*start == ' ' || *start == '\t' || *start == '"') start++;
             char *end = start;
-            while (*end && *end != '\\\"' && *end != ',' && *end != '\\n' && *end != '\\r') end++;
+            while (*end && *end != '"' && *end != ',' && *end != '\n' && *end != '\r') end++;
             size_t n = (size_t)(end - start);
             if (n >= out_size) n = out_size - 1;
             memcpy(out, start, n);
