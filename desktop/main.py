@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from project_tools import ProjectError, export_project, validate_project
-from wad_tools import WadError, format_report, inspect_wad
+from wad_tools import WadError, assemble_wad, format_report, inspect_wad
 
 def find_tool(name: str) -> str | None:
     """Find media tools even when a macOS GUI app has a reduced Finder PATH."""
@@ -95,6 +95,8 @@ class Creator:
         self.progress.pack(fill="x", pady=(0, 9))
         row = tk.Frame(bottom, bg=BG); row.pack(fill="x")
         tk.Label(row, textvariable=self.status, bg=BG, fg=TEXT).pack(side="left")
+        ttk.Button(row, text="Pack WAD", style="Wii.TButton",
+                   command=self._assemble_wad).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Inspect WAD", style="Wii.TButton",
                    command=self._inspect_wad).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Export ZIP", style="Wii.TButton",
@@ -234,6 +236,56 @@ class Creator:
             messagebox.showinfo("WAD inspection", report)
         except (WadError, OSError) as exc:
             messagebox.showerror("WAD inspection", str(exc))
+
+    def _assemble_wad(self):
+        messagebox.showinfo(
+            "WAD container assembly",
+            "Choose existing certificate-chain, ticket, TMD and encrypted-content sections. "
+            "This only assembles the outer WAD container; it does not create or modify signatures.",
+        )
+        sections = []
+        prompts = [
+            ("Certificate chain", [("Certificate files", "*.cert *.bin"), ("All files", "*.*")]),
+            ("Ticket section", [("Ticket files", "*.tik *.bin"), ("All files", "*.*")]),
+            ("Title metadata (TMD)", [("TMD files", "*.tmd *.bin"), ("All files", "*.*")]),
+            ("Encrypted content section", [("Content files", "*.app *.bin"), ("All files", "*.*")]),
+        ]
+        for title, kinds in prompts:
+            filename = filedialog.askopenfilename(title=f"Choose {title}", filetypes=kinds)
+            if not filename:
+                return
+            sections.append(Path(filename))
+
+        footer = None
+        if messagebox.askyesno("Optional footer", "Does your WAD have a separate footer section to include?"):
+            filename = filedialog.askopenfilename(
+                title="Choose footer section",
+                filetypes=[("Binary files", "*.bin *.app"), ("All files", "*.*")],
+            )
+            if not filename:
+                return
+            footer = Path(filename)
+
+        destination = filedialog.asksaveasfilename(
+            title="Save assembled WAD container",
+            defaultextension=".wad",
+            filetypes=[("Wii WAD files", "*.wad")],
+        )
+        if not destination:
+            return
+        try:
+            output = assemble_wad(
+                sections[0], sections[1], sections[2], sections[3],
+                Path(destination), footer=footer,
+            )
+            messagebox.showinfo(
+                "WAD container assembled",
+                f"Created: {output}\n\n"
+                "The WAD structure was checked, but signatures were neither created nor verified. "
+                "This does not establish that the WAD is installable.",
+            )
+        except (WadError, OSError) as exc:
+            messagebox.showerror("WAD assembly failed", str(exc))
 
     def _validate_project(self):
         folder = filedialog.askdirectory(title="Choose a prepared project")
