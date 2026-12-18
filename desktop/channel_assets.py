@@ -432,14 +432,18 @@ def build_animated_asset(
     *,
     asset_name: str,
     canvas: tuple[int, int],
+    texture_size: tuple[int, int],
     max_bytes: int,
+    max_frames: int,
 ) -> Path:
     """Generate an animated banner.bin or icon.bin from image frames."""
     paths = list(frame_paths)
     if not paths:
         raise ChannelAssetError("No frames were extracted from the media.")
-    if len(paths) > 48:
-        raise ChannelAssetError("Use no more than 48 frames for a Wii channel animation.")
+    if len(paths) > max_frames:
+        raise ChannelAssetError(
+            f"This asset supports at most {max_frames} sampled frames; got {len(paths)}."
+        )
 
     texture_files: dict[str, bytes] = {}
     texture_names: list[str] = []
@@ -450,7 +454,7 @@ def build_animated_asset(
         pane = f"F{index:03d}"
         try:
             with Image.open(path) as source:
-                image = _resize_frame(source, canvas)
+                image = _resize_frame(source, texture_size)
                 texture_files[name] = make_tpl(image)
         except (OSError, ValueError) as exc:
             raise ChannelAssetError(f"Could not read frame {path}: {exc}") from exc
@@ -468,12 +472,14 @@ def build_animated_asset(
     loop = make_brlan(loop_frames, _animation_tracks(frame_panes, loop_frames))
     start_tracks = {(frame_panes[0], "alpha"): [(0.0, 0.0, 0.0), (30.0, 255.0, 0.0)]}
     start_animation = make_brlan(60, start_tracks)
+    animations = (
+        {f"{asset_name}_start.brlan": start_animation, f"{asset_name}_loop.brlan": loop}
+        if asset_name == "banner"
+        else {f"{asset_name}.brlan": loop}
+    )
     tree = {
         "arc": {
-            "anim": {
-                f"{asset_name}_start.brlan": start_animation,
-                f"{asset_name}_loop.brlan": loop,
-            },
+            "anim": animations,
             "blyt": {f"{asset_name}.brlyt": layout},
             "timg": texture_files,
         }
@@ -498,13 +504,15 @@ def build_animated_asset(
 
 def build_banner_bin(frame_paths: Iterable[Path], output: Path) -> Path:
     return build_animated_asset(
-        frame_paths, output, asset_name="banner", canvas=(608, 456), max_bytes=BANNER_LIMIT,
+        frame_paths, output, asset_name="banner", canvas=(608, 456),
+        texture_size=(128, 96), max_bytes=BANNER_LIMIT, max_frames=16,
     )
 
 
 def build_animated_icon_bin(frame_paths: Iterable[Path], output: Path) -> Path:
     return build_animated_asset(
-        frame_paths, output, asset_name="icon", canvas=(128, 96), max_bytes=ICON_LIMIT,
+        frame_paths, output, asset_name="icon", canvas=(128, 96),
+        texture_size=(128, 96), max_bytes=ICON_LIMIT, max_frames=2,
     )
 
 
