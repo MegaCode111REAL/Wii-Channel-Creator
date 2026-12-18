@@ -13,21 +13,23 @@ A desktop media-preparation tool and native Wii SD/USB project browser.
 
 ## Desktop setup (macOS, Windows and Linux)
 
-Python 3.10+, Tkinter, FFmpeg and FFprobe are required. The application itself uses the Python standard library; PyInstaller is installed from `requirements.txt` for optional desktop packaging.
+Python 3.10+ and Tkinter are required. FFmpeg is supplied by the `imageio-ffmpeg` Python wheel, so no system FFmpeg or FFprobe installation is needed. PyInstaller and the other Python dependencies are installed from `requirements.txt`.
 
 From the repository root:
 
 - macOS / Linux: `python3 devInit.py --launch`
 - Windows: `py devInit.py --launch`
 
-The bootstrapper creates `.venv`, installs Python requirements into it, and checks Tkinter, FFmpeg and FFprobe. On macOS, Homebrew can install FFmpeg with `brew install ffmpeg`. If Tkinter is missing, install a Python distribution that includes Tk support; Tkinter is not a pip package.
+The bootstrapper detects `uv` and uses it automatically to create `.venv` and install the requirements. If `uv` is not installed, it falls back to Python's built-in `venv` and `pip`. The `imageio-ffmpeg` wheel provides a platform-specific FFmpeg executable inside the environment; the desktop app resolves that executable directly and does not depend on Homebrew, `/opt/homebrew`, or a system PATH entry. If Tkinter is missing, use a Python distribution that includes Tk support; Tkinter is not a pip package.
 
 Useful setup options:
 
 - `python3 devInit.py --check-only` — check the current Python and media tools without changing the environment.
 - `python3 devInit.py --check-wii` — also check devkitPPC and GRRLIB.
 - `python3 devInit.py --force-venv` — recreate the local environment.
-- `python3 devInit.py --no-install` — create/check the environment without pip installation.
+- `python3 devInit.py --no-install` — create/check the environment without installing requirements.
+
+If you already have `uv`, the normal setup command is still `python3 devInit.py --launch`; the script will use `uv` automatically. You do not need to run `brew install ffmpeg`.
 
 The desktop app is a five-step channel builder: choose a banner video, choose an icon image/video, choose optional audio, name the channel, then build. It automatically samples up to 8 seconds of banner video at 1.5 fps, centre-crops to 4:3 and creates RGB5A3 TPL textures plus BRLYT/BRLAN animation data. Icon video uses up to two frames; still images create a static icon. Audio is trimmed to 3 seconds, converted to mono 32 kHz DSP-ADPCM/BNS, and wrapped as a Wii sound component. The app generates and validates `meta/banner.bin`, `meta/icon.bin`, `meta/sound.bin`, then builds the IMET/U8 `00000000.app` banner-content container. Source frames and a project manifest are kept beside the outputs.
 
