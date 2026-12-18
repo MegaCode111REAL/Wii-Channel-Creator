@@ -1,0 +1,35 @@
+name: Build Wii Homebrew release
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: write
+jobs:
+  build-wii:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build with devkitPro Wii toolchain
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:latest bash -lc "make -C wii"
+      - name: Stage and package HBC application
+        run: |
+          mkdir -p release/staging/WiiChannelCreator
+          cp wii/boot.dol release/staging/WiiChannelCreator/boot.dol
+          cp wii/meta.xml release/staging/WiiChannelCreator/meta.xml
+          python3 scripts/make_hbb_icon.py
+          python3 scripts/package_hbb.py
+      - name: Upload HBC ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiiChannelCreator-HBC
+          path: release/WiiChannelCreator-HBC.zip
+          if-no-files-found: error
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/WiiChannelCreator-HBC.zip
