@@ -9,6 +9,7 @@ import tkinter as tk
 from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+from project_tools import ProjectError, export_project, validate_project
 
 BG, BLUE, NAVY, TEXT, WHITE = "#eaf5fb", "#168acb", "#07558b", "#23445b", "#ffffff"
 
@@ -78,6 +79,10 @@ class Creator:
         self.progress.pack(fill="x", pady=(0, 9))
         row = tk.Frame(bottom, bg=BG); row.pack(fill="x")
         tk.Label(row, textvariable=self.status, bg=BG, fg=TEXT).pack(side="left")
+        ttk.Button(row, text="Export ZIP", style="Wii.TButton",
+                   command=self._export_project).pack(side="right", padx=(8, 0))
+        ttk.Button(row, text="Validate", style="Wii.TButton",
+                   command=self._validate_project).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Prepare project", style="Wii.TButton",
                    command=self._prepare).pack(side="right")
         tk.Label(self.root, text="Media preparation only · No WAD installation or NAND changes",
@@ -116,8 +121,9 @@ class Creator:
         for path in sources:
             if path and not Path(path).is_file():
                 messagebox.showerror("Wii Channel Creator", "File not found:\n" + path); return
-        if not shutil.which("ffmpeg"):
-            messagebox.showerror("Wii Channel Creator", "FFmpeg is required. Install it and add it to PATH."); return
+        missing = [tool for tool in ("ffmpeg", "ffprobe") if not shutil.which(tool)]
+        if missing:
+            messagebox.showerror("Wii Channel Creator", "Missing required tools: " + ", ".join(missing)); return
         self.progress.start(12); self.status.set("Preparing media…")
         threading.Thread(target=self._worker, args=(self.banner.get().strip(), self.icon.get().strip(), self.audio.get().strip(), self.output.get().strip()), daemon=True).start()
 
@@ -197,6 +203,42 @@ class Creator:
             self.root.after(0, lambda: self._done(project))
         except Exception as exc:
             self.root.after(0, lambda message=str(exc): self._error(message))
+
+    def _validate_project(self):
+        folder = filedialog.askdirectory(title="Choose a prepared project")
+        if not folder:
+            return
+        try:
+            problems = validate_project(Path(folder))
+            if problems:
+                messagebox.showerror("Project validation", "\n".join(problems))
+            else:
+                messagebox.showinfo(
+                    "Project validation",
+                    "Project is valid. It contains prepared source media, not an installable Wii channel.",
+                )
+        except (ProjectError, OSError) as exc:
+            messagebox.showerror("Project validation", str(exc))
+
+    def _export_project(self):
+        folder = filedialog.askdirectory(title="Choose a prepared project to export")
+        if not folder:
+            return
+        destination = filedialog.asksaveasfilename(
+            title="Export prepared project",
+            defaultextension=".zip",
+            filetypes=[("ZIP archive", "*.zip")],
+        )
+        if not destination:
+            return
+        try:
+            output = export_project(Path(folder), Path(destination))
+            messagebox.showinfo(
+                "Project export",
+                f"Exported source project:\n{output}\n\nThis ZIP is not an installable Wii channel or WAD.",
+            )
+        except (ProjectError, OSError) as exc:
+            messagebox.showerror("Project export", str(exc))
 
     def _done(self, folder):
         self.progress.stop(); self.status.set("Prepared: " + folder.name)
