@@ -1,12 +1,15 @@
 # PyInstaller onedir build; macOS gets a normal .app bundle.
 import sys
+from PyInstaller.utils.hooks import collect_all
+
+ffmpeg_datas, ffmpeg_binaries, ffmpeg_hiddenimports = collect_all("imageio_ffmpeg")
 
 a = Analysis(
     ["desktop/main.py"],
     pathex=["desktop"],
-    binaries=[],
-    datas=[],
-    hiddenimports=[
+    binaries=ffmpeg_binaries,
+    datas=ffmpeg_datas,
+    hiddenimports=ffmpeg_hiddenimports + [
         "project_tools", "wad_tools", "banner_tools", "channel_assets",
         "libWiiPy.archive.u8", "libWiiPy.archive.lz77",
     ],
