@@ -194,8 +194,10 @@ def make_tpl(image: Image.Image) -> bytes:
         ">HHIIIIIIfBBBB",
         height, width, 5, 0x40, 0, 0, 1, 1, 0.0, 0, 0, 0, 0,
     )
-    image_header = _pad(image_header, 0x40 - len(image_header))
-    return tpl_header + image_table + image_header + bytes(texture_data)
+    header_prefix = tpl_header + image_table + image_header
+    if len(header_prefix) > 0x40:
+        raise WiiAssetError("Internal TPL header exceeded its 0x40-byte data offset.")
+    return header_prefix + bytes(0x40 - len(header_prefix)) + bytes(texture_data)
 
 
 def _material(name: str, texture_index: int) -> bytes:
