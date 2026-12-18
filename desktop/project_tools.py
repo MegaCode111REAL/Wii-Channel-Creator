@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 PROJECT_FORMAT = "wii-channel-creator-project"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 class ProjectError(ValueError):
@@ -28,12 +30,14 @@ def load_manifest(project_dir: Path) -> dict:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ProjectError(f"Cannot read project.json: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ProjectError("project.json must contain a JSON object.")
     if data.get("format") != PROJECT_FORMAT:
         raise ProjectError("Unrecognized project format.")
     if data.get("schema_version") != 1:
         raise ProjectError(f"Unsupported project schema: {data.get('schema_version')!r}")
     if not isinstance(data.get("inputs"), dict) or not isinstance(data.get("prepared_assets"), dict):
-        raise ProjectError("Project manifest is missing inputs or prepared_assets.")
+        raise ProjectError("Project manifest is missing inputs or prepared_assets objects.")
     return data
 
 
@@ -47,37 +51,73 @@ def _safe_asset_path(project_dir: Path, relative: str) -> Path:
     return path
 
 
+def _png_dimensions(path: Path) -> tuple[int, int] | None:
+    try:
+        header = path.read_bytes()[:24]
+    except OSError:
+        return None
+    if len(header) < 24 or header[:8] != PNG_SIGNATURE or header[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", header[16:24])
+    return (width, height) if width > 0 and height > 0 else None
+
+
+def _expected_frame_count(inputs: dict, input_name: str) -> int | None:
+    item = inputs.get(input_name)
+    if item is None:
+        return None
+    if not isinstance(item, dict):
+        raise ProjectError(f"inputs.{input_name} must be an object.")
+    count = item.get("frames")
+    if count is not None and (not isinstance(count, int) or isinstance(count, bool) or count < 1):
+        raise ProjectError(f"inputs.{input_name}.frames must be a positive integer.")
+    return count
+
+
+def _validate_frames(project_dir: Path, folder_ref: str, label: str,
+                     expected: int | None, problems: list[str]) -> None:
+    folder = _safe_asset_path(project_dir, folder_ref)
+    frames = sorted(folder.glob("frame_*.png")) if folder.is_dir() else []
+    if not frames:
+        problems.append(f"{label} frame folder is missing or empty: {folder_ref}")
+        return
+    if expected is not None and len(frames) != expected:
+        problems.append(f"{label} frame count mismatch: expected {expected}, found {len(frames)}")
+    for frame in frames:
+        dims = _png_dimensions(frame)
+        if dims is None:
+            problems.append(f"{label} frame is not a valid PNG header: {frame.name}")
+        if len(problems) >= 20:
+            problems.append("Further asset errors omitted.")
+            break
+
+
 def validate_project(project_dir: Path) -> list[str]:
     project_dir = project_dir.expanduser().resolve()
     manifest = load_manifest(project_dir)
+    inputs = manifest["inputs"]
     assets = manifest["prepared_assets"]
     problems: list[str] = []
 
     banner = assets.get("banner_frames")
     if banner:
-        folder = _safe_asset_path(project_dir, banner)
-        frames = sorted(folder.glob("frame_*.png")) if folder.is_dir() else []
-        if not frames:
-            problems.append(f"Banner frame folder is missing or empty: {banner}")
-        expected = manifest.get("inputs", {}).get("banner_video", {}).get("frames")
-        if expected is not None and len(frames) != expected:
-            problems.append(f"Banner frame count mismatch: expected {expected}, found {len(frames)}")
+        expected = _expected_frame_count(inputs, "banner_video")
+        _validate_frames(project_dir, banner, "Banner", expected, problems)
 
     icon = assets.get("icon_frames")
     if icon:
-        folder = _safe_asset_path(project_dir, icon)
-        frames = sorted(folder.glob("frame_*.png")) if folder.is_dir() else []
-        if not frames:
-            problems.append(f"Icon frame folder is missing or empty: {icon}")
-        expected = manifest.get("inputs", {}).get("icon_video", {}).get("frames")
-        if expected is not None and len(frames) != expected:
-            problems.append(f"Icon frame count mismatch: expected {expected}, found {len(frames)}")
+        expected = _expected_frame_count(inputs, "icon_video")
+        _validate_frames(project_dir, icon, "Icon", expected, problems)
 
     sound = assets.get("sound")
     if sound:
         audio = _safe_asset_path(project_dir, sound)
-        if not audio.is_file() or audio.stat().st_size == 0:
-            problems.append(f"Audio asset is missing or empty: {sound}")
+        try:
+            header = audio.read_bytes()[:12] if audio.is_file() else b""
+        except OSError:
+            header = b""
+        if len(header) < 12 or header[:4] != b"RIFF" or header[8:12] != b"WAVE":
+            problems.append(f"Audio asset is missing or is not a RIFF/WAVE file: {sound}")
 
     if not any((banner, icon, sound)):
         problems.append("Project does not reference any prepared assets.")
@@ -87,7 +127,7 @@ def validate_project(project_dir: Path) -> list[str]:
 def export_project(project_dir: Path, output: Path) -> Path:
     project_dir = project_dir.expanduser().resolve()
     output = output.expanduser().resolve()
-    manifest = load_manifest(project_dir)
+    load_manifest(project_dir)
     problems = validate_project(project_dir)
     if problems:
         raise ProjectError("Project validation failed:\n- " + "\n- ".join(problems))
