@@ -14,6 +14,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import wave
 from pathlib import Path
 
 from libWiiPy.archive.lz77 import decompress_lz77
@@ -29,6 +30,73 @@ SOUND_MAGICS = (b"RIFF", b"BNS ", b"FORM")
 
 class BannerBuildError(ValueError):
     """Raised when supplied channel banner components are invalid."""
+
+
+def _make_imd5(payload: bytes) -> bytes:
+    """Wrap a payload in a Wii IMD5 header."""
+    return (
+        IMD5_MAGIC
+        + struct.pack(">I", len(payload))
+        + bytes(8)
+        + hashlib.md5(payload).digest()
+        + payload
+    )
+
+
+def build_sound_bin(wav_path: Path, output: Path) -> Path:
+    """Convert a PCM WAV into the IMD5-wrapped sound.bin used in channel banners."""
+    wav_path = wav_path.expanduser().resolve()
+    output = output.expanduser().resolve()
+    if not wav_path.is_file():
+        raise BannerBuildError(f"Audio file does not exist: {wav_path}")
+    if output == wav_path:
+        raise BannerBuildError("sound.bin output must not overwrite the source WAV.")
+
+    try:
+        with wave.open(str(wav_path), "rb") as audio:
+            if audio.getcomptype() != "NONE":
+                raise BannerBuildError("Wii WAV sound.bin requires uncompressed PCM audio.")
+            if audio.getsampwidth() != 2:
+                raise BannerBuildError("Wii WAV sound.bin requires 16-bit PCM audio.")
+            if audio.getnchannels() not in (1, 2):
+                raise BannerBuildError("Wii WAV sound.bin must be mono or stereo.")
+            if audio.getframerate() < 8000 or audio.getframerate() > 48000:
+                raise BannerBuildError("WAV sample rate must be between 8 kHz and 48 kHz.")
+            if audio.getnframes() < 1:
+                raise BannerBuildError("WAV audio contains no samples.")
+    except (wave.Error, EOFError) as exc:
+        raise BannerBuildError(f"Invalid WAV audio: {exc}") from exc
+
+    payload = wav_path.read_bytes()
+    if len(payload) < 12 or payload[:4] != b"RIFF" or payload[8:12] != b"WAVE":
+        raise BannerBuildError("Input is not a RIFF/WAVE file.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    data = _make_imd5(payload)
+    _read_imd5_from_bytes(data, "generated sound.bin")
+
+    temp_output = output.with_name(output.name + ".tmp")
+    try:
+        temp_output.write_bytes(data)
+        _read_imd5(temp_output, "generated sound.bin")
+        temp_output.replace(output)
+    except Exception:
+        temp_output.unlink(missing_ok=True)
+        raise
+    return output
+
+
+def _read_imd5_from_bytes(data: bytes, label: str) -> bytes:
+    if len(data) < IMD5_HEADER_SIZE or data[:4] != IMD5_MAGIC:
+        raise BannerBuildError(f"{label} must have a 32-byte IMD5 header.")
+    declared_size = struct.unpack(">I", data[4:8])[0]
+    if declared_size != len(data) - IMD5_HEADER_SIZE:
+        raise BannerBuildError(f"{label} has an incorrect IMD5 payload size.")
+    if data[8:16] != bytes(8):
+        raise BannerBuildError(f"{label} IMD5 reserved bytes are not zero.")
+    payload = data[IMD5_HEADER_SIZE:]
+    if hashlib.md5(payload).digest() != data[16:32]:
+        raise BannerBuildError(f"{label} IMD5 checksum does not match.")
+    return payload
 
 
 def _read_imd5(path: Path, label: str) -> tuple[bytes, bytes]:
