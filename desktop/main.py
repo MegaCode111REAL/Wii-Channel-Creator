@@ -106,7 +106,7 @@ class Creator:
         if p: self.output.set(p)
 
     def _check(self):
-        missing = [x for x in ("ffmpeg", "ffprobe") if not shutil.which(x)]
+        missing = [x for x in ("ffmpeg",) if not shutil.which(x)]
         self.status.set("Missing tools: " + ", ".join(missing) if missing else "FFmpeg detected · Ready")
 
     def _prepare(self):
@@ -119,7 +119,7 @@ class Creator:
         if not shutil.which("ffmpeg"):
             messagebox.showerror("Wii Channel Creator", "FFmpeg is required. Install it and add it to PATH."); return
         self.progress.start(12); self.status.set("Preparing media…")
-        threading.Thread(target=self._worker, daemon=True).start()
+        threading.Thread(target=self._worker, args=(self.banner.get().strip(), self.icon.get().strip(), self.audio.get().strip(), self.output.get().strip()), daemon=True).start()
 
     @staticmethod
     def _run(args):
@@ -140,7 +140,7 @@ class Creator:
             base = Path(self.output.get()).expanduser(); base.mkdir(parents=True, exist_ok=True)
             project = base / ("WiiChannelProject-" + datetime.now().strftime("%Y%m%d-%H%M%S"))
             project.mkdir()
-            b, i, a = self.banner.get().strip(), self.icon.get().strip(), self.audio.get().strip()
+            b, i, a = banner, icon, audio
             inputs = {}
             if b: inputs["banner_video"] = {"source_name": Path(b).name,
                 "frames": self._frames(b, project/"banner_frames", 640, 480), "size": [640,480]}
