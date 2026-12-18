@@ -29,13 +29,14 @@ Useful setup options:
 - `python3 devInit.py --force-venv` — recreate the local environment.
 - `python3 devInit.py --no-install` — create/check the environment without pip installation.
 
-The desktop app accepts separate optional banner video, icon video and audio inputs. It prepares PNG frame sequences and PCM WAV audio in a project folder. The **Validate** and **Export ZIP** controls check the project manifest and create a portable source-assets archive.
+The desktop app accepts separate optional banner video, icon video and audio inputs. It prepares PNG frame sequences and PCM WAV audio in a project folder. The **Validate** and **Export ZIP** controls check the project manifest and create a portable source-assets archive. The **Inspect WAD** control checks the outer WAD section table and alignment; it does not generate WADs or verify signatures.
 
 Command-line project checks are also available:
 
 ```bash
 python3 desktop/project_tools.py validate /path/to/project
 python3 desktop/project_tools.py export /path/to/project --output /path/to/project.zip
+python3 desktop/wad_tools.py /path/to/channel.wad
 ```
 
 ## Native Wii build
