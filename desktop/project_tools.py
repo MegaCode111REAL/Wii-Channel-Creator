@@ -53,7 +53,8 @@ def _safe_asset_path(project_dir: Path, relative: str) -> Path:
 
 def _png_dimensions(path: Path) -> tuple[int, int] | None:
     try:
-        header = path.read_bytes()[:24]
+        with path.open("rb") as stream:
+            header = stream.read(24)
     except OSError:
         return None
     if len(header) < 24 or header[:8] != PNG_SIGNATURE or header[12:16] != b"IHDR":
@@ -75,7 +76,8 @@ def _expected_frame_count(inputs: dict, input_name: str) -> int | None:
 
 
 def _validate_frames(project_dir: Path, folder_ref: str, label: str,
-                     expected: int | None, problems: list[str]) -> None:
+                     expected: int | None, dimensions: tuple[int, int],
+                     problems: list[str]) -> None:
     folder = _safe_asset_path(project_dir, folder_ref)
     frames = sorted(folder.glob("frame_*.png")) if folder.is_dir() else []
     if not frames:
@@ -87,6 +89,11 @@ def _validate_frames(project_dir: Path, folder_ref: str, label: str,
         dims = _png_dimensions(frame)
         if dims is None:
             problems.append(f"{label} frame is not a valid PNG header: {frame.name}")
+        elif dims != dimensions:
+            problems.append(
+                f"{label} frame has dimensions {dims[0]}x{dims[1]}, expected "
+                f"{dimensions[0]}x{dimensions[1]}: {frame.name}"
+            )
         if len(problems) >= 20:
             problems.append("Further asset errors omitted.")
             break
@@ -102,12 +109,12 @@ def validate_project(project_dir: Path) -> list[str]:
     banner = assets.get("banner_frames")
     if banner:
         expected = _expected_frame_count(inputs, "banner_video")
-        _validate_frames(project_dir, banner, "Banner", expected, problems)
+        _validate_frames(project_dir, banner, "Banner", expected, (640, 480), problems)
 
     icon = assets.get("icon_frames")
     if icon:
         expected = _expected_frame_count(inputs, "icon_video")
-        _validate_frames(project_dir, icon, "Icon", expected, problems)
+        _validate_frames(project_dir, icon, "Icon", expected, (128, 96), problems)
 
     sound = assets.get("sound")
     if sound:
