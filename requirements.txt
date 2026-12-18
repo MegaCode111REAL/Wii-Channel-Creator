@@ -1,1 +1,2 @@
-# Desktop packaging dependency. The application itself uses Python's standard library.\npyinstaller>=6.0.0\n
+# Desktop packaging dependency. The application itself uses Python's standard library.
+pyinstaller>=6.0.0
