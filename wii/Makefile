@@ -15,10 +15,10 @@ CFLAGS = -g -O2 -Wall -Wextra $(MACHDEP) $(INCLUDE)
 CXXFLAGS = $(CFLAGS)
 LDFLAGS = -g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 
-# GRRLIB provides the graphical Wii-style interface. Its portlibs dependencies
-# are supplied by the devkitPro ppc-grrlib package.
-LIBS := -lgrrlib -lfat -lwiiuse -lbte -logc -lm
-LIBDIRS :=
+# GRRLIB is built from the upstream source in CI and installed into Wii portlibs.
+# Keep this link order: GRRLIB, PNGU, pkg-config dependencies, FAT and libogc.
+LIBS := -lgrrlib -lpngu $(shell $(PREFIX)pkg-config freetype2 libpng libjpeg --libs) -lfat -lwiiuse -lbte -logc -lm
+LIBDIRS := $(PORTLIBS)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 export OUTPUT := $(CURDIR)/$(TARGET)
