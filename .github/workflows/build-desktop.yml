@@ -45,6 +45,65 @@ jobs:
 
           mkdir -p artifact-staging/macos
           DMG="artifact-staging/macos/WiiChannelCreator-macOS.dmg"
+          APP_ZIP="artifact-staging/macos/WiiChannelCreator.app.zip"
+
+          # Preserve the .app bundle as a single top-level item in the ZIP.
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$APP_ZIP"
+          unzip -Z1 "$APP_ZIP" | grep -q '^WiiChannelCreator\.app/Contents/Info\.plist
+
+          MOUNT_POINT="$RUNNER_TEMP/wcc-dmg-check"
+          mkdir -p "$MOUNT_POINT"
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$MOUNT_POINT" "$DMG"
+          test -d "$MOUNT_POINT/WiiChannelCreator.app/Contents"
+          test -f "$MOUNT_POINT/WiiChannelCreator.app/Contents/Info.plist"
+          MOUNTED_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$MOUNT_POINT/WiiChannelCreator.app/Contents/Info.plist")"
+          test -x "$MOUNT_POINT/WiiChannelCreator.app/Contents/MacOS/$MOUNTED_EXECUTABLE"
+          hdiutil detach -quiet "$MOUNT_POINT"
+      - name: Upload macOS disk image
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiiChannelCreator-macOS
+          path: artifact-staging/macos/*
+          if-no-files-found: error
+      - name: Verify downloaded macOS disk image
+        if: runner.os == 'macOS'
+        uses: actions/download-artifact@v4
+        with:
+          name: WiiChannelCreator-macOS
+          path: artifact-check
+      - name: Verify downloaded macOS app bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          DMG="artifact-check/WiiChannelCreator-macOS.dmg"
+          test -f "$DMG"
+          MOUNT_POINT="$RUNNER_TEMP/wcc-downloaded-dmg-check"
+          mkdir -p "$MOUNT_POINT"
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$MOUNT_POINT" "$DMG"
+          APP="$MOUNT_POINT/WiiChannelCreator.app"
+          test -d "$APP/Contents"
+          test -f "$APP/Contents/Info.plist"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          test -x "$APP/Contents/MacOS/$EXECUTABLE"
+          hdiutil detach -quiet "$MOUNT_POINT"
+      - name: Upload Windows application
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiiChannelCreator-Windows
+          path: dist/WiiChannelCreator
+          if-no-files-found: error
+      - name: Upload Linux application
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiiChannelCreator-Linux
+          path: dist/WiiChannelCreator
+          if-no-files-found: error
+
+
           hdiutil create -quiet -volname "Wii Channel Creator" \
             -srcfolder "$APP" -ov -format UDZO "$DMG"
 
