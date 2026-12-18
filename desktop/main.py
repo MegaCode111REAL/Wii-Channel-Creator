@@ -105,7 +105,7 @@ class Creator:
                    command=self._validate_project).pack(side="right", padx=(8, 0))
         ttk.Button(row, text="Prepare project", style="Wii.TButton",
                    command=self._prepare).pack(side="right")
-        tk.Label(self.root, text="Media preparation only · No WAD installation or NAND changes",
+        tk.Label(self.root, text="Media authoring · No signature creation or NAND changes",
                  bg=BG, fg="#52768b", font=("Arial", 8)).pack(pady=(0, 9))
 
     def _row(self, parent, label, variable, callback):
