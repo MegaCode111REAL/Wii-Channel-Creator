@@ -49,9 +49,9 @@ The native app currently provides a graphical SD/USB browser with a Wii Remote p
 
 ## Downloading the macOS desktop app
 
-The macOS Actions artifact contains `WiiChannelCreator-macOS.dmg`. Download the artifact ZIP and extract it, then open the DMG. Inside it is the complete `WiiChannelCreator.app` bundle; drag that app into Applications to install it. Do not open or move the inner `Contents` folder by itself.
+The macOS Actions artifact contains both `WiiChannelCreator.app.zip` and `WiiChannelCreator-macOS.dmg` (inside GitHub's outer artifact ZIP). For the ZIP option, extract `WiiChannelCreator.app.zip`: it should produce one item named `WiiChannelCreator.app`. Move that app to Applications and open it. Do not open or move the inner `Contents` folder by itself. Alternatively, open the DMG and drag the app to Applications.
 
-The DMG is used because GitHub's normal directory artifacts do not preserve executable file permissions. The workflow mounts the completed disk image and checks that the app's `Contents/Info.plist` and executable are present and runnable before publishing the artifact.
+The app ZIP is created with macOS `ditto --keepParent` so the complete app bundle remains nested under `WiiChannelCreator.app/`. The workflow verifies that the ZIP contains `WiiChannelCreator.app/Contents/Info.plist`, and separately mounts and verifies the DMG and its executable.
 
 ## Homebrew Channel / Open Shop Channel package
 
