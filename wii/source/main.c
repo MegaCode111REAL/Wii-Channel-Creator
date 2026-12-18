@@ -14,6 +14,14 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
+#include "pointer_00_png.h"
+#include "pointer_01_png.h"
+#include "pointer_02_png.h"
+#include "pointer_03_png.h"
+#include "pointer_04_png.h"
+#include "pointer_05_png.h"
+#include "pointer_06_png.h"
+#include "pointer_07_png.h"
 
 #define MAX_ITEMS 160
 #define PATH_SIZE 512
@@ -41,6 +49,13 @@ static int active_tab = 0;
 static bool show_hidden = false;
 static bool preview_active = false;
 static GRRLIB_texImg *preview_texture = NULL;
+static GRRLIB_texImg *pointer_frames[8] = { NULL };
+static int pointer_frame = 0;
+static int pointer_tick = 0;
+static const u8 *pointer_png_data[8] = {
+    pointer_00_png, pointer_01_png, pointer_02_png, pointer_03_png,
+    pointer_04_png, pointer_05_png, pointer_06_png, pointer_07_png
+};
 static char preview_path[PATH_SIZE] = "";
 static int detail_mode = 0; /* 1 = Homebrew app, 2 = prepared project */
 static char detail_path[PATH_SIZE] = "";
@@ -50,15 +65,15 @@ static char detail_line2[192] = "";
 static char detail_line3[192] = "";
 static char detail_line4[192] = "";
 
-static const u32 C_BG       = RGBA(232, 245, 251, 255);
-static const u32 C_NAVY     = RGBA(8, 67, 108, 255);
-static const u32 C_BLUE     = RGBA(24, 137, 198, 255);
-static const u32 C_PALE     = RGBA(214, 237, 249, 255);
+static const u32 C_BG       = RGBA(218, 239, 250, 255);
+static const u32 C_NAVY     = RGBA(0, 75, 125, 255);
+static const u32 C_BLUE     = RGBA(0, 139, 205, 255);
+static const u32 C_PALE     = RGBA(232, 247, 253, 255);
 static const u32 C_WHITE    = RGBA(255, 255, 255, 255);
 static const u32 C_TEXT     = RGBA(34, 67, 88, 255);
 static const u32 C_MUTED    = RGBA(91, 123, 142, 255);
-static const u32 C_BORDER   = RGBA(174, 211, 230, 255);
-static const u32 C_SELECT   = RGBA(194, 229, 246, 255);
+static const u32 C_BORDER   = RGBA(160, 207, 231, 255);
+static const u32 C_SELECT   = RGBA(213, 239, 251, 255);
 static const u32 C_GREEN    = RGBA(43, 139, 102, 255);
 
 static bool has_suffix(const char *name, const char *suffix) {
@@ -282,27 +297,56 @@ static void draw_wrapped_text(int x, int y, unsigned size, u32 color,
     }
 }
 
+static void draw_round_rect(int x, int y, int w, int h, int radius, u32 color) {
+    if (radius < 1) {
+        GRRLIB_Rectangle(x, y, w, h, color, 1);
+        return;
+    }
+    GRRLIB_Rectangle(x + radius, y, w - radius * 2, h, color, 1);
+    GRRLIB_Rectangle(x, y + radius, w, h - radius * 2, color, 1);
+    GRRLIB_Circle(x + radius, y + radius, radius, color, 1);
+    GRRLIB_Circle(x + w - radius, y + radius, radius, color, 1);
+    GRRLIB_Circle(x + radius, y + h - radius, radius, color, 1);
+    GRRLIB_Circle(x + w - radius, y + h - radius, radius, color, 1);
+}
+
+static void draw_gradient_header(void) {
+    int y;
+    for (y = 0; y < 70; y++) {
+        int g = 151 - (y * 49 / 70);
+        int b = 211 - (y * 48 / 70);
+        GRRLIB_Rectangle(0, y, 640, 1, RGBA(0, g, b, 255), 1);
+    }
+    GRRLIB_Rectangle(0, 68, 640, 2, RGBA(255, 255, 255, 130), 1);
+}
+
+static void draw_panel(int x, int y, int w, int h) {
+    draw_round_rect(x, y, w, h, 12, C_BORDER);
+    draw_round_rect(x + 2, y + 2, w - 4, h - 4, 10, C_WHITE);
+}
+
 static void draw_button(int x, int y, int w, const char *label, bool active) {
-    GRRLIB_Rectangle(x, y, w, 30, active ? C_BLUE : C_WHITE, 1);
-    GRRLIB_Rectangle(x, y, w, 30, C_BORDER, 0);
-    draw_text(x + 12, y + 8, 14, active ? C_WHITE : C_NAVY, label);
+    u32 fill = active ? RGBA(0, 119, 184, 255) : RGBA(247, 253, 255, 255);
+    u32 ink = active ? C_WHITE : C_NAVY;
+    draw_round_rect(x, y + 1, w, 30, 9, C_BORDER);
+    draw_round_rect(x + 1, y, w - 2, 27, 8, fill);
+    if (!active) GRRLIB_Rectangle(x + 10, y + 3, w - 20, 1, RGBA(255, 255, 255, 220), 1);
+    draw_text(x + 12, y + 7, 14, ink, label);
 }
 
 static void draw_ui(void) {
     int i, end;
     GRRLIB_FillScreen(C_BG);
 
-    /* Header and Wii-inspired navigation bar. */
-    GRRLIB_Rectangle(0, 0, 640, 70, C_WHITE, 1);
-    GRRLIB_Rectangle(0, 68, 640, 3, C_BLUE, 1);
-    draw_text(24, 17, 23, C_NAVY, "Wii Channel Creator");
-    draw_text(25, 44, 11, C_MUTED, "PROJECT BROWSER");
+    /* Glossy blue header, rounded navigation buttons and Wii Menu palette. */
+    draw_gradient_header();
+    draw_text(24, 14, 23, C_WHITE, "Wii Channel Creator");
+    draw_text(25, 43, 11, RGBA(224, 246, 255, 255), "PROJECT BROWSER");
     draw_button(430, 18, 82, "BROWSE", active_tab == 0);
     draw_button(520, 18, 96, "ABOUT", active_tab == 1);
 
     if (detail_mode != 0) {
-        GRRLIB_Rectangle(22, 91, 596, 324, C_WHITE, 1);
-        GRRLIB_Rectangle(22, 91, 596, 324, C_BORDER, 0);
+        draw_panel(22, 91, 596, 324);
         draw_text(42, 111, 20, C_NAVY, detail_mode == 1 ? "Homebrew application" : "Prepared media project");
         draw_text(42, 144, 17, C_TEXT, detail_title);
         if (detail_mode == 1) {
@@ -338,8 +382,7 @@ static void draw_ui(void) {
         GRRLIB_DrawImg((640.0f-draw_w)/2.0f, 150.0f+(265.0f-draw_h)/2.0f,
                        preview_texture, 0, scale, scale, C_WHITE);
     } else if (active_tab == 1) {
-        GRRLIB_Rectangle(22, 94, 596, 300, C_WHITE, 1);
-        GRRLIB_Rectangle(22, 94, 596, 300, C_BORDER, 0);
+        draw_panel(22, 94, 596, 300);
         draw_text(45, 119, 19, C_NAVY, "About this application");
         draw_text(45, 158, 13, C_TEXT, "Browse SD and USB storage for channel media projects.");
         draw_text(45, 184, 13, C_TEXT, "Project folders are identified by their project.json manifest.");
@@ -355,8 +398,7 @@ static void draw_ui(void) {
         draw_text(470, 106, 12, C_BLUE, "A  OPEN");
         draw_text(548, 106, 12, C_BLUE, "B  BACK");
 
-        GRRLIB_Rectangle(22, 149, 596, 266, C_WHITE, 1);
-        GRRLIB_Rectangle(22, 149, 596, 266, C_BORDER, 0);
+        draw_panel(22, 149, 596, 266);
         end = scroll_offset + VISIBLE_ROWS;
         if (end > entry_count) end = entry_count;
         for (i = scroll_offset; i < end; i++) {
@@ -390,11 +432,16 @@ static void draw_ui(void) {
     draw_text(24, 444, 12, C_MUTED, status_text);
     draw_text(24, 463, 10, C_MUTED, detail_mode ? "A Browse folder   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Select   B Back   1 Switch SD/USB   HOME Exit");
 
-    /* Wiimote pointer. */
+    /* Animated Wii hand pointer extracted from the supplied Windows ANI. */
     WPADData *wd = WPAD_Data(0);
     if (wd && wd->ir.valid) {
-        GRRLIB_Circle(wd->ir.x, wd->ir.y, 7, RGBA(255,255,255,220), 1);
-        GRRLIB_Circle(wd->ir.x, wd->ir.y, 4, C_BLUE, 1);
+        if (pointer_frames[pointer_frame]) {
+            GRRLIB_DrawImg(wd->ir.x - 7, wd->ir.y - 4,
+                           pointer_frames[pointer_frame], 0, 1.0f, 1.0f, 0xFFFFFFFF);
+        } else {
+            GRRLIB_Circle(wd->ir.x, wd->ir.y, 8, RGBA(255,255,255,230), 1);
+            GRRLIB_Circle(wd->ir.x, wd->ir.y, 5, C_BLUE, 1);
+        }
     }
     GRRLIB_Render();
 }
@@ -418,6 +465,11 @@ static void pointer_action(float x, float y) {
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     if (GRRLIB_Init() < 0) return 1;
+    {
+        int frame;
+        for (frame = 0; frame < 8; frame++)
+            pointer_frames[frame] = GRRLIB_LoadTexturePNG(pointer_png_data[frame]);
+    }
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
@@ -435,6 +487,10 @@ int main(int argc, char **argv) {
 
     while (SYS_MainLoop()) {
         WPAD_ScanPads();
+        if (++pointer_tick >= 5) {
+            pointer_tick = 0;
+            pointer_frame = (pointer_frame + 1) % 8;
+        }
         u32 down = WPAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
 
@@ -486,6 +542,11 @@ int main(int argc, char **argv) {
     }
 
     if (preview_texture) GRRLIB_FreeTexture(preview_texture);
+    {
+        int frame;
+        for (frame = 0; frame < 8; frame++)
+            if (pointer_frames[frame]) GRRLIB_FreeTexture(pointer_frames[frame]);
+    }
     GRRLIB_Exit();
     return 0;
 }
