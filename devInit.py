@@ -63,6 +63,8 @@ def install_dependencies(interpreter: Path) -> None:
 def check_python_modules(interpreter: Path) -> bool:
     checks = {
         "tkinter": "import tkinter",
+        "PyInstaller": "import PyInstaller",
+        "project_tools": "import sys; sys.path.insert(0, 'desktop'); import project_tools",
     }
     ok = True
     for name, statement in checks.items():
