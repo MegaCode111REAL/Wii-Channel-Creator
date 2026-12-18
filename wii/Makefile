@@ -60,5 +60,11 @@ DEPENDS := $(OFILES:.o=.d)
 $(OUTPUT).dol: $(OUTPUT).elf
 $(OUTPUT).elf: $(OFILES)
 $(OFILES_SOURCES) : $(HFILES)
+
+# Embed PNG assets as C arrays and link them into the Wii executable.
+%.png.o %_png.h : %.png
+	@echo $(notdir $<)
+	@$(bin2o)
+
 -include $(DEPENDS)
 endif
