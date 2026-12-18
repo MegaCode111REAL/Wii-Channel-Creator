@@ -19,10 +19,16 @@ jobs:
           repository: GRRLIB/GRRLIB
           ref: master
           path: third_party/GRRLIB
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
       - name: Check Python syntax and tests
         run: |
-          python3 -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/wad_tools.py desktop/banner_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py
-          python3 -m unittest discover -s tests -v
+          python -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/wad_tools.py desktop/banner_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py
+          python -m unittest discover -s tests -v
       - name: Build native Wii application
         run: |
           docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:20261102 bash -lc '
