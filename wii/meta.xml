@@ -2,10 +2,10 @@
 <app version="1">
   <name>Wii Channel Creator</name>
   <coder>MegaCode111REAL</coder>
-  <version>0.2.0</version>
-  <release_date>20261219</release_date>
-  <short_description>Wii channel project browser</short_description>
-  <long_description>Browse SD and USB storage with a graphical Wii Remote interface. Preview PNG images and view metadata for prepared projects and Homebrew apps. Does not launch apps, create WADs, or write to NAND.</long_description>
+  <version>0.3.0</version>
+  <release_date>20261220</release_date>
+  <short_description>Graphical forwarder target selector</short_description>
+  <long_description>Browse SD and USB Homebrew applications in a graphical Wii Remote interface. Select boot.dol or boot.elf as a forwarder target. WAD authoring is not yet enabled.</long_description>
   <no_ios_reload/>
   <ahb_access/>
 </app>
