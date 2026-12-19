@@ -60,6 +60,11 @@ static char detail_line2[192] = "";
 static char detail_line3[192] = "";
 static char detail_line4[192] = "";
 
+/* WiiXplorer-style HOME overlay, ported to this GRRLIB application. */
+static bool home_menu_open = false;
+static int home_menu_page = 0; /* 0 = main, 1 = Wii Menu confirmation, 2 = shutdown confirmation */
+static int home_menu_selection = 0;
+
 static const u32 C_BG       = RGBA(218, 239, 250, 255);
 static const u32 C_NAVY     = RGBA(0, 75, 125, 255);
 static const u32 C_BLUE     = RGBA(0, 139, 205, 255);
@@ -395,6 +400,62 @@ static void draw_button(int x, int y, int w, const char *label, bool active) {
     draw_text(x + 12, y + 7, 14, ink, label);
 }
 
+static void draw_home_menu_overlay(void) {
+    int i;
+    const u32 shade = RGBA(0, 0, 0, 150);
+    const u32 panel = RGBA(242, 247, 250, 250);
+    const u32 dark = RGBA(24, 54, 72, 255);
+    const u32 muted = RGBA(91, 123, 142, 255);
+    const u32 active = RGBA(0, 116, 181, 255);
+
+    GRRLIB_Rectangle(0, 0, 640, 480, shade, 1);
+    draw_round_rect(54, 78, 532, 324, 16, RGBA(0, 49, 83, 220));
+    draw_round_rect(58, 74, 524, 324, 14, panel);
+
+    /* WiiXplorer's top/bottom HOME-menu framing and title placement. */
+    draw_round_rect(58, 74, 524, 78, 14, RGBA(0, 103, 164, 255));
+    GRRLIB_Rectangle(58, 137, 524, 15, RGBA(0, 103, 164, 255), 1);
+    draw_text(84, 94, 28, C_WHITE, "Home Menu");
+    draw_text(84, 126, 11, RGBA(220, 241, 251, 255), "WII CHANNEL CREATOR");
+
+    if (home_menu_page == 0) {
+        draw_text(92, 174, 13, dark, "Choose an action");
+        draw_button(112, 220, 190, "Menu", home_menu_selection == 0);
+        draw_button(338, 220, 190, "Shutdown", home_menu_selection == 1);
+        draw_text(123, 270, 11, muted, "Return to the Wii Menu");
+        draw_text(349, 270, 11, muted, "Power off the console");
+        draw_text(92, 328, 11, muted, "A  Select     B / HOME  Close");
+    } else if (home_menu_page == 1) {
+        draw_text(92, 184, 18, dark, "Return to the Wii Menu?");
+        draw_text(92, 220, 12, muted, "Wii Channel Creator will close.");
+        draw_button(144, 274, 150, "Wii Menu", home_menu_selection == 0);
+        draw_button(346, 274, 150, "Cancel", home_menu_selection == 1);
+        draw_text(92, 337, 11, muted, "A  Confirm     B  Back");
+    } else {
+        draw_text(92, 184, 18, dark, "Shut down the Wii?");
+        draw_text(92, 220, 12, muted, "The console will power off to standby.");
+        draw_button(170, 274, 130, "Standby", home_menu_selection == 0);
+        draw_button(340, 274, 130, "Cancel", home_menu_selection == 1);
+        draw_text(92, 337, 11, muted, "A  Confirm     B  Back");
+    }
+
+    /* Four controller slots and live battery indicators, as in WiiXplorer. */
+    GRRLIB_Rectangle(58, 356, 524, 42, RGBA(226, 235, 241, 255), 1);
+    for (i = 0; i < 4; ++i) {
+        int x = 91 + i * 124;
+        int connected = WPAD_Probe(i, NULL) == WPAD_ERR_NONE;
+        int level = connected ? WPAD_BatteryLevel(i) : 0;
+        char label[32];
+        draw_text(x, 365, 12, connected ? dark : muted, i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
+        draw_round_rect(x + 27, 365, 52, 13, 3, RGBA(150, 166, 176, 255));
+        if (connected && level > 0)
+            GRRLIB_Rectangle(x + 30, 368, (level > 100 ? 46 : level * 46 / 100), 7,
+                             level > 20 ? RGBA(53, 151, 100, 255) : RGBA(220, 145, 48, 255), 1);
+        snprintf(label, sizeof(label), "%s", connected ? (level > 0 ? "Connected" : "Low battery") : "Not connected");
+        draw_text(x, 381, 8, muted, label);
+    }
+}
+
 static void draw_ui(void) {
     int i, end;
     GRRLIB_FillScreen(C_BG);
@@ -513,6 +574,7 @@ static void draw_ui(void) {
         GRRLIB_Circle(wd->ir.x, wd->ir.y, 8, RGBA(255,255,255,230), 1);
         GRRLIB_Circle(wd->ir.x, wd->ir.y, 5, C_BLUE, 1);
     }
+    if (home_menu_open) draw_home_menu_overlay();
     GRRLIB_Render();
 }
 
@@ -562,7 +624,40 @@ int main(int argc, char **argv) {
         u32 down = WPAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
 
-        if (down & WPAD_BUTTON_HOME) break;
+        if (home_menu_open) {
+            if (down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B)) {
+                if (home_menu_page == 0) home_menu_open = false;
+                else { home_menu_page = 0; home_menu_selection = 0; }
+            } else if (down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) {
+                int choices = home_menu_page == 2 ? 2 : 2;
+                home_menu_selection = (home_menu_selection + 1) % choices;
+            } else if (down & WPAD_BUTTON_A) {
+                if (home_menu_page == 0) {
+                    home_menu_page = home_menu_selection == 0 ? 1 : 2;
+                    home_menu_selection = 0;
+                } else if (home_menu_page == 1) {
+                    if (home_menu_selection == 0)
+                        SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
+                    home_menu_page = 0;
+                    home_menu_selection = 0;
+                } else {
+                    if (home_menu_selection == 0)
+                        SYS_ResetSystem(SYS_POWEROFF, 0, 0);
+                    home_menu_page = 0;
+                    home_menu_selection = 0;
+                }
+            }
+            draw_ui();
+            continue;
+        }
+
+        if (down & WPAD_BUTTON_HOME) {
+            home_menu_open = true;
+            home_menu_page = 0;
+            home_menu_selection = 0;
+            draw_ui();
+            continue;
+        }
 
         if (down & WPAD_BUTTON_1) {
             if (creation_mode) {
