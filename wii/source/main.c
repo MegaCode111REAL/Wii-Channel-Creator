@@ -4,6 +4,8 @@
  */
 #include <grrlib.h>
 #include <fat.h>
+#include <malloc.h>
+#include "wad.h"
 #include <wiiuse/wpad.h>
 #include <ogc/system.h>
 #include <dirent.h>
@@ -43,6 +45,10 @@ static GRRLIB_texImg *preview_texture = NULL;
 static char selected_target[PATH_SIZE] = "";
 static char selected_target_name[128] = "";
 static bool target_selected = false;
+static bool creation_mode = false;
+static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
+static char generated_title_id[5] = "";
+static char wad_status[192] = "Choose a console target, then press A to create the WAD.";
 static char preview_path[PATH_SIZE] = "";
 static int detail_mode = 0; /* 1 = Homebrew app, 2 = prepared project */
 static char detail_path[PATH_SIZE] = "";
@@ -62,6 +68,67 @@ static const u32 C_MUTED    = RGBA(91, 123, 142, 255);
 static const u32 C_BORDER   = RGBA(160, 207, 231, 255);
 static const u32 C_SELECT   = RGBA(213, 239, 251, 255);
 static const u32 C_GREEN    = RGBA(43, 139, 102, 255);
+
+extern const u8 wii_wad[];
+extern const u32 wii_wad_size;
+extern const u8 vwii_wad[];
+extern const u32 vwii_wad_size;
+
+static int detect_console_target(void) {
+    if (*(vu32 *)0xCD800064 != 0xFFFFFFFF) return -1;
+    return ((*(vu32 *)0xCD8005A0 >> 16) == 0xCAFE) ? 1 : 0;
+}
+
+static void make_title_id(const char *path, int variant, char id[5]) {
+    static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    u32 hash = 2166136261u + (u32)variant;
+    for (const char *p = path; *p; ++p)
+        hash = (hash ^ (u32)tolower((unsigned char)*p)) * 16777619u;
+    id[0] = 'E';
+    for (int i = 1; i < 4; ++i) { id[i] = alphabet[hash % 36]; hash /= 36; }
+    id[4] = 0;
+}
+
+static bool write_output(const char *path, const u8 *data, u32 size) {
+    FILE *file = fopen(path, "wb");
+    if (!file) return false;
+    bool ok = fwrite(data, 1, size, file) == size;
+    if (fclose(file) != 0) ok = false;
+    if (!ok) remove(path);
+    return ok;
+}
+
+static const char *create_forwarder_wad(void) {
+    if (!target_selected || !selected_target[0]) return "Select a Homebrew app first.";
+    if (console_target < 0) return "Console type is unknown. Press 1 to choose Wii or vWii.";
+    const u8 *template_data = console_target ? vwii_wad : wii_wad;
+    u32 template_size = console_target ? vwii_wad_size : wii_wad_size;
+    u8 *wad = memalign(32, template_size);
+    if (!wad) return "Not enough memory for the WAD template.";
+    memcpy(wad, template_data, template_size);
+    make_title_id(selected_target, console_target, generated_title_id);
+    const char *error = wad_retarget(wad, template_size, selected_target, generated_title_id);
+    if (error) { free(wad); return error; }
+
+    char folder[32] = "sd:/wad";
+    char output[PATH_SIZE];
+    mkdir(folder, 0777);
+    snprintf(output, sizeof(output), "%s/WCC-%s%s.wad", folder, generated_title_id,
+             console_target ? "-vWii" : "");
+    if (!write_output(output, wad, template_size)) {
+        snprintf(folder, sizeof(folder), "usb:/wad");
+        mkdir(folder, 0777);
+        snprintf(output, sizeof(output), "%s/WCC-%s%s.wad", folder, generated_title_id,
+                 console_target ? "-vWii" : "");
+        if (!write_output(output, wad, template_size)) {
+            free(wad);
+            return "Could not write to sd:/wad or usb:/wad.";
+        }
+    }
+    free(wad);
+    snprintf(wad_status, sizeof(wad_status), "Created %s", output);
+    return NULL;
+}
 
 static bool has_suffix(const char *name, const char *suffix) {
     size_t a = strlen(name), b = strlen(suffix);
@@ -366,6 +433,20 @@ static void draw_ui(void) {
             draw_wrapped_text(42, 274, 12, C_TEXT, detail_line3, 78, 2);
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
         }
+    } else if (creation_mode) {
+        draw_panel(22, 91, 596, 324);
+        draw_text(42, 111, 20, C_NAVY, "Create forwarder channel");
+        draw_text(42, 151, 12, C_MUTED, "Selected Homebrew application");
+        draw_wrapped_text(42, 174, 13, C_TEXT, selected_target, 72, 2);
+        draw_text(42, 226, 12, C_MUTED, "Channel target");
+        draw_text(190, 226, 14, C_TEXT, console_target < 0 ? "Not detected — press 1 to choose" :
+                  (console_target ? "Wii U (vWii)" : "Nintendo Wii"));
+        draw_text(42, 260, 12, C_MUTED, "Generated title ID");
+        draw_text(190, 260, 15, C_BLUE, generated_title_id[0] ? generated_title_id : "----");
+        draw_text(42, 305, 12, C_TEXT, "The WAD will be saved to sd:/wad (or usb:/wad).");
+        draw_wrapped_text(42, 345, 11, C_MUTED, wad_status, 82, 2);
+        draw_button(42, 382, 180, "CREATE WAD  (A)", true);
+        draw_button(238, 382, 160, "SWITCH CONSOLE (1)", false);
     } else if (preview_active && preview_texture) {
         f32 scale_x = 520.0f / preview_texture->w;
         f32 scale_y = 265.0f / preview_texture->h;
@@ -427,7 +508,7 @@ static void draw_ui(void) {
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
     GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
     draw_text(24, 444, 12, C_MUTED, target_selected ? selected_target_name : status_text);
-    draw_text(24, 463, 10, C_MUTED, detail_mode ? "A Select target   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
+    draw_text(24, 463, 10, C_MUTED, creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" : detail_mode ? "A Select target   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
 
     /* Native IR pointer marker. The supplied ANI cursor is desktop-only. */
     WPADData *wd = WPAD_Data(0);
@@ -461,7 +542,7 @@ int main(int argc, char **argv) {
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
 
-    if (!fatInitDefault()) {
+    console_target = detect_console_target();\n    if (!fatInitDefault()) {
         snprintf(status_text, sizeof(status_text), "Storage init failed. Check FAT32 SD/USB.");
     } else {
         snprintf(current_path, sizeof(current_path), "sd:/apps/");
@@ -484,11 +565,11 @@ int main(int argc, char **argv) {
         WPADData *wd = WPAD_Data(0);
 
         if (down & WPAD_BUTTON_HOME) break;
-        if (down & WPAD_BUTTON_1) switch_device();
+        if (down & WPAD_BUTTON_1) { if (creation_mode) { console_target = console_target == 0 ? 1 : 0; make_title_id(selected_target, console_target, generated_title_id); snprintf(wad_status, sizeof(wad_status), "Ready to create a %s forwarder WAD.", console_target ? "vWii" : "Wii"); } else switch_device(); }
         if (down & WPAD_BUTTON_B) {
             if (detail_mode) {
                 detail_mode = 0;
-            } else if (preview_active) {
+            } else if (creation_mode) {\n            if (down & WPAD_BUTTON_A) {\n                const char *error = create_forwarder_wad();\n                if (error) snprintf(wad_status, sizeof(wad_status), "WAD creation failed: %.150s", error);\n            }\n        } else if (preview_active) {
                 preview_active = false;
                 if (preview_texture) {
                     GRRLIB_FreeTexture(preview_texture);
