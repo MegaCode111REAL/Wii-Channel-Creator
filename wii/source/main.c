@@ -6,6 +6,8 @@
 #include <fat.h>
 #include <malloc.h>
 #include "wad.h"
+#include "wii_wad.h"
+#include "vwii_wad.h"
 #include <wiiuse/wpad.h>
 #include <ogc/system.h>
 #include <dirent.h>
@@ -68,11 +70,6 @@ static const u32 C_MUTED    = RGBA(91, 123, 142, 255);
 static const u32 C_BORDER   = RGBA(160, 207, 231, 255);
 static const u32 C_SELECT   = RGBA(213, 239, 251, 255);
 static const u32 C_GREEN    = RGBA(43, 139, 102, 255);
-
-extern const u8 wii_wad[];
-extern const u32 wii_wad_size;
-extern const u8 vwii_wad[];
-extern const u32 vwii_wad_size;
 
 static int detect_console_target(void) {
     if (*(vu32 *)0xCD800064 != 0xFFFFFFFF) return -1;
