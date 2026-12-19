@@ -25,15 +25,11 @@ The current WAD-generation stage retargets the embedded Wii/vWii forwarder templ
 
 ## HOME menu overlay
 
-Press **HOME** to open a WiiXplorer-inspired in-app HOME menu. It includes:
+Press **HOME** to open the WiiXplorer HOME menu. The original WiiXplorer PNG artwork is included under `data/wiixplorer/` and embedded into the executable at build time. The graphics are drawn at native pixel dimensions, including the top/bottom panels, hover panels, standard action button, close button, Wii Remote, and battery artwork.
 
-- Close / return to the app
-- Return to the Homebrew Channel loader or Wii System Menu
-- Power off to standby or idle
-- Live P1–P4 connection and battery indicators
-- Wii Remote pointer and D-pad/A/B navigation
+The GRRLIB renderer reproduces the original HomeMenu layout and button placement; it does not link WiiXplorer's complete libwiigui framework. The HOME menu provides close, Homebrew Channel/Wii Menu return, standby/idle shutdown, and four controller/battery indicators.
 
-The menu is a GRRLIB-native port of the WiiXplorer HomeMenu concept and behavior, rather than a direct build of its libwiigui classes. WiiXplorer was created by Dimok and contributors and is licensed under GPL-3.0; see the project attribution in `source/main.c`. This project must retain GPL-3.0-compatible licensing for this derived menu work.
+**Attribution:** WiiXplorer by Dimok and contributors. Original HomeMenu implementation: `source/Prompts/HomeMenu.cpp`; original artwork: `data/images/`. WiiXplorer's HomeMenu source is GPL-3.0-or-later. This adapted implementation and its imported assets are distributed under compatible GPL terms; retain this attribution when redistributing.
 
 ## Build
 
