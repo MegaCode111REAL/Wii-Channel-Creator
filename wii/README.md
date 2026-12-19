@@ -23,6 +23,18 @@ The WAD templates are extracted during CI from the checked-in Empty Slot Creator
 
 The current WAD-generation stage retargets the embedded Wii/vWii forwarder templates and writes a WAD. It does **not yet replace the template's banner content with the desktop-generated `banner.bin`, `icon.bin`, and `sound.bin` files**. That is a separate integration stage; this build does not claim those custom assets are already in the WAD.
 
+## HOME menu overlay
+
+Press **HOME** to open a WiiXplorer-inspired in-app HOME menu. It includes:
+
+- Close / return to the app
+- Return to the Homebrew Channel loader or Wii System Menu
+- Power off to standby or idle
+- Live P1–P4 connection and battery indicators
+- Wii Remote pointer and D-pad/A/B navigation
+
+The menu is a GRRLIB-native port of the WiiXplorer HomeMenu concept and behavior, rather than a direct build of its libwiigui classes. WiiXplorer was created by Dimok and contributors and is licensed under GPL-3.0; see the project attribution in `source/main.c`. This project must retain GPL-3.0-compatible licensing for this derived menu work.
+
 ## Build
 
 The release workflow extracts `wii.wad` and `vwii.wad` from `apps-2/emptyslot/boot.dol`, then embeds them as C arrays using devkitPro's `bin2o`. It builds GRRLIB and the application with the devkitPPC Wii toolchain.
