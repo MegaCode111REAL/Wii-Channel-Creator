@@ -32,7 +32,8 @@ PALE = "#eff8fc"
 TEXT = "#23465b"
 MUTED = "#638397"
 WHITE = "#ffffff"
-BORDER = "#b5d7e8"
+BORDER = BLUE
+FONT = "Avenir Next" if platform.system() == "Darwin" else "Segoe UI"
 STEP_NAMES = ("Banner", "Icon", "Sound", "Channel", "Build")
 AUDIO_SECONDS = 3
 AUDIO_RATE = 32000
@@ -55,6 +56,80 @@ def find_tool(name: str) -> str | None:
     return shutil.which(name)
 
 
+
+def _rounded_points(x1: float, y1: float, x2: float, y2: float, radius: float = 5) -> list[float]:
+    """Coordinates for a smooth rounded rectangle on a Tk canvas."""
+    r = min(radius, max(1, (x2 - x1) / 2), max(1, (y2 - y1) / 2))
+    return [
+        x1 + r, y1, x2 - r, y1, x2 - r * 0.35, y1 + r * 0.15,
+        x2 - r * 0.15, y1 + r * 0.35, x2, y1 + r,
+        x2, y2 - r, x2 - r * 0.15, y2 - r * 0.35,
+        x2 - r * 0.35, y2 - r * 0.15, x2 - r, y2,
+        x1 + r, y2, x1 + r * 0.35, y2 - r * 0.15,
+        x1 + r * 0.15, y2 - r * 0.35, x1, y2 - r,
+        x1, y1 + r, x1 + r * 0.15, y1 + r * 0.35,
+        x1 + r * 0.35, y1 + r * 0.15,
+    ]
+
+
+class RoundedEntry(tk.Frame):
+    """Entry field with a crisp blue outline and softly rounded 5 px corners."""
+    def __init__(self, master, *, textvariable, font, **_ignored):
+        super().__init__(master, bg=master.cget("bg"), bd=0, highlightthickness=0, height=44)
+        self.pack_propagate(False)
+        self.canvas = tk.Canvas(self, bg=master.cget("bg"), bd=0, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.entry = RoundedEntry(
+            self.canvas, textvariable=textvariable, font=font,
+            relief="flat", bd=0, highlightthickness=0,
+            bg=WHITE, fg=TEXT, insertbackground=NAVY,
+        )
+        self.window = self.canvas.create_window(8, 22, anchor="w", window=self.entry)
+        self.canvas.bind("<Configure>", self._redraw)
+
+    def _redraw(self, event):
+        width, height = max(1, event.width), max(1, event.height)
+        self.canvas.delete("field-border")
+        self.canvas.create_polygon(
+            *_rounded_points(1, 1, width - 2, height - 2, 5),
+            smooth=True, splinesteps=12, fill=WHITE, outline=BLUE,
+            width=2, tags="field-border",
+        )
+        self.canvas.tag_lower("field-border")
+        self.canvas.coords(self.window, 9, height / 2)
+        self.canvas.itemconfigure(self.window, width=max(10, width - 18), height=max(20, height - 12))
+
+
+class RoundedCard(tk.Frame):
+    """White rounded card with a sharp, offset shadow and blue outline."""
+    def __init__(self, master):
+        super().__init__(master, bg=master.cget("bg"), bd=0, highlightthickness=0)
+        self.canvas = tk.Canvas(self, bg=master.cget("bg"), bd=0, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.content = tk.Frame(self.canvas, bg=WHITE, padx=28, pady=25)
+        self.window = self.canvas.create_window(7, 7, anchor="nw", window=self.content)
+        self.canvas.bind("<Configure>", self._redraw)
+
+    def _redraw(self, event):
+        width, height = max(1, event.width), max(1, event.height)
+        self.canvas.delete("card-shape")
+        self.canvas.create_polygon(
+            *_rounded_points(4, 4, width - 1, height - 1, 7),
+            smooth=True, splinesteps=12, fill="#a9bdc8", outline="",
+            tags="card-shape",
+        )
+        self.canvas.create_polygon(
+            *_rounded_points(1, 1, width - 6, height - 6, 7),
+            smooth=True, splinesteps=12, fill=WHITE, outline=BLUE,
+            width=2, tags="card-shape",
+        )
+        self.canvas.tag_lower("card-shape")
+        self.canvas.coords(self.window, 7, 7)
+        self.canvas.itemconfigure(
+            self.window, width=max(1, width - 15), height=max(1, height - 15),
+        )
+
+
 def safe_folder_name(value: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._ -]+", "", value).strip(" .")
     cleaned = re.sub(r"\s+", "-", cleaned)
@@ -65,9 +140,11 @@ class Creator:
     def __init__(self, root: tk.Tk):
         self.root = root
         root.title("Wii Channel Creator")
-        root.geometry("900x660")
-        root.minsize(760, 600)
+        root.geometry("960x700")
+        root.minsize(820, 640)
         root.configure(bg=BG)
+        root.option_add("*Font", (FONT, 11))
+        self.scan_phase = 0
 
         self.banner = tk.StringVar()
         self.icon = tk.StringVar()
@@ -90,44 +167,43 @@ class Creator:
         except tk.TclError:
             pass
         style.configure(
-            "Wii.TButton", font=("Arial", 10, "bold"), foreground=NAVY,
-            background=WHITE, bordercolor=BORDER, padding=(14, 9),
+            "Wii.TButton", font=(FONT, 11, "bold"), foreground=NAVY,
+            background=WHITE, bordercolor=BLUE, lightcolor=BLUE, darkcolor=BLUE,
+            borderwidth=1, relief="flat", padding=(16, 10),
         )
         style.map(
             "Wii.TButton",
-            background=[("active", "#d7effc"), ("disabled", "#e8eef1")],
+            background=[("active", "#e5f5fc"), ("pressed", "#cceafa"), ("disabled", "#e8eef1")],
             foreground=[("disabled", "#8ca1ad")],
         )
         style.configure(
-            "Primary.Wii.TButton", font=("Arial", 11, "bold"),
-            foreground=WHITE, background=BLUE, bordercolor=BLUE, padding=(18, 10),
+            "Primary.Wii.TButton", font=(FONT, 12, "bold"),
+            foreground=WHITE, background=BLUE, bordercolor=BLUE,
+            lightcolor=BLUE, darkcolor=BLUE, borderwidth=1, relief="flat",
+            padding=(20, 12),
         )
-        style.map("Primary.Wii.TButton", background=[("active", "#087bb6")])
-        style.configure(
-            "Wii.Horizontal.TProgressbar",
-            troughcolor="#c9e2ef", background=BLUE, thickness=8,
+        style.map(
+            "Primary.Wi    def _build_shell(self):
+        self.header = tk.Canvas(
+            self.root, height=112, bg=NAVY, highlightthickness=0, bd=0,
         )
-
-    def _build_shell(self):
-        header = tk.Frame(self.root, bg=NAVY, padx=28, pady=17)
-        header.pack(fill="x")
-        tk.Label(
-            header, text="Wii Channel Creator", bg=NAVY, fg=WHITE,
-            font=("Arial", 24, "bold"),
-        ).pack(anchor="w")
-        tk.Label(
-            header, text="Create real Wii Menu banner content from your own media",
-            bg=NAVY, fg="#d9f2ff", font=("Arial", 10),
-        ).pack(anchor="w", pady=(4, 0))
+        self.header.pack(fill="x")
+        self.header.create_text(
+            28, 36, text="Wii Channel Creator", anchor="w",
+            fill=WHITE, font=(FONT, 26, "bold"), tags="header-text",
+        )
+        self.header.create_text(
+            29, 78, text="Create real Wii Menu banner content from your own media",
+            anchor="w", fill="#d9f2ff", font=(FONT, 13), tags="header-text",
+        )
+        self._animate_scanlines()
 
         self.step_bar = tk.Frame(self.root, bg=BG, padx=28, pady=18)
         self.step_bar.pack(fill="x")
 
-        self.card = tk.Frame(
-            self.root, bg=WHITE, padx=28, pady=25,
-            highlightbackground=BORDER, highlightthickness=1,
-        )
-        self.card.pack(fill="both", expand=True, padx=28, pady=(0, 12))
+        self.card_shell = RoundedCard(self.root)
+        self.card_shell.pack(fill="both", expand=True, padx=28, pady=(0, 12))
+        self.card = self.card_shell.content
 
         self.progress = ttk.Progressbar(
             self.root, mode="indeterminate", style="Wii.Horizontal.TProgressbar",
@@ -136,7 +212,32 @@ class Creator:
 
         footer = tk.Frame(self.root, bg=BG, padx=28, pady=10)
         footer.pack(fill="x")
-        tk.Label(footer, textvariable=self.status, bg=BG, fg=MUTED).pack(side="left")
+        tk.Label(
+            footer, textvariable=self.status, bg=BG, fg=MUTED,
+            font=(FONT, 11),
+        ).pack(side="left")
+        ttk.Button(
+            footer, text="Advanced WAD tools…", style="Wii.TButton",
+            command=self._open_tools,
+        ).pack(side="right")
+
+    def _animate_scanlines(self):
+        """Move very subtle, crisp scan lines upward through the header."""
+        if not self.header.winfo_exists():
+            return
+        width = max(1, self.header.winfo_width())
+        height = max(1, self.header.winfo_height())
+        self.header.delete("scanline")
+        offset = self.scan_phase % 8
+        for y in range(offset, height, 8):
+            self.header.create_line(
+                0, y, width, y, fill="#1b6689", width=1, tags="scanline",
+            )
+        self.header.tag_lower("scanline")
+        self.scan_phase = (self.scan_phase + 1) % 8
+        self.root.after(100, self._animate_scanlines)
+
+   tk.Label(footer, textvariable=self.status, bg=BG, fg=MUTED).pack(side="left")
         ttk.Button(
             footer, text="Advanced WAD tools…", style="Wii.TButton",
             command=self._open_tools,
@@ -154,10 +255,10 @@ class Creator:
             dot = tk.Canvas(item, width=28, height=28, bg=BG, highlightthickness=0)
             dot.pack()
             dot.create_oval(2, 2, 26, 26, fill=color, outline="")
-            dot.create_text(14, 14, text=str(index + 1), fill=WHITE, font=("Arial", 10, "bold"))
+            dot.create_text(14, 14, text=str(index + 1), fill=WHITE, font=(FONT, 11, "bold"))
             tk.Label(
                 item, text=name, bg=BG, fg=NAVY if active else MUTED,
-                font=("Arial", 9, "bold" if active else "normal"),
+                font=(FONT, 10, "bold" if active else "normal"),
             ).pack(pady=(3, 0))
 
     def _show_step(self):
@@ -175,11 +276,11 @@ class Creator:
         heading, subtitle = headings[self.step]
         tk.Label(
             self.card, text=heading, bg=WHITE, fg=NAVY,
-            font=("Arial", 21, "bold"),
+            font=(FONT, 23, "bold"),
         ).pack(anchor="w")
         tk.Label(
             self.card, text=subtitle, bg=WHITE, fg=TEXT,
-            font=("Arial", 10), wraplength=740, justify="left",
+            font=(FONT, 10), wraplength=740, justify="left",
         ).pack(anchor="w", pady=(7, 22))
 
         if self.step == 0:
@@ -214,15 +315,15 @@ class Creator:
             )
         elif self.step == 3:
             self._field_label("Channel title")
-            tk.Entry(
-                self.card, textvariable=self.title, font=("Arial", 12),
+            RoundedEntry(
+                self.card, textvariable=self.title, font=(FONT, 12),
                 relief="solid", bd=1,
             ).pack(fill="x", ipady=8, pady=(0, 18))
             self._field_label("Save finished project in")
             row = tk.Frame(self.card, bg=WHITE)
             row.pack(fill="x")
-            tk.Entry(
-                row, textvariable=self.output, font=("Arial", 10),
+            RoundedEntry(
+                row, textvariable=self.output, font=(FONT, 10),
                 relief="solid", bd=1,
             ).pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
             ttk.Button(
@@ -259,15 +360,15 @@ class Creator:
     def _field_label(self, value: str):
         tk.Label(
             self.card, text=value, bg=WHITE, fg=NAVY,
-            font=("Arial", 10, "bold"),
+            font=(FONT, 10, "bold"),
         ).pack(anchor="w", pady=(0, 7))
 
     def _file_picker(self, label: str, variable: tk.StringVar, callback, detail: str):
         self._field_label(label)
         row = tk.Frame(self.card, bg=WHITE)
         row.pack(fill="x")
-        tk.Entry(
-            row, textvariable=variable, font=("Arial", 10),
+        RoundedEntry(
+            row, textvariable=variable, font=(FONT, 10),
             relief="solid", bd=1,
         ).pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
         ttk.Button(
@@ -275,7 +376,7 @@ class Creator:
         ).pack(side="right")
         tk.Label(
             self.card, text=detail, bg=WHITE, fg=MUTED,
-            font=("Arial", 9),
+            font=(FONT, 10),
         ).pack(anchor="w", pady=(6, 0))
 
     def _info(self, title: str, body: str):
@@ -284,11 +385,11 @@ class Creator:
         box.pack(fill="x", pady=(26, 0))
         tk.Label(
             box, text=title, bg=PALE, fg=NAVY,
-            font=("Arial", 10, "bold"),
+            font=(FONT, 10, "bold"),
         ).pack(anchor="w")
         tk.Label(
             box, text=body, bg=PALE, fg=TEXT, wraplength=690,
-            justify="left", font=("Arial", 9),
+            justify="left", font=(FONT, 9),
         ).pack(anchor="w", pady=(5, 0))
 
     def _review(self):
@@ -304,11 +405,11 @@ class Creator:
             line.pack(fill="x", pady=6)
             tk.Label(
                 line, text=label, bg=WHITE, fg=MUTED, width=16,
-                anchor="w", font=("Arial", 9, "bold"),
+                anchor="w", font=(FONT, 10, "bold"),
             ).pack(side="left")
             tk.Label(
                 line, text=value, bg=WHITE, fg=TEXT, anchor="w",
-                wraplength=550, justify="left", font=("Arial", 9),
+                wraplength=550, justify="left", font=(FONT, 9),
             ).pack(side="left", fill="x", expand=True)
         self._info(
             "Important Wii format note",
@@ -554,7 +655,7 @@ class Creator:
         window.configure(bg=BG)
         tk.Label(
             window, text="Advanced WAD tools", bg=BG, fg=NAVY,
-            font=("Arial", 18, "bold"),
+            font=(FONT, 18, "bold"),
         ).pack(anchor="w", padx=22, pady=(20, 6))
         tk.Label(
             window,
