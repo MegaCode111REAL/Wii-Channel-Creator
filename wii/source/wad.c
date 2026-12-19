@@ -37,7 +37,9 @@ static int fakesign(uint8_t*blob,uint32_t size,uint32_t spare){
     return 0;
 }
 static const char *set_title_id(wad_parts*w,const uint8_t key[16],const char*id){
-    uint8_t iv[16];memcpy(w->tmd+0x190,id,TITLE_ID_LENGTH);memcpy(w->tik+0x1E0,id,TITLE_ID_LENGTH);
+    uint8_t iv[16];memcpy(w->tmd+0x190,id,TITLE_ID_LENGTH);
+    /* Keep the complete 64-bit title ID identical in TMD and ticket. */
+    memcpy(w->tik+0x1DC,w->tmd+0x18C,8);
     title_key_iv(w->tik,iv);if(aes_cbc_encrypt(common_key,iv,key,w->tik+0x1BF,16))return CRYPTO_FAILED;
     if(!fakesign(w->tmd,w->tmd_size,0x1D4)||!fakesign(w->tik,w->tik_size,0x262))return "could not fake-sign WAD metadata";
     return NULL;
