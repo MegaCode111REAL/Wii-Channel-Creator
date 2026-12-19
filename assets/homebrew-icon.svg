@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="48" viewBox="0 0 128 48" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#1e293b"/>
   <title id="title">Wii Channel Creator Homebrew icon</title>
   <desc id="desc">A compact blue channel card with a white screen and the initials WCC.</desc>
   <defs>
