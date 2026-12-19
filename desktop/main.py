@@ -23,6 +23,7 @@ from channel_assets import (
     build_static_icon_bin,
 )
 from wad_tools import WadError, assemble_wad, format_report, inspect_wad
+from font_manager import configure_bundled_fonts, resource_path
 
 
 BG = "#dceff8"
@@ -34,6 +35,14 @@ MUTED = "#638397"
 WHITE = "#ffffff"
 BORDER = BLUE
 FONT = "Avenir Next" if platform.system() == "Darwin" else "Segoe UI"
+BOLD_FONT = FONT
+
+
+def bold_font(size: int):
+    """Use the bundled Wii bold face, or the platform bold fallback."""
+    if BOLD_FONT != FONT:
+        return (BOLD_FONT, size)
+    return (FONT, size, "bold")
 STEP_NAMES = ("Banner", "Icon", "Sound", "Channel", "Build")
 AUDIO_SECONDS = 3
 AUDIO_RATE = 32000
@@ -146,6 +155,13 @@ class Creator:
         root.minsize(820, 640)
         root.configure(bg=BG)
         root.option_add("*Font", (FONT, 11))
+        icon_path = resource_path("assets/app-icon.png")
+        if icon_path.is_file():
+            try:
+                self._app_icon = tk.PhotoImage(file=str(icon_path))
+                root.iconphoto(True, self._app_icon)
+            except tk.TclError:
+                self._app_icon = None
         self.scan_phase = 0
 
         self.banner = tk.StringVar()
@@ -169,7 +185,7 @@ class Creator:
         except tk.TclError:
             pass
         style.configure(
-            "Wii.TButton", font=(FONT, 11, "bold"), foreground=NAVY,
+            "Wii.TButton", font=bold_font(11), foreground=NAVY,
             background=WHITE, bordercolor=BLUE, lightcolor=BLUE, darkcolor=BLUE,
             borderwidth=1, relief="flat", padding=(16, 10),
         )
@@ -179,7 +195,7 @@ class Creator:
             foreground=[("disabled", "#8ca1ad")],
         )
         style.configure(
-            "Primary.Wii.TButton", font=(FONT, 12, "bold"),
+            "Primary.Wii.TButton", font=bold_font(12),
             foreground=WHITE, background=BLUE, bordercolor=BLUE,
             lightcolor=BLUE, darkcolor=BLUE, borderwidth=1, relief="flat",
             padding=(20, 12),
@@ -200,7 +216,7 @@ class Creator:
         self.header.pack(fill="x")
         self.header.create_text(
             28, 36, text="Wii Channel Creator", anchor="w",
-            fill=WHITE, font=(FONT, 26, "bold"), tags="header-text",
+            fill=WHITE, font=bold_font(26), tags="header-text",
         )
         self.header.create_text(
             29, 78, text="Create real Wii Menu banner content from your own media",
@@ -262,7 +278,7 @@ class Creator:
             dot.create_text(14, 14, text=str(index + 1), fill=WHITE, font=(FONT, 11, "bold"))
             tk.Label(
                 item, text=name, bg=BG, fg=NAVY if active else MUTED,
-                font=(FONT, 11, "bold" if active else "normal"),
+                font=bold_font(11) if active else (FONT, 11),
             ).pack(pady=(3, 0))
 
     def _show_step(self):
@@ -280,7 +296,7 @@ class Creator:
         heading, subtitle = headings[self.step]
         tk.Label(
             self.card, text=heading, bg=WHITE, fg=NAVY,
-            font=(FONT, 23, "bold"),
+            font=bold_font(23),
         ).pack(anchor="w")
         tk.Label(
             self.card, text=subtitle, bg=WHITE, fg=TEXT,
@@ -659,7 +675,7 @@ class Creator:
         window.configure(bg=BG)
         tk.Label(
             window, text="Advanced WAD tools", bg=BG, fg=NAVY,
-            font=(FONT, 18, "bold"),
+            font=bold_font(18),
         ).pack(anchor="w", padx=22, pady=(20, 6))
         tk.Label(
             window,
@@ -730,6 +746,7 @@ class Creator:
 
 
 if __name__ == "__main__":
+    FONT, BOLD_FONT = configure_bundled_fonts(FONT)
     root = tk.Tk()
     Creator(root)
     root.mainloop()
