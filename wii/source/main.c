@@ -636,6 +636,8 @@ int main(int argc, char **argv) {
                     float px = wd->ir.x, py = wd->ir.y;
                     if (px >= 492 && px <= 564 && py >= 96 && py <= 126) {
                         home_menu_open = false;
+                        draw_ui();
+                        continue;
                     } else if (home_menu_page == 0 && py >= 220 && py <= 250) {
                         if (px >= 112 && px <= 302) home_menu_selection = 0;
                         else if (px >= 338 && px <= 528) home_menu_selection = 1;
