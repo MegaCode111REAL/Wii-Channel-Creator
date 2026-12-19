@@ -150,6 +150,13 @@ static void open_folder_details(const BrowserEntry *entry) {
     }
 }
 
+static const char *forwarder_relative_path(const char *full_path) {
+    if (!strncmp(full_path, "sd:/", 4)) return full_path + 3;
+    if (!strncmp(full_path, "usb1:/", 6)) return full_path + 5;
+    if (!strncmp(full_path, "usb:/", 5)) return full_path + 4;
+    return full_path;
+}
+
 static bool has_file(const char *folder, const char *name) {
     char p[PATH_SIZE];
     struct stat st;
@@ -496,7 +503,7 @@ int main(int argc, char **argv) {
                 char executable[PATH_SIZE];
                 if (has_file(detail_path, "boot.dol")) snprintf(executable, sizeof(executable), "%s/boot.dol", detail_path);
                 else snprintf(executable, sizeof(executable), "%s/boot.elf", detail_path);
-                snprintf(selected_target, sizeof(selected_target), "%s", executable);
+                snprintf(selected_target, sizeof(selected_target), "%s", forwarder_relative_path(executable));
                 snprintf(selected_target_name, sizeof(selected_target_name), "Target: %.110s", detail_title);
                 target_selected = true;
                 detail_mode = 0;
