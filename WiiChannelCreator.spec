@@ -8,7 +8,12 @@ a = Analysis(
     ["desktop/main.py"],
     pathex=["desktop"],
     binaries=ffmpeg_binaries,
-    datas=ffmpeg_datas,
+    datas=ffmpeg_datas + [
+        ("assets/pac_nRodDb_62_IA4.otf", "assets"),
+        ("assets/pac_nRodEb_70_IA4.otf", "assets"),
+        ("assets/app-icon.png", "assets"),
+        ("assets/app-icon-square.svg", "assets"),
+    ],
     hiddenimports=ffmpeg_hiddenimports + [
         "project_tools", "wad_tools", "banner_tools", "channel_assets",
         "libWiiPy.archive.u8", "libWiiPy.archive.lz77",
@@ -31,6 +36,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False,
+    icon="assets/app-icon.ico" if sys.platform == "win32" else None,
 )
 coll = COLLECT(
     exe,
@@ -45,7 +51,7 @@ if sys.platform == "darwin":
     app = BUNDLE(
         coll,
         name="WiiChannelCreator.app",
-        icon=None,
+        icon="assets/app-icon.icns",
         bundle_identifier="com.megacode111real.wiichannelcreator",
         info_plist={
             "CFBundleName": "Wii Channel Creator",
