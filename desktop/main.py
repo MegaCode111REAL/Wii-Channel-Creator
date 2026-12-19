@@ -57,6 +57,7 @@ def find_tool(name: str) -> str | None:
 
 
 
+
 def _rounded_points(x1: float, y1: float, x2: float, y2: float, radius: float = 5) -> list[float]:
     """Coordinates for a smooth rounded rectangle on a Tk canvas."""
     r = min(radius, max(1, (x2 - x1) / 2), max(1, (y2 - y1) / 2))
@@ -79,7 +80,7 @@ class RoundedEntry(tk.Frame):
         self.pack_propagate(False)
         self.canvas = tk.Canvas(self, bg=master.cget("bg"), bd=0, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
-        self.entry = RoundedEntry(
+        self.entry = tk.Entry(
             self.canvas, textvariable=textvariable, font=font,
             relief="flat", bd=0, highlightthickness=0,
             bg=WHITE, fg=TEXT, insertbackground=NAVY,
@@ -97,7 +98,9 @@ class RoundedEntry(tk.Frame):
         )
         self.canvas.tag_lower("field-border")
         self.canvas.coords(self.window, 9, height / 2)
-        self.canvas.itemconfigure(self.window, width=max(10, width - 18), height=max(20, height - 12))
+        self.canvas.itemconfigure(
+            self.window, width=max(10, width - 18), height=max(20, height - 12),
+        )
 
 
 class RoundedCard(tk.Frame):
@@ -128,7 +131,6 @@ class RoundedCard(tk.Frame):
         self.canvas.itemconfigure(
             self.window, width=max(1, width - 15), height=max(1, height - 15),
         )
-
 
 def safe_folder_name(value: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._ -]+", "", value).strip(" .")
@@ -183,7 +185,15 @@ class Creator:
             padding=(20, 12),
         )
         style.map(
-            "Primary.Wi    def _build_shell(self):
+            "Primary.Wii.TButton",
+            background=[("active", "#087bb6"), ("pressed", "#066a9d")],
+        )
+        style.configure(
+            "Wii.Horizontal.TProgressbar",
+            troughcolor="#c9e2ef", background=BLUE, thickness=9,
+        )
+
+    def _build_shell(self):
         self.header = tk.Canvas(
             self.root, height=112, bg=NAVY, highlightthickness=0, bd=0,
         )
@@ -237,12 +247,6 @@ class Creator:
         self.scan_phase = (self.scan_phase + 1) % 8
         self.root.after(100, self._animate_scanlines)
 
-   tk.Label(footer, textvariable=self.status, bg=BG, fg=MUTED).pack(side="left")
-        ttk.Button(
-            footer, text="Advanced WAD tools…", style="Wii.TButton",
-            command=self._open_tools,
-        ).pack(side="right")
-
     def _draw_step_bar(self):
         for child in self.step_bar.winfo_children():
             child.destroy()
@@ -258,7 +262,7 @@ class Creator:
             dot.create_text(14, 14, text=str(index + 1), fill=WHITE, font=(FONT, 11, "bold"))
             tk.Label(
                 item, text=name, bg=BG, fg=NAVY if active else MUTED,
-                font=(FONT, 10, "bold" if active else "normal"),
+                font=(FONT, 9, "bold" if active else "normal"),
             ).pack(pady=(3, 0))
 
     def _show_step(self):
@@ -280,7 +284,7 @@ class Creator:
         ).pack(anchor="w")
         tk.Label(
             self.card, text=subtitle, bg=WHITE, fg=TEXT,
-            font=(FONT, 10), wraplength=740, justify="left",
+            font=(FONT, 11), wraplength=740, justify="left",
         ).pack(anchor="w", pady=(7, 22))
 
         if self.step == 0:
@@ -316,14 +320,14 @@ class Creator:
         elif self.step == 3:
             self._field_label("Channel title")
             RoundedEntry(
-                self.card, textvariable=self.title, font=(FONT, 12),
+                self.card, textvariable=self.title, font=(FONT, 13),
                 relief="solid", bd=1,
             ).pack(fill="x", ipady=8, pady=(0, 18))
             self._field_label("Save finished project in")
             row = tk.Frame(self.card, bg=WHITE)
             row.pack(fill="x")
             RoundedEntry(
-                row, textvariable=self.output, font=(FONT, 10),
+                row, textvariable=self.output, font=(FONT, 11),
                 relief="solid", bd=1,
             ).pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
             ttk.Button(
@@ -360,15 +364,15 @@ class Creator:
     def _field_label(self, value: str):
         tk.Label(
             self.card, text=value, bg=WHITE, fg=NAVY,
-            font=(FONT, 10, "bold"),
+            font=(FONT, 11, "bold"),
         ).pack(anchor="w", pady=(0, 7))
 
     def _file_picker(self, label: str, variable: tk.StringVar, callback, detail: str):
         self._field_label(label)
         row = tk.Frame(self.card, bg=WHITE)
         row.pack(fill="x")
-        RoundedEntry(
-            row, textvariable=variable, font=(FONT, 10),
+        tk.Entry(
+            row, textvariable=variable, font=(FONT, 11),
             relief="solid", bd=1,
         ).pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
         ttk.Button(
@@ -376,7 +380,7 @@ class Creator:
         ).pack(side="right")
         tk.Label(
             self.card, text=detail, bg=WHITE, fg=MUTED,
-            font=(FONT, 10),
+            font=(FONT, 11),
         ).pack(anchor="w", pady=(6, 0))
 
     def _info(self, title: str, body: str):
@@ -385,11 +389,11 @@ class Creator:
         box.pack(fill="x", pady=(26, 0))
         tk.Label(
             box, text=title, bg=PALE, fg=NAVY,
-            font=(FONT, 10, "bold"),
+            font=(FONT, 11, "bold"),
         ).pack(anchor="w")
         tk.Label(
             box, text=body, bg=PALE, fg=TEXT, wraplength=690,
-            justify="left", font=(FONT, 9),
+            justify="left", font=(FONT, 11),
         ).pack(anchor="w", pady=(5, 0))
 
     def _review(self):
@@ -405,11 +409,11 @@ class Creator:
             line.pack(fill="x", pady=6)
             tk.Label(
                 line, text=label, bg=WHITE, fg=MUTED, width=16,
-                anchor="w", font=(FONT, 10, "bold"),
+                anchor="w", font=(FONT, 11, "bold"),
             ).pack(side="left")
             tk.Label(
                 line, text=value, bg=WHITE, fg=TEXT, anchor="w",
-                wraplength=550, justify="left", font=(FONT, 9),
+                wraplength=550, justify="left", font=(FONT, 11),
             ).pack(side="left", fill="x", expand=True)
         self._info(
             "Important Wii format note",
