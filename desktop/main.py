@@ -385,7 +385,7 @@ class Creator:
 
     def _info(self, title: str, body: str):
         box = tk.Frame(self.card, bg=PALE, padx=16, pady=13,
-                       highlightbackground="#d1e7f2", highlightthickness=1)
+                       highlightbackground=BLUE, highlightthickness=2)
         box.pack(fill="x", pady=(26, 0))
         tk.Label(
             box, text=title, bg=PALE, fg=NAVY,
