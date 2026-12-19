@@ -1,20 +1,17 @@
-# Native Wii application
+# Native Wii forwarder-channel creator
 
-The Wii application is a GRRLIB SD/USB browser with a Wii Menu-inspired blue-and-white interface, folder navigation, scrolling, PNG image preview, project/Homebrew folder recognition and an animated Wii hand pointer.
+The Wii application is a graphical GRRLIB interface for choosing a Homebrew forwarder target. It is designed as an original WiiXplorer-inspired file-browser interface, without copying WiiXplorer artwork or source code.
 
-## Animated pointer asset
+## Forwarder target selection
 
-The repository root contains the supplied Windows ANI and CUR cursor files. Before building locally, extract the ANI frames:
+- Starts in `sd:/apps/`.
+- Press **1** to switch between the SD app folder and USB app folder.
+- USB lookup checks `usb1:/apps/` first and falls back to `usb:/apps/` for libfat setups that expose the first USB partition under that device name.
+- Folders containing `boot.dol` or `boot.elf` are recognised as Homebrew applications.
+- Open an application folder to view its `meta.xml` details, then press **A** to select its executable as the forwarder target.
+- The selected executable path is retained in the running application.
 
-```sh
-python3 scripts/extract_ani_cursor.py \
-  --ani "Nintendo Wii Hand Animated Cursor--cursor--SweezyCursors.ani" \
-  --fallback-cur "Nintendo Wii Hand Animated Cursor--pointer--SweezyCursors.cur" \
-  --output wii/data
-make -C wii clean all
-```
-
-The extractor samples eight frames from the ANI sequence, decodes the embedded CUR images with Pillow and creates transparent 48×48 PNG frames. The Makefile embeds those PNGs into the DOL. The Wii release workflow performs this extraction automatically before compiling.
+The Windows ANI/CUR cursor supplied for the project is a **desktop-app cursor**. It is not bundled into or used by the Wii application; the Wii interface uses the Wii Remote's IR pointer.
 
 ## Build dependencies
 
@@ -38,15 +35,13 @@ Build this application with `make -C wii`. The output is `wii/boot.dol`. To stag
 ## Controls
 
 - D-pad Up/Down: select entries
-- A: open folder / preview PNG / select file
-- B: go up one level (or switch SD/USB at the root)
-- 1: switch between SD and USB
+- A: open a folder / open app details / select the forwarder target
+- B: go up one level; at the apps root, switch storage device
+- 1: switch between SD and USB app folders
 - +: toggle hidden files
-- −: jump to the device's `apps` folder
+- −: jump to the current device's `apps` folder
 - HOME: exit
 
-## Current limitations
+## Current implementation boundary
 
-The app browses storage, previews PNG images, and opens detail screens for Homebrew app folders (reading their `meta.xml`) and prepared-media projects (reading `project.json`). It does not yet launch DOL/ELF files, preview audio/video, or author WADs. It does not install anything or write to NAND. Wii game images are not executable DOL files.
-
-The GUI is an original Wii-inspired implementation using GRRLIB. It does not copy WiiXplorer source or artwork.
+The graphical app browser and forwarder executable selection are implemented. The selected path is currently held in memory only. The next required stage is integrating the actual Wii/vWii WAD authoring pipeline and reading the desktop-generated `banner.bin`, `icon.bin`, and `sound.bin` files. **This build does not yet write a WAD, install a channel, or write to Wii NAND.**
