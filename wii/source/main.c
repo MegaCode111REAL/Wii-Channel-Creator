@@ -8,6 +8,15 @@
 #include "wad.h"
 #include "wii_wad.h"
 #include "vwii_wad.h"
+#include "homemenu_top_png.h"
+#include "homemenu_top_over_png.h"
+#include "homemenu_bottom_png.h"
+#include "homemenu_bottom_over_png.h"
+#include "homemenu_button_png.h"
+#include "homemenu_close_png.h"
+#include "wiimote_png.h"
+#include "battery_png.h"
+#include "battery_bar_png.h"
 #include <wiiuse/wpad.h>
 #include <ogc/system.h>
 #include <dirent.h>
@@ -64,6 +73,11 @@ static char detail_line4[192] = "";
 static bool home_menu_open = false;
 static int home_menu_page = 0; /* 0 = main, 1 = Wii Menu confirmation, 2 = shutdown confirmation */
 static int home_menu_selection = 0;
+
+static GRRLIB_texImg *hm_top = NULL, *hm_top_over = NULL;
+static GRRLIB_texImg *hm_bottom = NULL, *hm_bottom_over = NULL;
+static GRRLIB_texImg *hm_button = NULL, *hm_close = NULL, *hm_wiimote = NULL;
+static GRRLIB_texImg *hm_battery = NULL, *hm_battery_bar = NULL;
 
 static const u32 C_BG       = RGBA(218, 239, 250, 255);
 static const u32 C_NAVY     = RGBA(0, 75, 125, 255);
@@ -402,60 +416,64 @@ static void draw_button(int x, int y, int w, const char *label, bool active) {
 
 static void draw_home_menu_overlay(void) {
     int i;
-    const u32 shade = RGBA(0, 0, 0, 150);
-    const u32 panel = RGBA(242, 247, 250, 250);
-    const u32 dark = RGBA(24, 54, 72, 255);
-    const u32 muted = RGBA(91, 123, 142, 255);
-    const u32 active = RGBA(0, 116, 181, 255);
+    const u32 white = RGBA(255,255,255,255);
+    const u32 black = RGBA(0,0,0,255);
+    const bool close_hover = false;
 
-    GRRLIB_Rectangle(0, 0, 640, 480, shade, 1);
-    draw_round_rect(54, 78, 532, 324, 16, RGBA(0, 49, 83, 220));
-    draw_round_rect(58, 74, 524, 324, 14, panel);
+    /* These are WiiXplorer's original HOME-menu PNGs, drawn at native size. */
+    if (hm_top) GRRLIB_DrawImg(0, 0, hm_top, 0, 1, 1, white);
+    if (hm_bottom) GRRLIB_DrawImg(0, 480 - hm_bottom->h, hm_bottom, 0, 1, 1, white);
 
-    /* WiiXplorer's top/bottom HOME-menu framing and title placement. */
-    draw_round_rect(58, 74, 524, 78, 14, RGBA(0, 103, 164, 255));
-    GRRLIB_Rectangle(58, 137, 524, 15, RGBA(0, 103, 164, 255), 1);
-    draw_text(84, 94, 28, C_WHITE, "Home Menu");
-    draw_text(84, 126, 11, RGBA(220, 241, 251, 255), "WII CHANNEL CREATOR");
-    draw_button(492, 96, 72, "Close", false);
+    /* Header title and close control use WiiXplorer's original placement. */
+    draw_text(30, 40, 40, white, "Home Menu");
+    if (hm_close) GRRLIB_DrawImg(640 - hm_close->w - 20, 30, hm_close, 0, 1, 1, white);
+    (void)close_hover;
 
     if (home_menu_page == 0) {
-        draw_text(92, 174, 13, dark, "Choose an action");
-        draw_button(112, 220, 190, "Menu", home_menu_selection == 0);
-        draw_button(338, 220, 190, "Shutdown", home_menu_selection == 1);
-        draw_text(123, 270, 11, muted, "Return to the Wii Menu");
-        draw_text(349, 270, 11, muted, "Power off the console");
-        draw_text(92, 328, 11, muted, "A  Select     B / HOME  Close");
+        int left_x = 320 - 140 - (hm_button ? hm_button->w / 2 : 90);
+        int right_x = 320 + 140 - (hm_button ? hm_button->w / 2 : 90);
+        int y = 240 - (hm_button ? hm_button->h / 2 : 22);
+        if (hm_button) {
+            GRRLIB_DrawImg(left_x, y, hm_button, 0, 1, 1, white);
+            GRRLIB_DrawImg(right_x, y, hm_button, 0, 1, 1, white);
+        }
+        draw_text(left_x + 18, y + 8, 28, black, "Menu");
+        draw_text(right_x + 18, y + 8, 28, black, "Shutdown");
     } else if (home_menu_page == 1) {
-        draw_text(92, 184, 18, dark, "Return to the Wii Menu?");
-        draw_text(92, 220, 12, muted, "Wii Channel Creator will close.");
-        draw_button(92, 274, 132, "HBC", home_menu_selection == 0);
-        draw_button(254, 274, 132, "Wii Menu", home_menu_selection == 1);
-        draw_button(416, 274, 132, "Cancel", home_menu_selection == 2);
-        draw_text(92, 337, 11, muted, "A  Confirm     B  Back");
+        draw_text(110, 190, 22, black, "Return to WiiXplorer's exit menu?");
+        draw_text(110, 230, 16, black, "Choose Homebrew Channel, Wii Menu, or Cancel.");
+        draw_text(110, 285, 20, black, home_menu_selection == 0 ? "> Homebrew Channel" : "  Homebrew Channel");
+        draw_text(110, 315, 20, black, home_menu_selection == 1 ? "> Wii Menu" : "  Wii Menu");
+        draw_text(110, 345, 20, black, home_menu_selection == 2 ? "> Cancel" : "  Cancel");
     } else {
-        draw_text(92, 184, 18, dark, "Shut down the Wii?");
-        draw_text(92, 220, 12, muted, "Choose how the console should power off.");
-        draw_button(92, 274, 132, "Standby", home_menu_selection == 0);
-        draw_button(254, 274, 132, "Idle", home_menu_selection == 1);
-        draw_button(416, 274, 132, "Cancel", home_menu_selection == 2);
-        draw_text(92, 337, 11, muted, "A  Confirm     B  Back");
+        draw_text(110, 190, 22, black, "Shutdown the Wii?");
+        draw_text(110, 230, 16, black, "Choose a power state.");
+        draw_text(110, 285, 20, black, home_menu_selection == 0 ? "> To Standby" : "  To Standby");
+        draw_text(110, 315, 20, black, home_menu_selection == 1 ? "> To Idle" : "  To Idle");
+        draw_text(110, 345, 20, black, home_menu_selection == 2 ? "> Cancel" : "  Cancel");
     }
 
-    /* Four controller slots and live battery indicators, as in WiiXplorer. */
-    GRRLIB_Rectangle(58, 356, 524, 42, RGBA(226, 235, 241, 255), 1);
+    if (hm_wiimote) GRRLIB_DrawImg(45, 480 - hm_wiimote->h - 232, hm_wiimote, 0, 1, 1, white);
+
+    /* WiiXplorer's player/battery row: 108 px spacing, bottom anchored. */
     for (i = 0; i < 4; ++i) {
-        int x = 91 + i * 124;
+        int x = 178 + i * 108;
         int connected = WPAD_Probe(i, NULL) == WPAD_ERR_NONE;
-        int level = connected ? WPAD_BatteryLevel(i) : 0;
-        char label[32];
-        draw_text(x, 365, 12, connected ? dark : muted, i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
-        draw_round_rect(x + 27, 365, 52, 13, 3, RGBA(150, 166, 176, 255));
-        if (connected && level > 0)
-            GRRLIB_Rectangle(x + 30, 368, (level > 100 ? 46 : level * 46 / 100), 7,
-                             level > 20 ? RGBA(53, 151, 100, 255) : RGBA(220, 145, 48, 255), 1);
-        snprintf(label, sizeof(label), "%s", connected ? (level > 0 ? "Connected" : "Low battery") : "Not connected");
-        draw_text(x, 381, 8, muted, label);
+        int level = connected ? (WPAD_BatteryLevel(i) * 4) / 100 : 0;
+        char player[3] = {'P', (char)('1' + i), 0};
+        draw_text(x, 480 - 76 - 28, 28, white, player);
+        if (hm_battery_bar)
+            GRRLIB_DrawImg(214 + i * 108, 480 - 80 - hm_battery_bar->h,
+                           hm_battery_bar, 0, 1, 1,
+                           connected ? white : RGBA(255,255,255,130));
+        if (hm_battery) {
+            /* Battery PNG is a horizontal 5-frame strip, matching WiiXplorer's tiling. */
+            int frame = connected ? (level > 4 ? 4 : level) : 0;
+            int frame_w = hm_battery->w / 5;
+            GRRLIB_DrawPart(216 + i * 108, 480 - 84 - hm_battery->h,
+                            frame * frame_w, 0, frame_w, hm_battery->h,
+                            hm_battery, 0, 1, 1, white);
+        }
     }
 }
 
@@ -603,6 +621,16 @@ int main(int argc, char **argv) {
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
+
+    hm_top = GRRLIB_LoadTexture(homemenu_top_png);
+    hm_top_over = GRRLIB_LoadTexture(homemenu_top_over_png);
+    hm_bottom = GRRLIB_LoadTexture(homemenu_bottom_png);
+    hm_bottom_over = GRRLIB_LoadTexture(homemenu_bottom_over_png);
+    hm_button = GRRLIB_LoadTexture(homemenu_button_png);
+    hm_close = GRRLIB_LoadTexture(homemenu_close_png);
+    hm_wiimote = GRRLIB_LoadTexture(wiimote_png);
+    hm_battery = GRRLIB_LoadTexture(battery_png);
+    hm_battery_bar = GRRLIB_LoadTexture(battery_bar_png);
 
     console_target = detect_console_target();
     if (!fatInitDefault()) {
@@ -780,6 +808,15 @@ int main(int argc, char **argv) {
     }
 
     if (preview_texture) GRRLIB_FreeTexture(preview_texture);
+    if (hm_top) GRRLIB_FreeTexture(hm_top);
+    if (hm_top_over) GRRLIB_FreeTexture(hm_top_over);
+    if (hm_bottom) GRRLIB_FreeTexture(hm_bottom);
+    if (hm_bottom_over) GRRLIB_FreeTexture(hm_bottom_over);
+    if (hm_button) GRRLIB_FreeTexture(hm_button);
+    if (hm_close) GRRLIB_FreeTexture(hm_close);
+    if (hm_wiimote) GRRLIB_FreeTexture(hm_wiimote);
+    if (hm_battery) GRRLIB_FreeTexture(hm_battery);
+    if (hm_battery_bar) GRRLIB_FreeTexture(hm_battery_bar);
     GRRLIB_Exit();
     return 0;
 }
