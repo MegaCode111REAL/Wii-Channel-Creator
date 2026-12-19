@@ -331,7 +331,7 @@ static void draw_ui(void) {
     /* Glossy blue header, rounded navigation buttons and Wii Menu palette. */
     draw_gradient_header();
     draw_text(24, 14, 23, C_WHITE, "Wii Channel Creator");
-    draw_text(25, 43, 11, RGBA(224, 246, 255, 255), "PROJECT BROWSER");
+    draw_text(25, 43, 11, RGBA(224, 246, 255, 255), "FORWARDER TARGET SELECT");
     draw_button(430, 18, 82, "BROWSE", active_tab == 0);
     draw_button(520, 18, 96, "ABOUT", active_tab == 1);
 
@@ -359,7 +359,6 @@ static void draw_ui(void) {
             draw_wrapped_text(42, 274, 12, C_TEXT, detail_line3, 78, 2);
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
         }
-        draw_text(42, 393, 11, C_BLUE, "A  Browse folder");
     } else if (preview_active && preview_texture) {
         f32 scale_x = 520.0f / preview_texture->w;
         f32 scale_y = 265.0f / preview_texture->h;
@@ -489,7 +488,7 @@ int main(int argc, char **argv) {
                     preview_texture = NULL;
                 }
             } else if (active_tab == 1) active_tab = 0;
-            else if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/")) switch_device();
+            else if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/") || !strcmp(current_path, "sd:/apps/") || !strcmp(current_path, "usb1:/apps/") || !strcmp(current_path, "usb:/apps/")) switch_device();
             else go_up();
         }
         if (detail_mode) {
