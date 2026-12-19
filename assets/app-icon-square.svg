@@ -1,34 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">Wii Channel Creator</title>
-  <desc id="desc">A blue rounded square with a stylised Wii channel card, banner and sparkle.</desc>
-  <defs>
-    <linearGradient id="bg" x1="72" y1="44" x2="442" y2="482" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#29a6e8"/>
-      <stop offset="1" stop-color="#07558b"/>
-    </linearGradient>
-    <linearGradient id="screen" x1="146" y1="130" x2="368" y2="360" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#dff4ff"/>
-    </linearGradient>
-    <filter id="shadow" x="62" y="56" width="388" height="410" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="14"/>
-    </filter>
-  </defs>
-  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg)"/>
-  <circle cx="398" cy="109" r="52" fill="#ffffff" opacity=".08"/>
-  <circle cx="105" cy="394" r="80" fill="#ffffff" opacity=".07"/>
-  <rect x="105" y="93" width="302" height="326" rx="36" fill="#002f54" opacity=".28" filter="url(#shadow)"/>
-  <rect x="94" y="82" width="324" height="336" rx="36" fill="#ffffff" stroke="#b9e7ff" stroke-width="8"/>
-  <rect x="118" y="107" width="276" height="226" rx="22" fill="url(#screen)"/>
-  <rect x="135" y="124" width="242" height="150" rx="14" fill="#0b639d"/>
-  <path d="M135 236c36-49 67-18 101-54s67-19 141-63v155H135z" fill="#39b4ee"/>
-  <path d="M135 245c42-37 67-5 107-28 38-23 76-6 135-38v95H135z" fill="#b8eaff"/>
-  <path d="M164 176h74M164 194h45" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity=".9"/>
-  <circle cx="347" cy="150" r="12" fill="#ffffff"/>
-  <path d="M256 297v-33m-15 16h30" stroke="#0b639d" stroke-width="9" stroke-linecap="round"/>
-  <path d="M178 368h156" stroke="#0b639d" stroke-width="13" stroke-linecap="round"/>
-  <path d="M177 393h94" stroke="#88ccea" stroke-width="9" stroke-linecap="round"/>
-  <path d="M390 66l9 24 24 9-24 9-9 24-9-24-24-9 24-9z" fill="#ffffff" opacity=".95"/>
-  <circle cx="93" cy="156" r="8" fill="#ffffff" opacity=".7"/>
-  <circle cx="416" cy="353" r="9" fill="#ffffff" opacity=".65"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+<title id="title">Wii Channel Creator</title><desc id="desc">A blue Wii-inspired channel tile with a scenic screen and a plus badge.</desc>
+<defs>
+<linearGradient id="bg" x1="90" y1="35" x2="900" y2="1000" gradientUnits="userSpaceOnUse"><stop stop-color="#35B9F2"/><stop offset=".52" stop-color="#087DBB"/><stop offset="1" stop-color="#06466F"/></linearGradient>
+<linearGradient id="sky" x1="330" y1="310" x2="690" y2="650" gradientUnits="userSpaceOnUse"><stop stop-color="#B9EDFF"/><stop offset="1" stop-color="#42B9EB"/></linearGradient>
+<filter id="shadow" x="130" y="115" width="780" height="820" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="30"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="228" fill="url(#bg)"/><circle cx="815" cy="190" r="180" fill="#fff" opacity=".07"/><circle cx="165" cy="850" r="220" fill="#fff" opacity=".055"/><circle cx="512" cy="512" r="382" fill="#fff" opacity=".035"/>
+<rect x="194" y="174" width="650" height="690" rx="92" fill="#003653" opacity=".36" filter="url(#shadow)"/>
+<rect x="174" y="148" width="676" height="700" rx="92" fill="#F9FDFF" stroke="#D8F4FF" stroke-width="14"/>
+<rect x="220" y="196" width="584" height="472" rx="52" fill="#0B5E91"/><rect x="248" y="224" width="528" height="416" rx="34" fill="url(#sky)"/><circle cx="650" cy="330" r="66" fill="#FFF5D8"/>
+<path d="M248 510c91-104 164-54 242-131 83-81 165-45 286 8v253H248z" fill="#1988B9"/><path d="M248 551c100-65 164-10 249-67 83-56 158-17 279 28v128H248z" fill="#0A659B"/><path d="M248 588c91-37 166-12 250-37 93-28 169-2 278 25v64H248z" fill="#064F82"/>
+<path d="M294 275h145m-145 41h88" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".85"/><rect x="344" y="716" width="336" height="24" rx="12" fill="#0B689F"/><rect x="398" y="762" width="228" height="18" rx="9" fill="#9BDCF5"/>
+<circle cx="788" cy="788" r="116" fill="#06466F" opacity=".28"/><circle cx="778" cy="770" r="112" fill="#fff" stroke="#C9F0FF" stroke-width="12"/><path d="M778 710v120m-60-60h120" stroke="#087DBB" stroke-width="30" stroke-linecap="round"/>
+<path d="M862 128l20 52 52 20-52 20-20 52-20-52-52-20 52-20z" fill="#fff" opacity=".94"/>
 </svg>
