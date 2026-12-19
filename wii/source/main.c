@@ -504,7 +504,7 @@ static void draw_ui(void) {
 
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
     GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
-    draw_text(24, 444, 12, C_MUTED, target_selected ? selected_target_name : status_text);
+    draw_text(24, 444, 12, C_MUTED, creation_mode ? wad_status : target_selected ? selected_target_name : status_text);
     draw_text(24, 463, 10, C_MUTED, creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" : detail_mode ? "A Select target   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
 
     /* Native IR pointer marker. The supplied ANI cursor is desktop-only. */
