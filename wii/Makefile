@@ -8,7 +8,7 @@ include $(DEVKITPPC)/wii_rules
 TARGET := boot
 BUILD := build
 SOURCES := source
-DATA := data
+DATA := data data/wiixplorer
 INCLUDES :=
 
 CFLAGS = -g -O2 -Wall -Wextra $(MACHDEP) $(INCLUDE)
