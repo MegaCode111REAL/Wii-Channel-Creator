@@ -420,9 +420,14 @@ static void draw_home_menu_overlay(void) {
     const u32 black = RGBA(0,0,0,255);
     const bool close_hover = false;
 
-    /* These are WiiXplorer's original HOME-menu PNGs, drawn at native size. */
-    if (hm_top) GRRLIB_DrawImg(0, 0, hm_top, 0, 1, 1, white);
-    if (hm_bottom) GRRLIB_DrawImg(0, 480 - hm_bottom->h, hm_bottom, 0, 1, 1, white);
+    /* Original WiiXplorer artwork, native-size and bottom/top aligned. */
+    WPADData *pointer = WPAD_Data(0);
+    bool top_hover = pointer && pointer->ir.valid && pointer->ir.y < (hm_top ? hm_top->h : 90);
+    bool bottom_hover = pointer && pointer->ir.valid && pointer->ir.y >= (480 - (hm_bottom ? hm_bottom->h : 90));
+    if (top_hover && hm_top_over) GRRLIB_DrawImg(0, 0, hm_top_over, 0, 1, 1, white);
+    else if (hm_top) GRRLIB_DrawImg(0, 0, hm_top, 0, 1, 1, white);
+    if (bottom_hover && hm_bottom_over) GRRLIB_DrawImg(0, 480 - hm_bottom_over->h, hm_bottom_over, 0, 1, 1, white);
+    else if (hm_bottom) GRRLIB_DrawImg(0, 480 - hm_bottom->h, hm_bottom, 0, 1, 1, white);
 
     /* Header title and close control use WiiXplorer's original placement. */
     draw_text(30, 40, 40, white, "Home Menu");
@@ -662,13 +667,17 @@ int main(int argc, char **argv) {
             } else {
                 if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) {
                     float px = wd->ir.x, py = wd->ir.y;
-                    if (px >= 492 && px <= 564 && py >= 96 && py <= 126) {
+                    if ((hm_top && py < hm_top->h) ||
+                        (hm_bottom && py >= 480 - hm_bottom->h)) {
                         home_menu_open = false;
                         draw_ui();
                         continue;
-                    } else if (home_menu_page == 0 && py >= 220 && py <= 250) {
-                        if (px >= 112 && px <= 302) home_menu_selection = 0;
-                        else if (px >= 338 && px <= 528) home_menu_selection = 1;
+                    } else if (home_menu_page == 0 && hm_button &&
+                               py >= 240 - hm_button->h/2 && py <= 240 + hm_button->h/2) {
+                        int left = 320 - 140 - hm_button->w/2;
+                        int right = 320 + 140 - hm_button->w/2;
+                        if (px >= left && px <= left + hm_button->w) home_menu_selection = 0;
+                        else if (px >= right && px <= right + hm_button->w) home_menu_selection = 1;
                     } else if (home_menu_page != 0 && py >= 274 && py <= 304) {
                         if (px >= 92 && px <= 224) home_menu_selection = 0;
                         else if (px >= 254 && px <= 386) home_menu_selection = 1;
