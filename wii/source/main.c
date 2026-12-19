@@ -563,43 +563,83 @@ int main(int argc, char **argv) {
         WPADData *wd = WPAD_Data(0);
 
         if (down & WPAD_BUTTON_HOME) break;
-        if (down & WPAD_BUTTON_1) { if (creation_mode) { console_target = console_target == 0 ? 1 : 0; make_title_id(selected_target, console_target, generated_title_id); snprintf(wad_status, sizeof(wad_status), "Ready to create a %s forwarder WAD.", console_target ? "vWii" : "Wii"); } else switch_device(); }
-        if (down & WPAD_BUTTON_B) {
-            if (detail_mode) {
-                detail_mode = 0;
-            } else if (creation_mode) {
-            if (down & WPAD_BUTTON_A) {
-                const char *error = create_forwarder_wad();
-                if (error) snprintf(wad_status, sizeof(wad_status), "WAD creation failed: %.150s", error);
+
+        if (down & WPAD_BUTTON_1) {
+            if (creation_mode) {
+                console_target = console_target == 0 ? 1 : 0;
+                make_title_id(selected_target, console_target, generated_title_id);
+                snprintf(wad_status, sizeof(wad_status), "Ready to create a %s forwarder WAD.",
+                         console_target ? "vWii" : "Wii");
+            } else if (!detail_mode && !preview_active) {
+                switch_device();
             }
-        } else if (preview_active) {
+        }
+
+        if (down & WPAD_BUTTON_B) {
+            if (creation_mode) {
+                creation_mode = false;
+                target_selected = false;
+                snprintf(status_text, sizeof(status_text), "Choose a Homebrew application.");
+            } else if (detail_mode) {
+                detail_mode = 0;
+            } else if (preview_active) {
                 preview_active = false;
                 if (preview_texture) {
                     GRRLIB_FreeTexture(preview_texture);
                     preview_texture = NULL;
                 }
-            } else if (active_tab == 1) active_tab = 0;
-            else if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/") || !strcmp(current_path, "sd:/apps/") || !strcmp(current_path, "usb1:/apps/") || !strcmp(current_path, "usb:/apps/")) switch_device();
-            else go_up();
+            } else if (active_tab == 1) {
+                active_tab = 0;
+            } else if (!strcmp(current_path, "sd:/") ||
+                       !strcmp(current_path, "usb:/") ||
+                       !strcmp(current_path, "sd:/apps/") ||
+                       !strcmp(current_path, "usb1:/apps/") ||
+                       !strcmp(current_path, "usb:/apps/")) {
+                switch_device();
+            } else {
+                go_up();
+            }
         }
-        if (detail_mode) {
+
+        if (creation_mode) {
+            if (down & WPAD_BUTTON_A) {
+                const char *error = create_forwarder_wad();
+                if (error)
+                    snprintf(wad_status, sizeof(wad_status), "WAD creation failed: %.150s", error);
+            }
+        } else if (detail_mode) {
             if (down & WPAD_BUTTON_A) {
                 char executable[PATH_SIZE];
-                if (has_file(detail_path, "boot.dol")) snprintf(executable, sizeof(executable), "%s/boot.dol", detail_path);
-                else snprintf(executable, sizeof(executable), "%s/boot.elf", detail_path);
-                snprintf(selected_target, sizeof(selected_target), "%s", forwarder_relative_path(executable));
-                snprintf(selected_target_name, sizeof(selected_target_name), "Target: %.110s", detail_title);
+                if (has_file(detail_path, "boot.dol"))
+                    snprintf(executable, sizeof(executable), "%s/boot.dol", detail_path);
+                else
+                    snprintf(executable, sizeof(executable), "%s/boot.elf", detail_path);
+
+                snprintf(selected_target, sizeof(selected_target), "%s",
+                         forwarder_relative_path(executable));
+                snprintf(selected_target_name, sizeof(selected_target_name),
+                         "Target: %.110s", detail_title);
                 target_selected = true;
                 detail_mode = 0;
-                snprintf(status_text, sizeof(status_text), "Forwarder target selected");
+                creation_mode = true;
+                make_title_id(selected_target, console_target < 0 ? 0 : console_target,
+                              generated_title_id);
+                if (console_target < 0) {
+                    snprintf(wad_status, sizeof(wad_status),
+                             "Console not detected. Press 1 to choose Wii or vWii.");
+                } else {
+                    snprintf(wad_status, sizeof(wad_status),
+                             "Ready to create a %s forwarder WAD.",
+                             console_target ? "vWii" : "Wii");
+                }
             }
-        } else if (preview_active) {
-            /* Preview is modal; B closes it. */
-        } else if (active_tab == 0) {
+        } else if (!preview_active && active_tab == 0) {
             if ((down & WPAD_BUTTON_UP) && selected > 0) selected--;
             if ((down & WPAD_BUTTON_DOWN) && selected + 1 < entry_count) selected++;
             if (selected < scroll_offset) scroll_offset = selected;
-            if (selected >= scroll_offset + VISIBLE_ROWS) scroll_offset = selected - VISIBLE_ROWS + 1;
+            if (selected >= scroll_offset + VISIBLE_ROWS)
+                scroll_offset = selected - VISIBLE_ROWS + 1;
+
             if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) {
                 pointer_action(wd->ir.x, wd->ir.y);
             } else if (down & WPAD_BUTTON_A) {
@@ -610,11 +650,15 @@ int main(int argc, char **argv) {
                 scan_directory();
             }
             if (down & WPAD_BUTTON_MINUS) {
-                if (!strncmp(current_path, "sd:/", 4)) snprintf(current_path, sizeof(current_path), "sd:/apps/");
-                else snprintf(current_path, sizeof(current_path), "usb1:/apps/");
+                if (!strncmp(current_path, "sd:/", 4))
+                    snprintf(current_path, sizeof(current_path), "sd:/apps/");
+                else
+                    snprintf(current_path, sizeof(current_path), "usb1:/apps/");
                 scan_directory();
             }
-        } else if (down & WPAD_BUTTON_A) active_tab = 0;
+        } else if (!preview_active && active_tab == 1 && (down & WPAD_BUTTON_A)) {
+            active_tab = 0;
+        }
 
         draw_ui();
     }
