@@ -417,6 +417,7 @@ static void draw_home_menu_overlay(void) {
     GRRLIB_Rectangle(58, 137, 524, 15, RGBA(0, 103, 164, 255), 1);
     draw_text(84, 94, 28, C_WHITE, "Home Menu");
     draw_text(84, 126, 11, RGBA(220, 241, 251, 255), "WII CHANNEL CREATOR");
+    draw_button(492, 96, 72, "Close", false);
 
     if (home_menu_page == 0) {
         draw_text(92, 174, 13, dark, "Choose an action");
@@ -428,14 +429,16 @@ static void draw_home_menu_overlay(void) {
     } else if (home_menu_page == 1) {
         draw_text(92, 184, 18, dark, "Return to the Wii Menu?");
         draw_text(92, 220, 12, muted, "Wii Channel Creator will close.");
-        draw_button(144, 274, 150, "Wii Menu", home_menu_selection == 0);
-        draw_button(346, 274, 150, "Cancel", home_menu_selection == 1);
+        draw_button(92, 274, 132, "HBC", home_menu_selection == 0);
+        draw_button(254, 274, 132, "Wii Menu", home_menu_selection == 1);
+        draw_button(416, 274, 132, "Cancel", home_menu_selection == 2);
         draw_text(92, 337, 11, muted, "A  Confirm     B  Back");
     } else {
         draw_text(92, 184, 18, dark, "Shut down the Wii?");
-        draw_text(92, 220, 12, muted, "The console will power off to standby.");
-        draw_button(170, 274, 130, "Standby", home_menu_selection == 0);
-        draw_button(340, 274, 130, "Cancel", home_menu_selection == 1);
+        draw_text(92, 220, 12, muted, "Choose how the console should power off.");
+        draw_button(92, 274, 132, "Standby", home_menu_selection == 0);
+        draw_button(254, 274, 132, "Idle", home_menu_selection == 1);
+        draw_button(416, 274, 132, "Cancel", home_menu_selection == 2);
         draw_text(92, 337, 11, muted, "A  Confirm     B  Back");
     }
 
@@ -625,26 +628,42 @@ int main(int argc, char **argv) {
         WPADData *wd = WPAD_Data(0);
 
         if (home_menu_open) {
-            if (down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B)) {
+            if ((down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B)) != 0) {
                 if (home_menu_page == 0) home_menu_open = false;
                 else { home_menu_page = 0; home_menu_selection = 0; }
-            } else if (down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) {
-                int choices = home_menu_page == 2 ? 2 : 2;
-                home_menu_selection = (home_menu_selection + 1) % choices;
-            } else if (down & WPAD_BUTTON_A) {
-                if (home_menu_page == 0) {
-                    home_menu_page = home_menu_selection == 0 ? 1 : 2;
-                    home_menu_selection = 0;
-                } else if (home_menu_page == 1) {
-                    if (home_menu_selection == 0)
-                        SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
-                    home_menu_page = 0;
-                    home_menu_selection = 0;
-                } else {
-                    if (home_menu_selection == 0)
-                        SYS_ResetSystem(SYS_POWEROFF, 0, 0);
-                    home_menu_page = 0;
-                    home_menu_selection = 0;
+            } else {
+                if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) {
+                    float px = wd->ir.x, py = wd->ir.y;
+                    if (px >= 492 && px <= 564 && py >= 96 && py <= 126) {
+                        home_menu_open = false;
+                    } else if (home_menu_page == 0 && py >= 220 && py <= 250) {
+                        if (px >= 112 && px <= 302) home_menu_selection = 0;
+                        else if (px >= 338 && px <= 528) home_menu_selection = 1;
+                    } else if (home_menu_page != 0 && py >= 274 && py <= 304) {
+                        if (px >= 92 && px <= 224) home_menu_selection = 0;
+                        else if (px >= 254 && px <= 386) home_menu_selection = 1;
+                        else if (px >= 416 && px <= 548) home_menu_selection = 2;
+                    }
+                } else if (down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) {
+                    int choices = home_menu_page == 0 ? 2 : 3;
+                    home_menu_selection = (home_menu_selection + 1) % choices;
+                }
+
+                if (down & WPAD_BUTTON_A) {
+                    if (home_menu_page == 0) {
+                        home_menu_page = home_menu_selection == 0 ? 1 : 2;
+                        home_menu_selection = 0;
+                    } else if (home_menu_page == 1) {
+                        if (home_menu_selection == 0) exit(0); /* Return to the Homebrew Channel loader. */
+                        if (home_menu_selection == 1) SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
+                        home_menu_page = 0;
+                        home_menu_selection = 0;
+                    } else {
+                        if (home_menu_selection == 0) SYS_ResetSystem(SYS_POWEROFF_STANDBY, 0, 0);
+                        if (home_menu_selection == 1) SYS_ResetSystem(SYS_POWEROFF_IDLE, 0, 0);
+                        home_menu_page = 0;
+                        home_menu_selection = 0;
+                    }
                 }
             }
             draw_ui();
