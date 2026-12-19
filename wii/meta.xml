@@ -2,10 +2,10 @@
 <app version="1">
   <name>Wii Channel Creator</name>
   <coder>MegaCode111REAL</coder>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
   <release_date>20261220</release_date>
-  <short_description>Graphical forwarder target selector</short_description>
-  <long_description>Browse SD and USB Homebrew applications in a graphical Wii Remote interface. Select boot.dol or boot.elf as a forwarder target. WAD authoring is not yet enabled.</long_description>
+  <short_description>Graphical forwarder WAD creator</short_description>
+  <long_description>Browse SD and USB Homebrew apps, select boot.dol or boot.elf, and create a Wii or vWii forwarder WAD. WADs are saved to the wad folder and are not installed automatically.</long_description>
   <no_ios_reload/>
   <ahb_access/>
 </app>
