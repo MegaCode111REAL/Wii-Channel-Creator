@@ -746,6 +746,14 @@ class Creator:
 
 
 if __name__ == "__main__":
+    icon_path = resource_path("assets/app-icon.png")
+    if not icon_path.is_file():
+        icon_script = Path(__file__).resolve().parent.parent / "scripts" / "make_app_icons.py"
+        if icon_script.is_file():
+            try:
+                subprocess.run([sys.executable, str(icon_script)], check=True, cwd=icon_script.parents[1], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.CalledProcessError):
+                pass
     FONT, BOLD_FONT = configure_bundled_fonts(FONT)
     root = tk.Tk()
     Creator(root)
