@@ -371,7 +371,7 @@ class Creator:
         self._field_label(label)
         row = tk.Frame(self.card, bg=WHITE)
         row.pack(fill="x")
-        tk.Entry(
+        RoundedEntry(
             row, textvariable=variable, font=(FONT, 11),
             relief="solid", bd=1,
         ).pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
