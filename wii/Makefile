@@ -61,8 +61,12 @@ $(OUTPUT).dol: $(OUTPUT).elf
 $(OUTPUT).elf: $(OFILES)
 $(OFILES_SOURCES) : $(HFILES)
 
-# Embed PNG assets as C arrays and link them into the Wii executable.
+# Embed PNG artwork and the extracted WAD templates as C arrays.
 %.png.o %_png.h : %.png
+	@echo $(notdir $<)
+	@$(bin2o)
+
+%.wad.o %_wad.h : %.wad
 	@echo $(notdir $<)
 	@$(bin2o)
 
