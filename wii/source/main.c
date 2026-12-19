@@ -1,7 +1,6 @@
 /*
- * Wii Channel Creator - Wii-side project and SD/USB browser.
- * Original Wii-inspired interface built with GRRLIB; no WiiXplorer artwork
- * or Nintendo assets are redistributed.
+ * Wii Channel Creator - graphical forwarder target selector.
+ * Browses sd:/apps/ and usb1:/apps/ for boot.dol / boot.elf targets.
  */
 #include <grrlib.h>
 #include <fat.h>
@@ -14,19 +13,6 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
-#include "pointer_00_png.h"
-#include "pointer_01_png.h"
-#include "pointer_02_png.h"
-#include "pointer_03_png.h"
-#include "pointer_04_png.h"
-#include "pointer_05_png.h"
-#include "pointer_06_png.h"
-#include "pointer_07_png.h"
-
-/* ANI jifRate=23; first CUR frame hotspot (110,32) scaled from 128x128 to 48x48. */
-#define POINTER_HOTSPOT_X 41
-#define POINTER_HOTSPOT_Y 12
-#define POINTER_FRAME_DELAY 6
 
 #define MAX_ITEMS 160
 #define PATH_SIZE 512
@@ -54,13 +40,9 @@ static int active_tab = 0;
 static bool show_hidden = false;
 static bool preview_active = false;
 static GRRLIB_texImg *preview_texture = NULL;
-static GRRLIB_texImg *pointer_frames[8] = { NULL };
-static int pointer_frame = 0;
-static int pointer_tick = 0;
-static const u8 *pointer_png_data[8] = {
-    pointer_00_png, pointer_01_png, pointer_02_png, pointer_03_png,
-    pointer_04_png, pointer_05_png, pointer_06_png, pointer_07_png
-};
+static char selected_target[PATH_SIZE] = "";
+static char selected_target_name[128] = "";
+static bool target_selected = false;
 static char preview_path[PATH_SIZE] = "";
 static int detail_mode = 0; /* 1 = Homebrew app, 2 = prepared project */
 static char detail_path[PATH_SIZE] = "";
@@ -205,7 +187,7 @@ static void scan_directory(void) {
         item->is_dir = stat(item->path, &st) == 0 && S_ISDIR(st.st_mode);
         if (item->is_dir) {
             item->is_project = has_file(item->path, "project.json");
-            item->is_homebrew = has_file(item->path, "boot.dol");
+            item->is_homebrew = has_file(item->path, "boot.dol") || has_file(item->path, "boot.elf");
         }
         entry_count++;
     }
@@ -217,7 +199,7 @@ static void scan_directory(void) {
 static void go_up(void) {
     size_t len = strlen(current_path);
     char *last;
-    if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/")) return;
+    if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/") || !strcmp(current_path, "usb1:/") || !strcmp(current_path, "sd:/apps/") || !strcmp(current_path, "usb1:/apps/")) return;
     while (len > 4 && current_path[len-1] == '/') current_path[--len] = 0;
     last = strrchr(current_path, '/');
     if (last && last >= current_path + 4) last[1] = 0;
@@ -227,11 +209,14 @@ static void go_up(void) {
 
 static void switch_device(void) {
     if (!strncmp(current_path, "sd:/", 4)) {
-        snprintf(current_path, sizeof(current_path), "usb:/");
-        snprintf(device_name, sizeof(device_name), "USB DRIVE");
+        snprintf(current_path, sizeof(current_path), "usb1:/apps/");
+        DIR *probe = opendir(current_path);
+        if (probe) closedir(probe);
+        else snprintf(current_path, sizeof(current_path), "usb:/apps/");
+        snprintf(device_name, sizeof(device_name), "USB APPS");
     } else {
-        snprintf(current_path, sizeof(current_path), "sd:/");
-        snprintf(device_name, sizeof(device_name), "SD CARD");
+        snprintf(current_path, sizeof(current_path), "sd:/apps/");
+        snprintf(device_name, sizeof(device_name), "SD APPS");
     }
     scan_directory();
 }
@@ -363,7 +348,8 @@ static void draw_ui(void) {
             draw_wrapped_text(42, 272, 13, C_TEXT, detail_line3, 76, 2);
             draw_text(42, 310, 12, C_MUTED, "Description");
             draw_wrapped_text(42, 332, 11, C_TEXT, detail_line4, 82, 2);
-            draw_text(42, 375, 11, C_GREEN, "boot.dol detected");
+            draw_text(42, 375, 11, C_GREEN, has_file(detail_path, "boot.dol") ? "boot.dol detected" : "boot.elf detected");
+            draw_text(42, 393, 11, C_BLUE, "A  Use as forwarder target");
         } else {
             draw_text(42, 187, 12, C_MUTED, "Project name");
             draw_text(170, 187, 13, C_TEXT, detail_line1);
@@ -389,12 +375,12 @@ static void draw_ui(void) {
     } else if (active_tab == 1) {
         draw_panel(22, 94, 596, 300);
         draw_text(45, 119, 19, C_NAVY, "About this application");
-        draw_text(45, 158, 13, C_TEXT, "Browse SD and USB storage for channel media projects.");
-        draw_text(45, 184, 13, C_TEXT, "Project folders are identified by their project.json manifest.");
-        draw_text(45, 210, 13, C_TEXT, "Homebrew folders are identified by their boot.dol file.");
-        draw_text(45, 252, 13, C_TEXT, "This build does not install WADs or write to Wii NAND.");
-        draw_text(45, 278, 13, C_TEXT, "DOL launching and WAD authoring are not enabled yet.");
-        draw_text(45, 336, 12, C_MUTED, "Interface is original and Wii-inspired; no WiiXplorer art is bundled.");
+        draw_text(45, 158, 13, C_TEXT, "Choose a Homebrew application from sd:/apps/.");
+        draw_text(45, 184, 13, C_TEXT, "Press 1 to switch to usb1:/apps/.");
+        draw_text(45, 210, 13, C_TEXT, "Folders with boot.dol or boot.elf are selectable.");
+        draw_text(45, 252, 13, C_TEXT, "Open an app folder, then press A to select it.");
+        draw_text(45, 278, 13, C_TEXT, "The executable becomes the forwarder target.");
+        draw_text(45, 336, 12, C_MUTED, target_selected ? selected_target : "No forwarder target selected.");
     } else {
         GRRLIB_Rectangle(22, 91, 596, 48, C_WHITE, 1);
         GRRLIB_Rectangle(22, 91, 596, 48, C_BORDER, 0);
@@ -434,19 +420,14 @@ static void draw_ui(void) {
 
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
     GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
-    draw_text(24, 444, 12, C_MUTED, status_text);
-    draw_text(24, 463, 10, C_MUTED, detail_mode ? "A Browse folder   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Select   B Back   1 Switch SD/USB   HOME Exit");
+    draw_text(24, 444, 12, C_MUTED, target_selected ? selected_target_name : status_text);
+    draw_text(24, 463, 10, C_MUTED, detail_mode ? "A Select target   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
 
-    /* Animated Wii hand pointer extracted from the supplied Windows ANI. */
+    /* Native IR pointer marker. The supplied ANI cursor is desktop-only. */
     WPADData *wd = WPAD_Data(0);
     if (wd && wd->ir.valid) {
-        if (pointer_frames[pointer_frame]) {
-            GRRLIB_DrawImg(wd->ir.x - POINTER_HOTSPOT_X, wd->ir.y - POINTER_HOTSPOT_Y,
-                           pointer_frames[pointer_frame], 0, 1.0f, 1.0f, 0xFFFFFFFF);
-        } else {
-            GRRLIB_Circle(wd->ir.x, wd->ir.y, 8, RGBA(255,255,255,230), 1);
-            GRRLIB_Circle(wd->ir.x, wd->ir.y, 5, C_BLUE, 1);
-        }
+        GRRLIB_Circle(wd->ir.x, wd->ir.y, 8, RGBA(255,255,255,230), 1);
+        GRRLIB_Circle(wd->ir.x, wd->ir.y, 5, C_BLUE, 1);
     }
     GRRLIB_Render();
 }
@@ -470,11 +451,6 @@ static void pointer_action(float x, float y) {
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     if (GRRLIB_Init() < 0) return 1;
-    {
-        int frame;
-        for (frame = 0; frame < 8; frame++)
-            pointer_frames[frame] = GRRLIB_LoadTexturePNG(pointer_png_data[frame]);
-    }
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
@@ -482,20 +458,22 @@ int main(int argc, char **argv) {
     if (!fatInitDefault()) {
         snprintf(status_text, sizeof(status_text), "Storage init failed. Check FAT32 SD/USB.");
     } else {
+        snprintf(current_path, sizeof(current_path), "sd:/apps/");
+        snprintf(device_name, sizeof(device_name), "SD APPS");
         scan_directory();
         if (entry_count == 0) {
-            snprintf(current_path, sizeof(current_path), "usb:/");
-            snprintf(device_name, sizeof(device_name), "USB DRIVE");
+            snprintf(current_path, sizeof(current_path), "usb1:/apps/");
+            snprintf(device_name, sizeof(device_name), "USB APPS");
             scan_directory();
+            if (entry_count == 0) {
+                snprintf(current_path, sizeof(current_path), "usb:/apps/");
+                scan_directory();
+            }
         }
     }
 
     while (SYS_MainLoop()) {
         WPAD_ScanPads();
-        if (++pointer_tick >= POINTER_FRAME_DELAY) {
-            pointer_tick = 0;
-            pointer_frame = (pointer_frame + 1) % 8;
-        }
         u32 down = WPAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
 
@@ -516,9 +494,14 @@ int main(int argc, char **argv) {
         }
         if (detail_mode) {
             if (down & WPAD_BUTTON_A) {
-                snprintf(current_path, sizeof(current_path), "%s", detail_path);
+                char executable[PATH_SIZE];
+                if (has_file(detail_path, "boot.dol")) snprintf(executable, sizeof(executable), "%s/boot.dol", detail_path);
+                else snprintf(executable, sizeof(executable), "%s/boot.elf", detail_path);
+                snprintf(selected_target, sizeof(selected_target), "%s", executable);
+                snprintf(selected_target_name, sizeof(selected_target_name), "Target: %.110s", detail_title);
+                target_selected = true;
                 detail_mode = 0;
-                scan_directory();
+                snprintf(status_text, sizeof(status_text), "Forwarder target selected");
             }
         } else if (preview_active) {
             /* Preview is modal; B closes it. */
@@ -537,8 +520,8 @@ int main(int argc, char **argv) {
                 scan_directory();
             }
             if (down & WPAD_BUTTON_MINUS) {
-                if (current_path[0] == 's') snprintf(current_path, sizeof(current_path), "sd:/apps");
-                else snprintf(current_path, sizeof(current_path), "usb:/apps");
+                if (!strncmp(current_path, "sd:/", 4)) snprintf(current_path, sizeof(current_path), "sd:/apps/");
+                else snprintf(current_path, sizeof(current_path), "usb1:/apps/");
                 scan_directory();
             }
         } else if (down & WPAD_BUTTON_A) active_tab = 0;
@@ -547,11 +530,6 @@ int main(int argc, char **argv) {
     }
 
     if (preview_texture) GRRLIB_FreeTexture(preview_texture);
-    {
-        int frame;
-        for (frame = 0; frame < 8; frame++)
-            if (pointer_frames[frame]) GRRLIB_FreeTexture(pointer_frames[frame]);
-    }
     GRRLIB_Exit();
     return 0;
 }
