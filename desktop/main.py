@@ -117,12 +117,12 @@ class RoundedCard(tk.Frame):
         width, height = max(1, event.width), max(1, event.height)
         self.canvas.delete("card-shape")
         self.canvas.create_polygon(
-            *_rounded_points(4, 4, width - 1, height - 1, 7),
+            *_rounded_points(4, 4, width - 1, height - 1, 5),
             smooth=True, splinesteps=12, fill="#a9bdc8", outline="",
             tags="card-shape",
         )
         self.canvas.create_polygon(
-            *_rounded_points(1, 1, width - 6, height - 6, 7),
+            *_rounded_points(1, 1, width - 6, height - 6, 5),
             smooth=True, splinesteps=12, fill=WHITE, outline=BLUE,
             width=2, tags="card-shape",
         )
@@ -238,10 +238,10 @@ class Creator:
         width = max(1, self.header.winfo_width())
         height = max(1, self.header.winfo_height())
         self.header.delete("scanline")
-        offset = self.scan_phase % 8
+        offset = (-self.scan_phase) % 8
         for y in range(offset, height, 8):
             self.header.create_line(
-                0, y, width, y, fill="#1b6689", width=1, tags="scanline",
+                0, y, width, y, fill="#315d70", width=1, tags="scanline",
             )
         self.header.tag_lower("scanline")
         self.scan_phase = (self.scan_phase + 1) % 8
@@ -262,7 +262,7 @@ class Creator:
             dot.create_text(14, 14, text=str(index + 1), fill=WHITE, font=(FONT, 11, "bold"))
             tk.Label(
                 item, text=name, bg=BG, fg=NAVY if active else MUTED,
-                font=(FONT, 9, "bold" if active else "normal"),
+                font=(FONT, 11, "bold" if active else "normal"),
             ).pack(pady=(3, 0))
 
     def _show_step(self):
