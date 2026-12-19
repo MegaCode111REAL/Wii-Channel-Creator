@@ -539,7 +539,8 @@ int main(int argc, char **argv) {
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
 
-    console_target = detect_console_target();\n    if (!fatInitDefault()) {
+    console_target = detect_console_target();
+    if (!fatInitDefault()) {
         snprintf(status_text, sizeof(status_text), "Storage init failed. Check FAT32 SD/USB.");
     } else {
         snprintf(current_path, sizeof(current_path), "sd:/apps/");
@@ -566,7 +567,12 @@ int main(int argc, char **argv) {
         if (down & WPAD_BUTTON_B) {
             if (detail_mode) {
                 detail_mode = 0;
-            } else if (creation_mode) {\n            if (down & WPAD_BUTTON_A) {\n                const char *error = create_forwarder_wad();\n                if (error) snprintf(wad_status, sizeof(wad_status), "WAD creation failed: %.150s", error);\n            }\n        } else if (preview_active) {
+            } else if (creation_mode) {
+            if (down & WPAD_BUTTON_A) {
+                const char *error = create_forwarder_wad();
+                if (error) snprintf(wad_status, sizeof(wad_status), "WAD creation failed: %.150s", error);
+            }
+        } else if (preview_active) {
                 preview_active = false;
                 if (preview_texture) {
                     GRRLIB_FreeTexture(preview_texture);
