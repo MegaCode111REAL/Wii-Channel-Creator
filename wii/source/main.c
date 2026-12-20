@@ -766,13 +766,14 @@ static void draw_ui(void) {
     draw_text(24, 444, 12, C_MUTED, creation_mode ? wad_status : target_selected ? selected_target_name : status_text);
     draw_text(24, 463, 10, C_MUTED, creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" : detail_mode ? "A Select target   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
 
-    /* Native IR pointer marker. The supplied ANI cursor is desktop-only. */
-    WPADData *wd = WPAD_Data(0);
-    if (wd && wd->ir.valid) {
-        GRRLIB_Circle(wd->ir.x, wd->ir.y, 8, RGBA(255,255,255,230), 1);
-        GRRLIB_Circle(wd->ir.x, wd->ir.y, 5, C_BLUE, 1);
-    }
     if (home_menu_open) draw_home_menu_overlay();
+
+    /* WiiXplorer's normal Wii Remote pointer is the final UI layer. */
+    WPADData *wd = WPAD_Data(0);
+    if (wii_cursor && wd && wd->ir.valid) {
+        GRRLIB_DrawImg(wd->ir.x - 12.0f, wd->ir.y - 10.0f,
+                       wii_cursor, 0, 0.5f, 0.5f, C_WHITE);
+    }
     GRRLIB_Render();
 }
 
