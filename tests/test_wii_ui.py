@@ -162,6 +162,8 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("if (hm_battery_bar && hm_battery && hm_battery_bar->data && hm_battery->data)", main)
         self.assertIn("if (top && top->data)", main)
         self.assertIn("if (bottom && bottom->data)", main)
+        self.assertIn("top_hover && hm_top_over && hm_top_over->data", main)
+        self.assertIn("bottom_hover && hm_bottom_over && hm_bottom_over->data", main)
         self.assertNotIn("wcc_gui_draw_rect(left_x, button_y, HOME_BUTTON_W, HOME_BUTTON_H, RGBA(250, 253, 255, alpha), 1);\n        wcc_gui_draw_rect(left_x", buttons)
 
     def test_home_strips_use_original_wiixplorer_left_alignment(self):
