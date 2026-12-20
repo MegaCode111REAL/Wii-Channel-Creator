@@ -1401,7 +1401,7 @@ void wcc_draw_screen_content(void) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_wrapped_text(38, 126, 9, C_MUTED, preview_path, 96, 1);
         draw_panel(38, 150, 564, 276);
-        if (preview_texture->w > 0 && preview_texture->h > 0) {
+        if (preview_texture->data && preview_texture->w > 0 && preview_texture->h > 0) {
             f32 scale_x = 536.0f / (f32)preview_texture->w;
             f32 scale_y = 248.0f / (f32)preview_texture->h;
             f32 scale = scale_x < scale_y ? scale_x : scale_y;
@@ -1411,6 +1411,9 @@ void wcc_draw_screen_content(void) {
                                  (640.0f - image_width) * 0.5f,
                                  164.0f + (248.0f - image_height) * 0.5f,
                                  scale, scale, 255);
+        } else {
+            draw_text(92, 274, 13, C_MUTED,
+                      "Preview could not be rendered. Press B to return.");
         }
         draw_text(500, 442, 10, C_BLUE, "B BACK");
     } else if (active_tab == 1) {
