@@ -495,7 +495,14 @@ private:
             result = -1;
             break;
         case 5:
-            result = 1;
+            /* Do not close the keyboard with a malformed destination. */
+            if (wcc_validate_output_wad_path(value))
+                result = 1;
+            else {
+                result = 0;
+                selectedRow = 4;
+                selectedColumn = 5;
+            }
             break;
         default:
             break;
