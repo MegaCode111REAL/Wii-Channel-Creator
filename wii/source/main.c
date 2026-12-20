@@ -28,6 +28,18 @@
 #include <strings.h>
 #include <ctype.h>
 
+/* WiiXplorer GUI framework lifecycle, hosted by WCC. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+void wcc_gui_init(void);
+void wcc_gui_update(void);
+void wcc_gui_draw(void);
+void wcc_gui_shutdown(void);
+#ifdef __cplusplus
+}
+#endif
+
 #define MAX_ITEMS 160
 #define PATH_SIZE 512
 #define ROW_H 27
@@ -769,6 +781,8 @@ static void draw_ui(void) {
         GRRLIB_DrawImg(wd->ir.x - 12.0f, wd->ir.y - 10.0f,
                        wii_cursor, 0, 0.5f, 0.5f, C_WHITE);
     }
+    wcc_gui_update();
+    wcc_gui_draw();
     GRRLIB_Render();
 }
 
@@ -791,6 +805,7 @@ static void pointer_action(float x, float y) {
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     if (GRRLIB_Init() < 0) return 1;
+    wcc_gui_init();
     WPAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
@@ -945,6 +960,7 @@ int main(int argc, char **argv) {
         draw_ui();
     }
 
+    wcc_gui_shutdown();
     if (preview_texture) GRRLIB_FreeTexture(preview_texture);
     if (hm_top) GRRLIB_FreeTexture(hm_top);
     if (hm_top_over) GRRLIB_FreeTexture(hm_top_over);
