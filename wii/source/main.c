@@ -97,6 +97,7 @@ static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
 
 static FILE *wcc_log_file = NULL;
 static int wcc_pointer_was_valid = 0;
+static int wcc_last_logged_selection = -1;
 
 static void wcc_log(const char *format, ...) {
     va_list args;
@@ -1672,6 +1673,12 @@ int main(int argc, char **argv) {
             if (selected < scroll_offset) scroll_offset = selected;
             if (selected >= scroll_offset + VISIBLE_ROWS)
                 scroll_offset = selected - VISIBLE_ROWS + 1;
+            if (selected != wcc_last_logged_selection) {
+                if (selected >= 0 && selected < entry_count)
+                    wcc_log("highlight: index=%d name=%s path=%s", selected,
+                            entries[selected].name, entries[selected].path);
+                wcc_last_logged_selection = selected;
+            }
 
             if (down & WPAD_BUTTON_A) {
                 /* A always activates the highlighted item, independent of IR position. */
