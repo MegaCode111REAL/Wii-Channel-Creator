@@ -36,6 +36,7 @@ void wcc_gui_init(void);
 void wcc_gui_update(void);
 void wcc_gui_draw(void);
 void wcc_gui_shutdown(void);
+void wcc_gui_set_active_tab(int tab);
 void wcc_draw_screen_content(void);
 #ifdef __cplusplus
 }
@@ -670,8 +671,6 @@ void wcc_draw_screen_content(void) {
     draw_gradient_header();
     draw_text(24, 14, 23, C_WHITE, "Wii Channel Creator");
     draw_text(25, 43, 11, RGBA(224, 246, 255, 255), "FORWARDER TARGET SELECT");
-    draw_button(430, 18, 82, "BROWSE", active_tab == 0);
-    draw_button(520, 18, 96, "ABOUT", active_tab == 1);
 
     if (detail_mode != 0) {
         draw_panel(22, 91, 596, 324);
@@ -788,6 +787,7 @@ static void draw_wii_pointer_overlay(void) {
 }
 
 static void draw_ui(void) {
+    wcc_gui_set_active_tab(active_tab);
     wcc_gui_update();
     wcc_gui_draw();
     draw_wii_pointer_overlay();
