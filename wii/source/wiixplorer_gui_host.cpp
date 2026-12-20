@@ -319,12 +319,12 @@ void wcc_gui_init(void)
     wccRootFrame->Append(wccScreenElement);
     wccPreviewImage = new WccPreviewImage();
     wccRootFrame->Append(wccPreviewImage);
-    wccScrollBar = new WccBrowserScrollBar();
-    wccRootFrame->Append(wccScrollBar);
     for (int i = 0; i < 9; ++i) {
         wccBrowserRows[i] = new WccBrowserRow(i);
         wccRootFrame->Append(wccBrowserRows[i]);
     }
+    wccScrollBar = new WccBrowserScrollBar();
+    wccRootFrame->Append(wccScrollBar);
     wccBrowseButton = new WccNavigationButton(430, 18, 82, "BROWSE");
     wccAboutButton = new WccNavigationButton(520, 18, 96, "ABOUT");
     wccRootFrame->Append(wccBrowseButton);
