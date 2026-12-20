@@ -20,6 +20,7 @@ static GuiElement *wccTitleLabel = 0;
 static GuiElement *wccSubtitleLabel = 0;
 static GuiElement *wccStatusLabel = 0;
 static GuiElement *wccHelpLabel = 0;
+static GuiText *wccTransientTextRenderer = 0;
 static GuiElement *wccPreviewImage = 0;
 static GuiElement *wccBrowserRows[9] = { 0 };
 
@@ -320,6 +321,8 @@ void wcc_gui_shutdown(void)
     if (wccRootFrame && wccSubtitleLabel) wccRootFrame->Remove(wccSubtitleLabel);
     if (wccRootFrame && wccStatusLabel) wccRootFrame->Remove(wccStatusLabel);
     if (wccRootFrame && wccHelpLabel) wccRootFrame->Remove(wccHelpLabel);
+    delete wccTransientTextRenderer;
+    wccTransientTextRenderer = 0;
     delete wccPreviewImage;
     wccPreviewImage = 0;
     delete wccTitleLabel;
@@ -343,19 +346,19 @@ void wcc_gui_shutdown(void)
 
 extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 rgba, const char *value)
 {
-    static GuiText *renderer = 0;
-    if (!renderer)
-        renderer = new GuiText("", (int)size, (GXColor){255, 255, 255, 255});
-    if (!renderer)
+    if (!wccTransientTextRenderer)
+        wccTransientTextRenderer = new GuiText("", (int)size,
+                                               (GXColor){255, 255, 255, 255});
+    if (!wccTransientTextRenderer)
         return;
-    renderer->SetText(value ? value : "");
-    renderer->SetFontSize((int)size);
-    renderer->SetColor((GXColor){(u8)((rgba >> 24) & 0xFF),
-                                 (u8)((rgba >> 16) & 0xFF),
-                                 (u8)((rgba >> 8) & 0xFF),
-                                 (u8)(rgba & 0xFF)});
-    renderer->SetPosition(x, y);
-    renderer->Draw();
+    wccTransientTextRenderer->SetText(value ? value : "");
+    wccTransientTextRenderer->SetFontSize((int)size);
+    wccTransientTextRenderer->SetColor((GXColor){(u8)((rgba >> 24) & 0xFF),
+                                                 (u8)((rgba >> 16) & 0xFF),
+                                                 (u8)((rgba >> 8) & 0xFF),
+                                                 (u8)(rgba & 0xFF)});
+    wccTransientTextRenderer->SetPosition(x, y);
+    wccTransientTextRenderer->Draw();
 }
 
 /* The frame's dim-layer primitive is mapped to WCC's existing GX renderer. */
