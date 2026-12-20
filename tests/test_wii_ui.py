@@ -50,7 +50,7 @@ class WiiUiRegressionTests(unittest.TestCase):
 
     def test_wiimote_uses_original_wiixplorer_bottom_alignment(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
-        self.assertIn("368.0f + 112.0f * (1.0f - t)", main)
+        self.assertIn("const int remote_y = 368 + (int)(112.0f * (1.0f - t));", main)
         self.assertNotIn("120.0f + 112.0f * (1.0f - t)", main)
         self.assertEqual(png_dimensions(ROOT / "wii" / "data" / "wiixplorer" / "wiimote.png"), (88, 344))
 
