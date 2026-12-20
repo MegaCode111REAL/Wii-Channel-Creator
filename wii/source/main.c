@@ -40,6 +40,7 @@ void wcc_gui_set_active_tab(int tab);
 void wcc_gui_set_footer(const char *status, const char *help);
 void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
 void wcc_gui_set_scrollbar(int count, int offset);
+void wcc_gui_set_browser_screen(int visible, const char *device, const char *path);
 void wcc_gui_set_preview_texture(void *texture);
 void wcc_gui_set_home_menu_state(int open, int selection);
 void wcc_gui_set_creation_mode(int visible);
@@ -740,15 +741,6 @@ void wcc_draw_screen_content(void) {
         draw_text(45, 252, 13, C_TEXT, "Open an app folder, then press A to select it.");
         draw_text(45, 278, 13, C_TEXT, "The executable becomes the forwarder target.");
         draw_text(45, 336, 12, C_MUTED, target_selected ? selected_target : "No forwarder target selected.");
-    } else {
-        GRRLIB_Rectangle(22, 91, 596, 48, C_WHITE, 1);
-        GRRLIB_Rectangle(22, 91, 596, 48, C_BORDER, 0);
-        draw_text(36, 101, 13, C_NAVY, device_name);
-        draw_text(36, 119, 11, C_MUTED, current_path);
-        draw_text(470, 106, 12, C_BLUE, "A  OPEN");
-        draw_text(548, 106, 12, C_BLUE, "B  BACK");
-
-        draw_panel(22, 149, 596, 266);
     }
 
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
@@ -769,6 +761,9 @@ static void draw_wii_pointer_overlay(void) {
 static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
     wcc_gui_set_scrollbar(entry_count, scroll_offset);
+    wcc_gui_set_browser_screen(active_tab == 0 && !detail_mode &&
+                               !creation_mode && !preview_active,
+                               device_name, current_path);
     wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
     wcc_gui_set_creation_mode(creation_mode);
     wcc_gui_set_preview_texture(preview_texture);
