@@ -725,8 +725,6 @@ void wcc_draw_screen_content(void) {
         draw_text(190, 260, 15, C_BLUE, generated_title_id[0] ? generated_title_id : "----");
         draw_text(42, 305, 12, C_TEXT, "The WAD will be saved to sd:/wad (or usb:/wad).");
         draw_wrapped_text(42, 345, 11, C_MUTED, wad_status, 82, 2);
-        draw_button(42, 382, 180, "CREATE WAD  (A)", true);
-        draw_button(238, 382, 160, "SWITCH CONSOLE (1)", false);
     } else if (preview_active && preview_texture) {
         GRRLIB_Rectangle(22, 91, 596, 324, C_WHITE, 1);
         GRRLIB_Rectangle(22, 91, 596, 324, C_BORDER, 0);
