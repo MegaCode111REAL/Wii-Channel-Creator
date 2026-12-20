@@ -77,6 +77,7 @@ static char current_path[PATH_SIZE] = "sd:/";
 static char device_name[16] = "SD CARD";
 static char status_text[128] = "Ready";
 static int active_tab = 0;
+static bool storage_ready = false;
 static bool show_hidden = false;
 static bool preview_active = false;
 static GRRLIB_texImg *preview_texture = NULL;
@@ -1363,7 +1364,7 @@ int main(int argc, char **argv) {
     wii_cursor = GRRLIB_LoadTexture(wii_pointer_png);
 
     console_target = detect_console_target();
-    bool storage_ready = fatInitDefault();
+    storage_ready = fatInitDefault();
     if (!storage_ready) {
         snprintf(status_text, sizeof(status_text), "Storage init failed. Check FAT32 SD/USB.");
     } else {
