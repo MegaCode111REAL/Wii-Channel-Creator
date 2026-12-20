@@ -7,6 +7,7 @@
 #include "GUI/gui_frame.h"
 #include "GUI/gui_button.h"
 #include "GUI/gui_text.h"
+#include "GUI/gui_image.h"
 #include "GUI/VideoOperations/video.h"
 
 static GuiFrame *wccRootFrame = 0;
@@ -18,6 +19,7 @@ static GuiElement *wccTitleLabel = 0;
 static GuiElement *wccSubtitleLabel = 0;
 static GuiElement *wccStatusLabel = 0;
 static GuiElement *wccHelpLabel = 0;
+static GuiElement *wccPreviewImage = 0;
 static GuiElement *wccBrowserRows[9] = { 0 };
 
 extern "C" void wcc_draw_screen_content(void);
@@ -123,6 +125,34 @@ public:
     }
 };
 
+
+class WccPreviewImage : public GuiImage {
+    GRRLIB_texImg *texture;
+public:
+    WccPreviewImage() : texture(0) {
+        SetPosition(60, 150);
+        SetSize(520, 265);
+        SetVisible(false);
+    }
+    void SetTexture(GRRLIB_texImg *image) {
+        texture = image;
+        SetVisible(texture != 0);
+    }
+    void Draw() {
+        if (!IsVisible() || !texture || texture->w == 0 || texture->h == 0)
+            return;
+        const f32 sx = (f32)GetWidth() / (f32)texture->w;
+        const f32 sy = (f32)GetHeight() / (f32)texture->h;
+        const f32 scale = sx < sy ? sx : sy;
+        const f32 drawWidth = (f32)texture->w * scale;
+        const f32 drawHeight = (f32)texture->h * scale;
+        GRRLIB_DrawImg(GetLeft() + (GetWidth() - drawWidth) / 2.0f,
+                       GetTop() + (GetHeight() - drawHeight) / 2.0f,
+                       texture, 0, scale, scale, RGBA(255, 255, 255, 255));
+        UpdateEffects();
+    }
+};
+
 class WccTextElement : public GuiText {
     char text[256];
     u32 color;
@@ -190,6 +220,8 @@ void wcc_gui_init(void)
     wccRootFrame->SetPosition(0, 0);
     wccScreenElement = new WccScreenElement();
     wccRootFrame->Append(wccScreenElement);
+    wccPreviewImage = new WccPreviewImage();
+    wccRootFrame->Append(wccPreviewImage);
     for (int i = 0; i < 9; ++i) {
         wccBrowserRows[i] = new WccBrowserRow(i);
         wccRootFrame->Append(wccBrowserRows[i]);
@@ -227,6 +259,13 @@ void wcc_gui_set_browser_row(int slot, const char *label, int kind,
         label, kind, selected != 0, visible != 0);
 }
 
+void wcc_gui_set_preview_texture(void *texture)
+{
+    if (wccPreviewImage)
+        static_cast<WccPreviewImage *>(wccPreviewImage)->SetTexture(
+            static_cast<GRRLIB_texImg *>(texture));
+}
+
 void wcc_gui_set_footer(const char *status, const char *help)
 {
     if (wccStatusLabel)
@@ -253,6 +292,8 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    if (wccRootFrame && wccPreviewImage)
+        wccRootFrame->Remove(wccPreviewImage);
     if (wccRootFrame && wccHomeMenuLayer)
         wccRootFrame->Remove(wccHomeMenuLayer);
     for (int i = 0; i < 9; ++i) {
@@ -269,6 +310,8 @@ void wcc_gui_shutdown(void)
     if (wccRootFrame && wccSubtitleLabel) wccRootFrame->Remove(wccSubtitleLabel);
     if (wccRootFrame && wccStatusLabel) wccRootFrame->Remove(wccStatusLabel);
     if (wccRootFrame && wccHelpLabel) wccRootFrame->Remove(wccHelpLabel);
+    delete wccPreviewImage;
+    wccPreviewImage = 0;
     delete wccTitleLabel;
     delete wccSubtitleLabel;
     delete wccStatusLabel;
