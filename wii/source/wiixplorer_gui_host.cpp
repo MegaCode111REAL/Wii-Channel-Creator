@@ -307,7 +307,6 @@ public:
                                     (u8)((color >> 8) & 0xFF),
                                     (u8)(color & 0xFF)});
         GuiText::Draw();
-        UpdateEffects();
     }
 };
 
