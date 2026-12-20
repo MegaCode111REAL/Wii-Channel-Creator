@@ -480,9 +480,10 @@ class Creator:
             relief="solid", bd=1,
         )
         path_field.pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
-        ttk.Button(
+        browse_button = ttk.Button(
             row, text="Choose file…", style="Wii.TButton", command=callback,
-        ).pack(side="right")
+        )
+        browse_button.pack(side="right")
         tk.Label(
             self.card, text=detail, bg=WHITE, fg=MUTED,
             font=(FONT, 11),
@@ -534,10 +535,9 @@ class Creator:
             clear_audio_button.configure(
                 command=lambda: (variable.set(""), refresh_selection())
             )
-        # Keep the file dialog and the inline status in sync.
-        for child in row.winfo_children():
-            if isinstance(child, ttk.Button):
-                child.configure(command=choose_and_refresh)
+        # Keep only the browse button wired to the file dialog; the audio Clear
+        # button must retain its own action.
+        browse_button.configure(command=choose_and_refresh)
         refresh_selection()
 
     def _info(self, title: str, body: str):
