@@ -42,6 +42,7 @@ void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected
 void wcc_gui_set_preview_texture(void *texture);
 void wcc_draw_screen_content(void);
 void wcc_draw_home_menu_overlay(void);
+void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
 #ifdef __cplusplus
 }
 #endif
@@ -370,7 +371,7 @@ static void enter_selected(void) {
 }
 
 static void draw_text(int x, int y, unsigned size, u32 color, const char *text) {
-    GRRLIB_PrintfSystemFont(x, y, text, size, color);
+    wcc_gui_draw_text(x, y, size, color, text);
 }
 
 static void draw_wrapped_text(int x, int y, unsigned size, u32 color,
