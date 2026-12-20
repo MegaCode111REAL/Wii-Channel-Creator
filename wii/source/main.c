@@ -183,10 +183,10 @@ static void load_installed_version(const char *argv0) {
         if (fgets(candidate, sizeof(candidate), file)) {
             candidate[sizeof(candidate) - 1] = 0;
             n = strlen(candidate);
-            while (n && (candidate[n - 1] == '\\n' ||
-                         candidate[n - 1] == '\\r' ||
+            while (n && (candidate[n - 1] == '\n' ||
+                         candidate[n - 1] == '\r' ||
                          candidate[n - 1] == ' ' ||
-                         candidate[n - 1] == '\\t'))
+                         candidate[n - 1] == '\t'))
                 candidate[--n] = 0;
             if (n > 0) {
                 bool valid = false;
@@ -211,7 +211,7 @@ static void load_installed_version(const char *argv0) {
     /* Older manual installs may not have version.txt yet. Seed it from this build. */
     file = fopen(version_path, "w");
     if (file) {
-        fprintf(file, "%s\\n", installed_version);
+        fprintf(file, "%s\n", installed_version);
         fclose(file);
     }
 }

@@ -49,12 +49,12 @@ export OUTPUT := $(CURDIR)/$(TARGET)
 all: $(BUILD)
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 $(BUILD): libwiiupdate-lib
 
 .PHONY: libwiiupdate-lib
 libwiiupdate-lib:
 	@$(MAKE) --no-print-directory -C ../libwiiupdate
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 clean:
 	@echo clean ...
 	@rm -fr $(BUILD) $(OUTPUT).elf $(OUTPUT).dol
