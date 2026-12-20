@@ -8,11 +8,11 @@ include $(DEVKITPPC)/wii_rules
 TARGET := boot
 BUILD := build
 SOURCES := source source/wiixplorer/GUI
-INCLUDES := source/wiixplorer
+INCLUDES := source/wiixplorer source/wiixplorer/GUI
 DATA := data data/wiixplorer
 
 CFLAGS = -g -O2 -Wall -Wextra $(MACHDEP) $(INCLUDE)
-CXXFLAGS = $(CFLAGS)
+CXXFLAGS = $(CFLAGS) -std=gnu++11
 LDFLAGS = -g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 
 # GRRLIB is built from the upstream source in CI and installed into Wii portlibs.
@@ -26,7 +26,7 @@ export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) $(foreach dir,$(DATA)
 export DEPSDIR := $(CURDIR)/$(BUILD)
 
 CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-CPPFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
+CPPFILES := $(notdir $(wildcard source/*.cpp)) gui_element.cpp gui_frame.cpp
 sFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 SFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.S)))
 BINFILES := $(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
