@@ -706,9 +706,13 @@ class Creator:
         if not self.output.get().strip():
             messagebox.showerror("Output folder", "Choose a project output folder.")
             return
-        output_folder = Path(self.output.get().strip()).expanduser()
-        if output_folder.exists() and not output_folder.is_dir():
-            messagebox.showerror("Output folder", "The selected output path is a file, not a folder.")
+        try:
+            output_folder = Path(self.output.get().strip()).expanduser()
+            if output_folder.exists() and not output_folder.is_dir():
+                messagebox.showerror("Output folder", "The selected output path is a file, not a folder.")
+                return
+        except (OSError, ValueError):
+            messagebox.showerror("Output folder", "The selected output folder path is invalid.")
             return
         self.busy = True
         self.build_button.configure(state="disabled")
