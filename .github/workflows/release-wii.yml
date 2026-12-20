@@ -46,7 +46,13 @@ jobs:
             echo "DEVKITPRO=$DEVKITPRO"
             echo "DEVKITPPC=$DEVKITPPC"
             command -v dkp-pacman
-            dkp-pacman -S --needed --noconfirm libfat-ogc ppc-libpng ppc-freetype ppc-libjpeg-turbo
+            missing_packages=()
+            for package in libfat-ogc ppc-libpng ppc-freetype ppc-libjpeg-turbo; do
+              dkp-pacman -Q "$package" >/dev/null 2>&1 || missing_packages+=("$package")
+            done
+            if (( ${#missing_packages[@]} )); then
+              dkp-pacman -S --noconfirm "${missing_packages[@]}"
+            fi
             make -C third_party/GRRLIB/GRRLIB/lib/pngu clean all install
             make -C third_party/GRRLIB/GRRLIB/GRRLIB clean all install
             test -f "$DEVKITPRO/portlibs/wii/include/grrlib.h"
