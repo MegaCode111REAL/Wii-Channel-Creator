@@ -1,25 +1,13 @@
 # Third-party notices
 
-## GRRLIB
+## libwiiupdate
 
-The Wii application links against GRRLIB, a Wii/GameCube graphics library.
+Wii Channel Creator uses the [libwiiupdate](https://github.com/quatric/libwiiupdate)
+library as a Git submodule to check GitHub releases and safely install updates on
+Wii hardware. It is licensed under GNU Affero General Public License v3.0
+(AGPL-3.0). Its bundled mbedTLS components are Apache-2.0 (or GPL-2.0-or-later),
+and miniz is MIT-licensed. The complete license texts and source are present in
+the `libwiiupdate` submodule.
 
-- Project: https://github.com/GRRLIB/GRRLIB
-- License: MIT
-- Copyright: GRRLIB Team
-
-GRRLIB is built from its upstream repository during the Wii GitHub Actions build. Its license permits use, modification, and redistribution subject to retaining the copyright and permission notice. The upstream license text is included in the GRRLIB source checkout used for builds.
-
-## WiiXplorer
-
-WiiXplorer by Dimok and contributors is a design and navigation reference only. Its source is GPL-licensed and its artwork is credited to NeoRame. This repository does not redistribute WiiXplorer source code or artwork.
-
-## devkitPro / libogc
-
-The native Wii application is built using devkitPro's devkitPPC toolchain and libogc. Refer to their upstream project licenses and notices:
-- https://github.com/devkitPro
-- https://github.com/devkitPro/libogc
-
-## Supplied Wii hand cursor artwork
-
-The repository owner supplied the Windows ANI/CUR cursor artwork in the repository root. The Wii release build extracts its embedded cursor frames for use as the Wii Remote pointer. The original filenames identify SweezyCursors as the source; this artwork is separate from the project's GPL-3.0-or-later code and GRRLIB's MIT license. Retain the original creator/source attribution and check the source artwork's terms before redistributing it outside this repository.
+The library is built from source as part of the Wii build; no precompiled
+third-party updater binary is downloaded or executed.

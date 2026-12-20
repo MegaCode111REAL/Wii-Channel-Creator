@@ -7,6 +7,7 @@ on:
       - "v*"
     paths:
       - "wii/**"
+      - "libwiiupdate"
       - "apps-2/emptyslot/boot.dol"
       - "scripts/extract_forwarder_templates.py"
       - "scripts/make_hbb_icon.py"
@@ -20,6 +21,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          submodules: true
       - name: Check out GRRLIB
         uses: actions/checkout@v4
         with:
@@ -61,6 +64,14 @@ jobs:
           mkdir -p release/staging/WiiChannelCreator
           cp wii/boot.dol release/staging/WiiChannelCreator/boot.dol
           cp wii/meta.xml release/staging/WiiChannelCreator/meta.xml
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(sed -n 's:.*<version>\\([^<]*\\)</version>.*:\\1:p' wii/meta.xml | head -n 1)"
+          fi
+          test -n "$VERSION"
+          printf '%s\\n' "$VERSION" > release/staging/WiiChannelCreator/version.txt
+          sed -i "s|<version>[^<]*</version>|<version>$VERSION</version>|" release/staging/WiiChannelCreator/meta.xml
           python3 scripts/make_hbb_icon.py
           python3 scripts/package_hbb.py
       - name: Upload HBC ZIP

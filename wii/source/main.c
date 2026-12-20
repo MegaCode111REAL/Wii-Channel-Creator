@@ -6,6 +6,8 @@
 #include <fat.h>
 #include <malloc.h>
 #include "wad.h"
+#include "version.h"
+#include <wiiupdate.h>
 #include "wii_wad.h"
 #include "vwii_wad.h"
 #include "homemenu_top_png.h"
@@ -106,6 +108,13 @@ static char detail_line2[192] = "";
 static char detail_line3[192] = "";
 static char detail_line4[192] = "";
 
+/* GitHub release updater state. The installed version is persisted beside boot.dol. */
+static char installed_version[32] = WCC_DEFAULT_VERSION;
+static int updater_started = 0;
+static int update_modal_open = 0;
+static wiiupdate_popup update_popup;
+
+
 /* WiiXplorer-style HOME overlay, ported to this GRRLIB application. */
 static bool home_menu_open = false;
 static int home_menu_page = 0; /* 0 = main, 1 = Wii Menu confirmation, 2 = shutdown confirmation */
@@ -147,6 +156,64 @@ static bool write_output(const char *path, const u8 *data, u32 size) {
     if (fclose(file) != 0) ok = false;
     if (!ok) remove(path);
     return ok;
+}
+
+
+static void load_installed_version(const char *argv0) {
+    char version_path[PATH_SIZE];
+    char *slash;
+    FILE *file;
+    char candidate[sizeof(installed_version)];
+    size_t n;
+
+    if (!argv0 || !argv0[0])
+        return;
+
+    snprintf(version_path, sizeof(version_path), "%s", argv0);
+    slash = strrchr(version_path, '/');
+    if (!slash)
+        return;
+    slash[1] = 0;
+    if (strlen(version_path) + sizeof("version.txt") >= sizeof(version_path))
+        return;
+    strcat(version_path, "version.txt");
+
+    file = fopen(version_path, "r");
+    if (file) {
+        if (fgets(candidate, sizeof(candidate), file)) {
+            candidate[sizeof(candidate) - 1] = 0;
+            n = strlen(candidate);
+            while (n && (candidate[n - 1] == '\\n' ||
+                         candidate[n - 1] == '\\r' ||
+                         candidate[n - 1] == ' ' ||
+                         candidate[n - 1] == '\\t'))
+                candidate[--n] = 0;
+            if (n > 0) {
+                bool valid = false;
+                for (size_t i = 0; i < n; ++i) {
+                    if (isdigit((unsigned char)candidate[i]) ||
+                        candidate[i] == '.') {
+                        valid = true;
+                    } else {
+                        valid = false;
+                        break;
+                    }
+                }
+                if (valid)
+                    snprintf(installed_version, sizeof(installed_version),
+                             "%s", candidate);
+            }
+        }
+        fclose(file);
+        return;
+    }
+
+    /* Older manual installs may not have version.txt yet. Seed it from this build. */
+    file = fopen(version_path, "w");
+    if (file) {
+        fprintf(file, "%s\\n", installed_version);
+        fclose(file);
+    }
 }
 
 static const char *create_forwarder_wad(void) {
@@ -900,6 +967,36 @@ static void draw_wii_pointer_overlay(void) {
     }
 }
 
+
+static void draw_update_popup(const wiiupdate_popup *popup) {
+    int progress_width;
+    if (!popup)
+        return;
+
+    /* Modal panel is drawn after the WiiXplorer frame and before the Wii pointer. */
+    GRRLIB_Rectangle(0, 0, 640, 480, RGBA(0, 34, 58, 190), 1);
+    GRRLIB_Rectangle(48, 142, 544, 196, C_BORDER, 1);
+    GRRLIB_Rectangle(52, 146, 536, 188, C_WHITE, 1);
+
+    wcc_gui_draw_text(78, 166, 19, C_NAVY,
+                      popup->title ? popup->title : "Software update");
+    draw_wrapped_text(78, 207, 12, C_TEXT, popup->text, 72, 2);
+    if (popup->detail && popup->detail[0])
+        draw_wrapped_text(78, 246, 10, C_MUTED, popup->detail, 86, 1);
+
+    if (popup->progress >= 0) {
+        progress_width = popup->progress;
+        if (progress_width < 0) progress_width = 0;
+        if (progress_width > 100) progress_width = 100;
+        GRRLIB_Rectangle(78, 273, 484, 13, C_BORDER, 1);
+        GRRLIB_Rectangle(80, 275, 480 * progress_width / 100, 9,
+                         C_BLUE, 1);
+    }
+
+    if (popup->hint && popup->hint[0])
+        wcc_gui_draw_text(78, 310, 11, C_BLUE, popup->hint);
+}
+
 static void draw_ui(void) {
     const bool browser_visible = active_tab == 0 && !detail_mode &&
                                  !creation_mode && !preview_active;
@@ -934,8 +1031,11 @@ static void draw_ui(void) {
         detail_mode ? "A Select target   B Back   HOME Exit" :
         preview_active ? "B Close preview   HOME Exit" :
         "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
-    wcc_gui_update();
+    if (!update_modal_open)
+        wcc_gui_update();
     wcc_gui_draw();
+    if (update_modal_open)
+        draw_update_popup(&update_popup);
     draw_wii_pointer_overlay();
     GRRLIB_Render();
 }
@@ -957,7 +1057,6 @@ static void pointer_action(float x, float y) {
 }
 
 int main(int argc, char **argv) {
-    (void)argc; (void)argv;
     if (GRRLIB_Init() < 0) return 1;
     wcc_gui_init();
     WPAD_Init();
@@ -977,7 +1076,8 @@ int main(int argc, char **argv) {
     wii_cursor = GRRLIB_LoadTexture(wii_pointer_png);
 
     console_target = detect_console_target();
-    if (!fatInitDefault()) {
+    bool storage_ready = fatInitDefault();
+    if (!storage_ready) {
         snprintf(status_text, sizeof(status_text), "Storage init failed. Check FAT32 SD/USB.");
     } else {
         snprintf(current_path, sizeof(current_path), "sd:/");
@@ -994,11 +1094,39 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (storage_ready) {
+        static const char *const update_files[] = {
+            "boot.dol", "meta.xml", "icon.png", "version.txt", NULL
+        };
+        WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
+        WIIUPDATE_SetAssetName("WiiChannelCreator");
+        WIIUPDATE_SetUpdateFiles(update_files);
+        WIIUPDATE_SetUserAgent("WiiChannelCreator (https://github.com/MegaCode111REAL/Wii-Channel-Creator)");
+        load_installed_version(argc > 0 ? argv[0] : NULL);
+        updater_started = WIIUPDATE_Start("MegaCode111REAL",
+                                          "Wii-Channel-Creator",
+                                          installed_version) == 0;
+    }
+
     while (SYS_MainLoop()) {
         WPAD_ScanPads();
         PAD_ScanPads();
         u32 down = WPAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
+
+        if (updater_started) {
+            int popup_state = WIIUPDATE_Popup(down, &update_popup);
+            if (popup_state == WIIUPDATE_POPUP_EXIT) {
+                update_modal_open = 0;
+                break;
+            }
+            update_modal_open = popup_state == WIIUPDATE_POPUP_OPEN;
+            if (update_modal_open) {
+                draw_ui();
+                update_modal_open = 0;
+                continue;
+            }
+        }
 
         if (home_menu_open) {
             handle_home_menu_input(down, wd);

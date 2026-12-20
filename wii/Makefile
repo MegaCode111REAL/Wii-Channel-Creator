@@ -17,8 +17,8 @@ LDFLAGS = -g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 
 # GRRLIB is built from the upstream source in CI and installed into Wii portlibs.
 # Keep this link order: GRRLIB, PNGU, pkg-config dependencies, FAT and libogc.
-LIBS := -lgrrlib -lpngu $(shell $(PREFIX)pkg-config freetype2 libpng libjpeg --libs) -lfat -lwiiuse -lbte -logc -lm
-LIBDIRS := $(PORTLIBS)
+LIBS := -lgrrlib -lpngu -lwiiupdate $(shell $(PREFIX)pkg-config freetype2 libpng libjpeg --libs) -lfat -lwiiuse -lbte -logc -lm
+LIBDIRS := $(PORTLIBS) $(CURDIR)/../libwiiupdate
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 export OUTPUT := $(CURDIR)/$(TARGET)
@@ -49,6 +49,11 @@ export OUTPUT := $(CURDIR)/$(TARGET)
 all: $(BUILD)
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
+$(BUILD): libwiiupdate-lib
+
+.PHONY: libwiiupdate-lib
+libwiiupdate-lib:
+	@$(MAKE) --no-print-directory -C ../libwiiupdate
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 clean:
 	@echo clean ...
