@@ -88,7 +88,7 @@ void GuiFrame::Close()
 {
     // WCC does not have WiiXplorer's global deferred-delete Application.
     // Detach visibility/state now; the owning screen controls object lifetime.
-    SetState(STATE_CLOSED);
+    GuiFrame::SetState(STATE_CLOSED);
     SetVisible(false);
 }
 
