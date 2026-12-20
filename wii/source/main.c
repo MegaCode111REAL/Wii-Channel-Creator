@@ -906,10 +906,14 @@ static void draw_workflow_stepper(int current) {
 
 static void draw_file_icon(int x, int y, int kind, bool selected_row) {
     const u32 ink = selected_row ? C_BLUE : C_MUTED;
-    if (kind == 1) { /* folder */
+    if (kind == 1 || kind == 6 || kind == 7) { /* folder / Homebrew / project */
         wcc_gui_draw_rect(x + 1, y + 5, 21, 14, RGBA(255, 207, 92, 255), 1);
         wcc_gui_draw_rect(x + 3, y + 2, 9, 5, RGBA(255, 207, 92, 255), 1);
         wcc_gui_draw_rect(x + 2, y + 7, 19, 2, RGBA(255, 232, 170, 255), 1);
+        if (kind == 6)
+            wcc_gui_draw_rect(x + 16, y + 2, 6, 6, RGBA(43, 139, 102, 255), 1);
+        else if (kind == 7)
+            wcc_gui_draw_rect(x + 16, y + 2, 6, 6, RGBA(22, 143, 202, 255), 1);
     } else if (kind == 2) { /* banner / app */
         wcc_gui_draw_rect(x + 2, y + 1, 17, 20, RGBA(90, 175, 220, 255), 1);
         wcc_gui_draw_rect(x + 5, y + 5, 11, 2, C_WHITE, 1);
@@ -1417,8 +1421,12 @@ void wcc_draw_screen_content(void) {
             else if ((row & 1) == 1)
                 wcc_gui_draw_rect(28, y, 584, ROW_H - 1,
                                   RGBA(247, 251, 253, 255), 1);
-            snprintf(label, sizeof(label), "%.88s", entries[index].name);
-            const int icon_kind = entries[index].is_dir ? 1 :
+            if (strlen(entries[index].name) > 72)
+                snprintf(label, sizeof(label), "%.69s...", entries[index].name);
+            else
+                snprintf(label, sizeof(label), "%s", entries[index].name);
+            const int icon_kind = entries[index].is_dir ?
+                (entries[index].is_homebrew ? 6 : entries[index].is_project ? 7 : 1) :
                 (app_picker_mode && has_suffix(entries[index].name, ".app")) ? 2 :
                 has_suffix(entries[index].name, ".png") ? 3 :
                 (has_suffix(entries[index].name, ".dol") ||
