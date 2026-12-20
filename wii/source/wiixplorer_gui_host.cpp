@@ -15,6 +15,7 @@ static GuiElement *wccTitleLabel = 0;
 static GuiElement *wccSubtitleLabel = 0;
 static GuiElement *wccStatusLabel = 0;
 static GuiElement *wccHelpLabel = 0;
+static GuiElement *wccBrowserRows[9] = { 0 };
 
 extern "C" void wcc_draw_screen_content(void);
 
@@ -59,6 +60,65 @@ public:
     }
 };
 
+
+
+class WccBrowserRow : public GuiElement {
+    char label[256];
+    int kind;
+    bool selected;
+public:
+    WccBrowserRow(int slot) : kind(0), selected(false) {
+        label[0] = 0;
+        SetPosition(27, 158 + slot * 27);
+        SetSize(586, 26);
+        SetSelectable(false);
+        SetClickable(false);
+        SetVisible(false);
+    }
+    void SetData(const char *text, int rowKind, bool isSelected, bool shown) {
+        snprintf(label, sizeof(label), "%s", text ? text : "");
+        kind = rowKind;
+        selected = isSelected;
+        SetVisible(shown);
+    }
+    void Draw() {
+        if (!IsVisible())
+            return;
+        const int x = GetLeft();
+        const int y = GetTop();
+        if (kind == 4) {
+            GRRLIB_PrintfSystemFont(x + 18, y + 6, label, 14,
+                                    RGBA(91, 123, 142, 255));
+            return;
+        }
+        if (selected) {
+            GRRLIB_Rectangle(x, y, GetWidth(), GetHeight(),
+                             RGBA(213, 239, 251, 255), 1);
+            GRRLIB_Rectangle(x, y, 4, GetHeight(),
+                             RGBA(0, 139, 205, 255), 1);
+        }
+        if (kind == 0 || kind == 1 || kind == 2) {
+            GRRLIB_Rectangle(x + 16, y + 7, 17, 12,
+                             RGBA(241, 190, 78, 255), 1);
+            GRRLIB_Rectangle(x + 16, y + 5, 9, 4,
+                             RGBA(241, 190, 78, 255), 1);
+        } else {
+            GRRLIB_Rectangle(x + 18, y + 5, 13, 17,
+                             RGBA(232, 247, 253, 255), 1);
+            GRRLIB_Rectangle(x + 18, y + 5, 13, 17,
+                             RGBA(160, 207, 231, 255), 0);
+        }
+        GRRLIB_PrintfSystemFont(x + 43, y + 6, label, 13,
+                                RGBA(34, 67, 88, 255));
+        if (kind == 2)
+            GRRLIB_PrintfSystemFont(x + 465, y + 7, "PROJECT", 10,
+                                    RGBA(43, 139, 102, 255));
+        else if (kind == 1)
+            GRRLIB_PrintfSystemFont(x + 473, y + 7, "APP", 10,
+                                    RGBA(0, 139, 205, 255));
+        UpdateEffects();
+    }
+};
 
 class WccTextElement : public GuiElement {
     char text[256];
@@ -111,6 +171,10 @@ void wcc_gui_init(void)
     wccRootFrame->SetPosition(0, 0);
     wccScreenElement = new WccScreenElement();
     wccRootFrame->Append(wccScreenElement);
+    for (int i = 0; i < 9; ++i) {
+        wccBrowserRows[i] = new WccBrowserRow(i);
+        wccRootFrame->Append(wccBrowserRows[i]);
+    }
     wccBrowseButton = new WccNavigationButton(430, 18, 82, "BROWSE");
     wccAboutButton = new WccNavigationButton(520, 18, 96, "ABOUT");
     wccRootFrame->Append(wccBrowseButton);
@@ -131,6 +195,15 @@ void wcc_gui_set_active_tab(int tab)
         static_cast<WccNavigationButton *>(wccBrowseButton)->SetActive(tab == 0);
     if (wccAboutButton)
         static_cast<WccNavigationButton *>(wccAboutButton)->SetActive(tab == 1);
+}
+
+void wcc_gui_set_browser_row(int slot, const char *label, int kind,
+                             int selected, int visible)
+{
+    if (slot < 0 || slot >= 9 || !wccBrowserRows[slot])
+        return;
+    static_cast<WccBrowserRow *>(wccBrowserRows[slot])->SetData(
+        label, kind, selected != 0, visible != 0);
 }
 
 void wcc_gui_set_footer(const char *status, const char *help)
@@ -159,6 +232,12 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    for (int i = 0; i < 9; ++i) {
+        if (wccRootFrame && wccBrowserRows[i])
+            wccRootFrame->Remove(wccBrowserRows[i]);
+        delete wccBrowserRows[i];
+        wccBrowserRows[i] = 0;
+    }
     if (wccRootFrame && wccBrowseButton)
         wccRootFrame->Remove(wccBrowseButton);
     if (wccRootFrame && wccAboutButton)
