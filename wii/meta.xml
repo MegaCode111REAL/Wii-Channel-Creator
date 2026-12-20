@@ -4,8 +4,8 @@
   <coder>MegaCode111REAL</coder>
   <version>0.4.3</version>
   <release_date>20261221</release_date>
-  <short_description>Graphical forwarder WAD creator</short_description>
-  <long_description>Browse SD and USB Homebrew apps, select boot.dol or boot.elf, and create a Wii or vWii forwarder WAD. WADs are saved to the wad folder and are not installed automatically.</long_description>
+  <short_description>Graphical Wii channel-project exporter</short_description>
+  <long_description>Browse SD and USB Homebrew apps, select boot.dol or boot.elf, choose an IMET/U8 banner app, and export a channel project with a target manifest. This app does not create or install WADs.</long_description>
   <no_ios_reload/>
   <ahb_access/>
 </app>
