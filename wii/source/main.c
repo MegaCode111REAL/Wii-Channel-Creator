@@ -40,8 +40,10 @@ void wcc_gui_set_active_tab(int tab);
 void wcc_gui_set_footer(const char *status, const char *help);
 void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
 void wcc_gui_set_preview_texture(void *texture);
+void wcc_gui_set_home_menu_state(int open, int selection);
 void wcc_draw_screen_content(void);
 void wcc_draw_home_menu_overlay(void);
+void wcc_draw_home_menu_button(int index);
 void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
 #ifdef __cplusplus
 }
@@ -450,89 +452,40 @@ static void draw_home_texture_alpha(GRRLIB_texImg *texture, f32 x, f32 y,
                        RGBA(255, 255, 255, alpha));
 }
 
-static void draw_home_menu_overlay(void) {
+static void draw_home_menu_background(void) {
     const f32 t = (f32)home_menu_anim / (f32)HOME_ANIM_FRAMES;
     const f32 top_y = -HOME_TOP_H + HOME_TOP_H * t;
     const f32 bottom_y = 480.0f - HOME_TOP_H * t;
-    const int left_x = 56;       /* Original center alignment, then -140px */
-    const int right_x = 336;     /* Original center alignment, then +140px */
-    const int button_y = 184;    /* Vertically centered, native 248x112 size */
-    const int close_x = 436;     /* Right aligned, 20px inset */
-    const int close_y = 30;
     const int alpha = (int)(255.0f * t);
-    const char *left_label = "Menu";
-    const char *right_label = "Shutdown";
-    const char *heading = "Home Menu";
     WPADData *pointer = WPAD_Data(0);
-    bool pointer_valid = pointer && pointer->ir.valid;
-    bool top_hover = pointer_valid && pointer->ir.x >= 0 &&
-                     pointer->ir.x < 640 && pointer->ir.y >= 0 &&
-                     pointer->ir.y < 112;
-    bool bottom_hover = pointer_valid && pointer->ir.x >= 0 &&
-                        pointer->ir.x < 640 && pointer->ir.y >= 368 &&
-                        pointer->ir.y < 480;
-    bool left_hover = pointer_valid && pointer->ir.x >= left_x &&
-                      pointer->ir.x < left_x + HOME_BUTTON_W &&
-                      pointer->ir.y >= button_y &&
-                      pointer->ir.y < button_y + HOME_BUTTON_H;
-    bool right_hover = pointer_valid && pointer->ir.x >= right_x &&
-                       pointer->ir.x < right_x + HOME_BUTTON_W &&
-                       pointer->ir.y >= button_y &&
-                       pointer->ir.y < button_y + HOME_BUTTON_H;
-    f32 left_scale = (home_menu_selection == 0 || left_hover) ? 1.04f : 1.0f;
-    f32 right_scale = (home_menu_selection == 1 || right_hover) ? 1.04f : 1.0f;
+    const bool pointer_valid = pointer && pointer->ir.valid;
+    const bool top_hover = pointer_valid && pointer->ir.x >= 0 &&
+                           pointer->ir.x < 640 && pointer->ir.y >= 0 &&
+                           pointer->ir.y < 112;
+    const bool bottom_hover = pointer_valid && pointer->ir.x >= 0 &&
+                              pointer->ir.x < 640 && pointer->ir.y >= 368 &&
+                              pointer->ir.y < 480;
+    const char *heading = "Home Menu";
     int i;
 
-    /* WiiXplorer's panel textures are 768x112. Its original left alignment
-       places them at x=0 in the 640px Wii viewport, clipping 64px at right. */
+    if (home_menu_page == 1)
+        heading = "Return to";
+    else if (home_menu_page == 2)
+        heading = "Power";
+
     GRRLIB_Rectangle(0, 0, 640, 480,
                      RGBA(0, 0, 0, (u8)(105.0f * t)), 1);
     draw_home_texture_alpha(top_hover && hm_top_over ? hm_top_over : hm_top,
                             0.0f, top_y, 1.0f, (u8)alpha);
     draw_home_texture_alpha(bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom,
                             0.0f, bottom_y, 1.0f, (u8)alpha);
-
-    if (home_menu_page == 1) {
-        heading = "Return to";
-        left_label = "Homebrew";
-        right_label = "Wii Menu";
-    } else if (home_menu_page == 2) {
-        heading = "Power";
-        left_label = "Standby";
-        right_label = "Idle";
-    }
-
-    draw_text(30, (int)(40 - 24 * (1.0f - t)), 40, 
+    draw_text(30, (int)(40 - 24 * (1.0f - t)), 40,
               RGBA(255, 255, 255, alpha), heading);
 
-    /* Original close image is 184x56, right-aligned with a 20px inset. */
-    draw_home_texture_alpha(hm_close, (f32)close_x, top_y + close_y,
-                            1.0f, (u8)alpha);
-    draw_text(close_x + 55, (int)(top_y + close_y + 17), 28,
-              RGBA(35, 35, 35, alpha), "Close");
-
-    /* Original buttons are 248x112 and sit at x=56/336, y=184. */
-    draw_home_texture_alpha(hm_button,
-        left_x + HOME_BUTTON_W * (1.0f - left_scale) * 0.5f,
-        button_y + HOME_BUTTON_H * (1.0f - left_scale) * 0.5f,
-        left_scale, (u8)alpha);
-    draw_home_texture_alpha(hm_button,
-        right_x + HOME_BUTTON_W * (1.0f - right_scale) * 0.5f,
-        button_y + HOME_BUTTON_H * (1.0f - right_scale) * 0.5f,
-        right_scale, (u8)alpha);
-
-    /* WiiXplorer's button labels are 28px and centered in each button. */
-    draw_text(left_x + (home_menu_page == 0 ? 83 : 45),
-              button_y + 42, 28, RGBA(35, 35, 35, alpha), left_label);
-    draw_text(right_x + (home_menu_page == 0 ? 63 : 42),
-              button_y + 42, 28, RGBA(35, 35, 35, alpha), right_label);
-
-    /* WiiXplorer places the remote graphic at (45,232), at native size. */
     draw_home_texture_alpha(hm_wiimote, 45.0f,
                             232.0f + 112.0f * (1.0f - t),
                             1.0f, (u8)alpha);
 
-    /* Four controller slots, matching WiiXplorer's 108px spacing. */
     for (i = 0; i < 4; ++i) {
         int x = 178 + i * 108;
         int battery_x = 214 + i * 108;
@@ -547,25 +500,88 @@ static void draw_home_menu_overlay(void) {
         draw_text(x, (int)(404 + 112.0f * (1.0f - t)), 28,
                   RGBA(255, 255, 255, connected ? alpha : alpha / 2),
                   i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
-
         draw_home_texture_alpha(hm_battery_bar, (f32)battery_x,
                                 400.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)(connected ? alpha : alpha / 2));
         draw_home_texture_alpha(hm_battery, (f32)(battery_x + 2),
                                 396.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)(connected ? alpha : alpha / 2));
-
         if (connected && level > 0) {
-            GRRLIB_Rectangle(battery_x + 12, (int)(406 + 112.0f * (1.0f - t)),
+            GRRLIB_Rectangle(battery_x + 12,
+                             (int)(406 + 112.0f * (1.0f - t)),
                              level * 5, 5, RGBA(75, 210, 110, alpha), 1);
         }
     }
+}
 
+static void draw_home_menu_button(int index) {
+    const f32 t = (f32)home_menu_anim / (f32)HOME_ANIM_FRAMES;
+    const f32 top_y = -HOME_TOP_H + HOME_TOP_H * t;
+    const int alpha = (int)(255.0f * t);
+    const int left_x = 56;
+    const int right_x = 336;
+    const int button_y = 184;
+    const int close_x = 436;
+    const int close_y = 30;
+    WPADData *pointer = WPAD_Data(0);
+    const bool pointer_valid = pointer && pointer->ir.valid;
+    const char *left_label = "Menu";
+    const char *right_label = "Shutdown";
+    f32 left_scale;
+    f32 right_scale;
+
+    if (home_menu_page == 1) {
+        left_label = "Homebrew";
+        right_label = "Wii Menu";
+    } else if (home_menu_page == 2) {
+        left_label = "Standby";
+        right_label = "Idle";
+    }
+
+    if (index == 2) {
+        draw_home_texture_alpha(hm_close, (f32)close_x, top_y + close_y,
+                                1.0f, (u8)alpha);
+        draw_text(close_x + 55, (int)(top_y + close_y + 17), 28,
+                  RGBA(35, 35, 35, alpha), "Close");
+        return;
+    }
+
+    const bool left_hover = pointer_valid && pointer->ir.x >= left_x &&
+                            pointer->ir.x < left_x + HOME_BUTTON_W &&
+                            pointer->ir.y >= button_y &&
+                            pointer->ir.y < button_y + HOME_BUTTON_H;
+    const bool right_hover = pointer_valid && pointer->ir.x >= right_x &&
+                             pointer->ir.x < right_x + HOME_BUTTON_W &&
+                             pointer->ir.y >= button_y &&
+                             pointer->ir.y < button_y + HOME_BUTTON_H;
+    left_scale = (home_menu_selection == 0 || left_hover) ? 1.04f : 1.0f;
+    right_scale = (home_menu_selection == 1 || right_hover) ? 1.04f : 1.0f;
+
+    if (index == 0) {
+        draw_home_texture_alpha(hm_button,
+            left_x + HOME_BUTTON_W * (1.0f - left_scale) * 0.5f,
+            button_y + HOME_BUTTON_H * (1.0f - left_scale) * 0.5f,
+            left_scale, (u8)alpha);
+        draw_text(left_x + (home_menu_page == 0 ? 83 : 45),
+                  button_y + 42, 28, RGBA(35, 35, 35, alpha), left_label);
+    } else if (index == 1) {
+        draw_home_texture_alpha(hm_button,
+            right_x + HOME_BUTTON_W * (1.0f - right_scale) * 0.5f,
+            button_y + HOME_BUTTON_H * (1.0f - right_scale) * 0.5f,
+            right_scale, (u8)alpha);
+        draw_text(right_x + (home_menu_page == 0 ? 63 : 42),
+                  button_y + 42, 28, RGBA(35, 35, 35, alpha), right_label);
+    }
 }
 
 void wcc_draw_home_menu_overlay(void) {
     if (home_menu_open)
-        draw_home_menu_overlay();
+        draw_home_menu_background();
+}
+
+void wcc_draw_home_menu_button(int index) {
+    if (home_menu_open)
+        draw_home_menu_button(index);
 }
 
 static void close_home_menu(void) {
@@ -765,6 +781,7 @@ static void draw_wii_pointer_overlay(void) {
 
 static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
+    wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
     wcc_gui_set_preview_texture(preview_texture);
     for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
         const int index = scroll_offset + slot;
