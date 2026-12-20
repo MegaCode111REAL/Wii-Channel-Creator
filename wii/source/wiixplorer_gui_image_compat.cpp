@@ -76,16 +76,97 @@ u8 *GuiImage::GetImage() { return image; }
 
 GXColor GuiImage::GetPixel(int x, int y)
 {
-    (void)x;
-    (void)y;
-    return color[0];
+    GXColor result = color[0];
+    if (!image || imgType != IMAGE_TEXTURE ||
+        x < 0 || y < 0 || x >= width || y >= height)
+        return result;
+
+    const u32 tileX = (u32)x / 4u;
+    const u32 tileY = (u32)y / 4u;
+    const u32 pixel = ((u32)y & 3u) * 4u + ((u32)x & 3u);
+    const u32 tilesPerRow = ((u32)width + 3u) / 4u;
+    const u32 tileIndex = tileY * tilesPerRow + tileX;
+
+    if (format == GX_TF_RGBA8) {
+        const u8 *tile = image + tileIndex * 64u;
+        const u32 pair = pixel * 2u;
+        result.a = tile[pair];
+        result.r = tile[pair + 1u];
+        result.g = tile[32u + pair];
+        result.b = tile[33u + pair];
+    } else if (format == GX_TF_RGB565 || format == GX_TF_RGB5A3) {
+        const u8 *tile = image + tileIndex * 32u + pixel * 2u;
+        const u16 packed = (u16)(((u16)tile[0] << 8) | tile[1]);
+        if (format == GX_TF_RGB565) {
+            const u8 r5 = (u8)((packed >> 11) & 31u);
+            const u8 g6 = (u8)((packed >> 5) & 63u);
+            const u8 b5 = (u8)(packed & 31u);
+            result.r = (u8)((r5 << 3) | (r5 >> 2));
+            result.g = (u8)((g6 << 2) | (g6 >> 4));
+            result.b = (u8)((b5 << 3) | (b5 >> 2));
+            result.a = 255;
+        } else if (packed & 0x8000u) {
+            const u8 r5 = (u8)((packed >> 10) & 31u);
+            const u8 g5 = (u8)((packed >> 5) & 31u);
+            const u8 b5 = (u8)(packed & 31u);
+            result.r = (u8)((r5 << 3) | (r5 >> 2));
+            result.g = (u8)((g5 << 3) | (g5 >> 2));
+            result.b = (u8)((b5 << 3) | (b5 >> 2));
+            result.a = 255;
+        } else {
+            result.a = (u8)(((packed >> 12) & 7u) * 255u / 7u);
+            result.r = (u8)(((packed >> 8) & 15u) * 17u);
+            result.g = (u8)(((packed >> 4) & 15u) * 17u);
+            result.b = (u8)((packed & 15u) * 17u);
+        }
+    }
+    return result;
 }
 
 void GuiImage::SetPixel(int x, int y, GXColor c)
 {
-    (void)x;
-    (void)y;
-    color[0] = c;
+    if (!image || imgType != IMAGE_TEXTURE ||
+        x < 0 || y < 0 || x >= width || y >= height) {
+        color[0] = c;
+        return;
+    }
+
+    const u32 tileX = (u32)x / 4u;
+    const u32 tileY = (u32)y / 4u;
+    const u32 pixel = ((u32)y & 3u) * 4u + ((u32)x & 3u);
+    const u32 tilesPerRow = ((u32)width + 3u) / 4u;
+    const u32 tileIndex = tileY * tilesPerRow + tileX;
+
+    if (format == GX_TF_RGBA8) {
+        u8 *tile = image + tileIndex * 64u;
+        const u32 pair = pixel * 2u;
+        tile[pair] = c.a;
+        tile[pair + 1u] = c.r;
+        tile[32u + pair] = c.g;
+        tile[33u + pair] = c.b;
+    } else if (format == GX_TF_RGB565) {
+        const u16 packed = (u16)(((u16)(c.r >> 3) << 11) |
+                                 ((u16)(c.g >> 2) << 5) |
+                                 (u16)(c.b >> 3));
+        u8 *tile = image + tileIndex * 32u + pixel * 2u;
+        tile[0] = (u8)(packed >> 8);
+        tile[1] = (u8)packed;
+    } else if (format == GX_TF_RGB5A3) {
+        u16 packed;
+        if (c.a >= 224) {
+            packed = (u16)(0x8000u | ((u16)(c.r >> 3) << 10) |
+                           ((u16)(c.g >> 3) << 5) | (u16)(c.b >> 3));
+        } else {
+            packed = (u16)(((u16)(c.a >> 5) << 12) |
+                           ((u16)(c.r >> 4) << 8) |
+                           ((u16)(c.g >> 4) << 4) | (u16)(c.b >> 4));
+        }
+        u8 *tile = image + tileIndex * 32u + pixel * 2u;
+        tile[0] = (u8)(packed >> 8);
+        tile[1] = (u8)packed;
+    } else {
+        color[0] = c;
+    }
 }
 
 void GuiImage::ColorStripe(int s) { stripe = s; }
@@ -108,9 +189,15 @@ void GuiImage::Draw()
 {
     if (!IsVisible()) return;
     if (imgType == IMAGE_TEXTURE && image) {
-        Menu_DrawImg(image, width, height, format, (float)GetLeft(),
-                     (float)GetTop(), (float)GetZPosition(), imageangle,
-                     GetScaleX(), GetScaleY(), (u8)GetAlpha());
+        for (int ty = 0; ty < tileVertical; ++ty) {
+            for (int tx = 0; tx < tileHorizontal; ++tx) {
+                Menu_DrawImg(image, width, height, format,
+                             (float)(GetLeft() + tx * width),
+                             (float)(GetTop() + ty * height),
+                             (float)GetZPosition(), imageangle,
+                             GetScaleX(), GetScaleY(), (u8)GetAlpha());
+            }
+        }
     } else if (imgType == IMAGE_COLOR || imgType == IMAGE_MULTICOLOR) {
         Menu_DrawRectangle((float)GetLeft(), (float)GetTop(),
                            (float)GetZPosition(),
