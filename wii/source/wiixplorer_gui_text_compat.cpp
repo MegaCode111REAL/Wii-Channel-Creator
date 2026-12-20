@@ -136,9 +136,9 @@ std::string GuiText::toUTF8(void) const
     if (!text) return std::string();
     const size_t needed = wcstombs(0, text, 0);
     if (needed == (size_t)-1) return std::string();
-    std::string result(needed, '\0');
-    wcstombs(&result[0], text, needed + 1);
-    return result;
+    std::vector<char> buffer(needed + 1, '\0');
+    wcstombs(&buffer[0], text, needed + 1);
+    return std::string(&buffer[0]);
 }
 
 void GuiText::Draw()
