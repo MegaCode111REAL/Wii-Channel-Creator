@@ -4,6 +4,7 @@
  * draw lifecycle. Screen-specific widgets are attached to this frame.
  */
 #include <grrlib.h>
+#include <math.h>
 #include "GUI/gui_frame.h"
 #include "GUI/gui_button.h"
 #include "GUI/gui_text.h"
@@ -42,6 +43,9 @@ extern "C" void wcc_draw_home_menu_overlay(void);
 extern "C" void wcc_draw_home_menu_button(int index);
 extern "C" void wcc_draw_home_menu_foreground(void);
 extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
+extern "C" extern "C" void wcc_gui_draw_rect(float x, float y, float width, float height, u32 rgba, int filled);
+extern "C" void wcc_gui_draw_circle(float x, float y, float radius, u32 rgba);
+extern "C" extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y, f32 scaleX, f32 scaleY, u8 alpha);
 extern "C" void wcc_draw_panel(int x, int y, int width, int height);
 extern "C" void wcc_draw_header_background(void);
 
@@ -277,7 +281,7 @@ public:
         const u32 ink = active ? RGBA(255, 255, 255, 255) : RGBA(0, 75, 125, 255);
         wcc_gui_draw_rect(left, top, w, h, RGBA(160, 207, 231, 255), 1);
         wcc_gui_draw_rect(left + 1, top + 1, w - 2, h - 2, fill, 1);
-        wcc_gui_draw_text(left + 10, top + 8, label, 12, ink);
+        wcc_gui_draw_text(left + 10, top + 8, 12, ink, label);
         UpdateEffects();
     }
 };
@@ -309,7 +313,7 @@ public:
         const int x = GetLeft();
         const int y = GetTop();
         if (kind == 4) {
-            wcc_gui_draw_text(x + 18, y + 6, label, 14,
+            wcc_gui_draw_text(x + 18, y + 6, 14,
                                     RGBA(91, 123, 142, 255));
             return;
         }
@@ -330,13 +334,13 @@ public:
             wcc_gui_draw_rect(x + 18, y + 5, 13, 17,
                              RGBA(160, 207, 231, 255), 0);
         }
-        wcc_gui_draw_text(x + 43, y + 6, label, 13,
+        wcc_gui_draw_text(x + 43, y + 6, 13,
                                 RGBA(34, 67, 88, 255));
         if (kind == 2)
-            wcc_gui_draw_text(x + 465, y + 7, "PROJECT", 10,
+            wcc_gui_draw_text(x + 465, y + 7, 10,
                                     RGBA(43, 139, 102, 255));
         else if (kind == 1)
-            wcc_gui_draw_text(x + 473, y + 7, "APP", 10,
+            wcc_gui_draw_text(x + 473, y + 7, 10,
                                     RGBA(0, 139, 205, 255));
         UpdateEffects();
     }
@@ -957,7 +961,7 @@ void wcc_gui_draw_rect(float x, float y, float width, float height,
     GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
 }
 
-void wcc_gui_draw_circle(float cx, float cy, float radius, u32 rgba)
+extern "C" void wcc_gui_draw_circle(float cx, float cy, float radius, u32 rgba)
 {
     if (radius <= 0)
         return;
@@ -1010,7 +1014,7 @@ void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y,
     GX_Position3f32(x+w, y+h, 0); GX_Color4u8(255,255,255,alpha); GX_TexCoord2f32(u,v);
     GX_Position3f32(x, y+h, 0); GX_Color4u8(255,255,255,alpha); GX_TexCoord2f32(0,v);
     GX_End();
-    GX_SetVtxDesc(GX_VA_TEX0, GX_NONE);
+    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
 }
 
 void Menu_DrawRectangle(float x, float y, float z, float width, float height,
