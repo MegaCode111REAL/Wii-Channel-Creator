@@ -1503,14 +1503,17 @@ static void draw_wii_pointer_overlay(void) {
         {
             const int x = (int)wd->ir.x;
             const int y = (int)wd->ir.y;
-            /* High-contrast crosshair remains visible if the cursor PNG fails. */
-            if (wii_cursor && wii_cursor->data)
-                wcc_gui_draw_texture(wii_cursor, x - 12.0f, y - 10.0f, 0.75f, 0.75f, 255);
-            wcc_gui_draw_rect(x - 2, y - 13, 5, 27, RGBA(8, 35, 55, 255), 1);
-            wcc_gui_draw_rect(x - 13, y - 2, 27, 5, RGBA(8, 35, 55, 255), 1);
-            wcc_gui_draw_rect(x - 1, y - 11, 3, 23, RGBA(70, 220, 255, 255), 1);
-            wcc_gui_draw_rect(x - 11, y - 1, 23, 3, RGBA(70, 220, 255, 255), 1);
-            wcc_gui_draw_circle(x, y, 4, RGBA(255, 255, 255, 255));
+            /* Preserve the normal Wii pointer artwork; draw the crosshair only as a fallback. */
+            if (wii_cursor && wii_cursor->data) {
+                wcc_gui_draw_texture(wii_cursor, x - 12.0f, y - 10.0f,
+                                     0.75f, 0.75f, 255);
+            } else {
+                wcc_gui_draw_rect(x - 2, y - 13, 5, 27, RGBA(8, 35, 55, 255), 1);
+                wcc_gui_draw_rect(x - 13, y - 2, 27, 5, RGBA(8, 35, 55, 255), 1);
+                wcc_gui_draw_rect(x - 1, y - 11, 3, 23, RGBA(70, 220, 255, 255), 1);
+                wcc_gui_draw_rect(x - 11, y - 1, 23, 3, RGBA(70, 220, 255, 255), 1);
+                wcc_gui_draw_circle(x, y, 4, RGBA(255, 255, 255, 255));
+            }
         }
     }
 }
