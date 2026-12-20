@@ -26,6 +26,8 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn("File not found:", source)
         self.assertIn("✓ Selected:", source)
         self.assertIn("Optional · banner audio will be used when available.", source)
+        self.assertIn('row, text="Clear", style="Wii.TButton"', source)
+        self.assertIn('variable.set(""), refresh_selection()', source)
 
     def test_title_field_has_live_wii_title_length_counter(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
