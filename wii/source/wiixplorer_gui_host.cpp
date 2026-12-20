@@ -34,28 +34,6 @@ static GuiFrame *wccRootFrame = 0;
 static GuiText *wccTransientTextRenderer = 0;
 static GuiTrigger wccInputTrigger;
 
-struct WccGuiState {
-    int activeTab;
-    int itemCount;
-    int scrollOffset;
-    int homeMenuOpen;
-    int homeMenuSelection;
-    int creationMode;
-    int contentPanel;
-    int browserVisible;
-    char device[32];
-    char path[512];
-    char footerStatus[192];
-    char footerHelp[192];
-    char rows[9][256];
-    int rowKind[9];
-    int rowSelected[9];
-    int rowVisible[9];
-    GRRLIB_texImg *preview;
-};
-
-static WccGuiState wccState = {};
-
 static void wcc_copy_text(char *destination, size_t capacity, const char *source)
 {
     if (!destination || capacity == 0)
@@ -177,7 +155,7 @@ extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 rgba,
         (u8)(rgba & 0xff)
     };
     if (!wccTransientTextRenderer)
-        wccTransientTextRenderer = new GuiText("", (int)size, color);
+        wccTransientTextRenderer = new (std::nothrow) GuiText("", (int)size, color);
     if (!wccTransientTextRenderer)
         return;
     wccTransientTextRenderer->SetPosition(x, y);
@@ -229,7 +207,7 @@ class WccKeyboardElement : public GuiElement
 {
 public:
     WccKeyboardElement()
-        : active(false), result(0), selectedRow(0), selectedColumn(0)
+        : active(false), result(0), selectedRow(0), selectedColumn(0), shifted(false)
     {
         value[0] = 0;
         SetPosition(0, 0);
@@ -245,6 +223,7 @@ public:
         result = 0;
         selectedRow = 0;
         selectedColumn = 0;
+        shifted = false;
         active = true;
         SetVisible(true);
     }
@@ -264,47 +243,60 @@ public:
         return completed;
     }
 
-    void Update(GuiTrigger *trigger)
+    void Update(GuiTrigger *trigger) override
     {
-        if (!active || !trigger)
+        if (!active || result != 0 || !trigger)
             return;
 
+        const u32 wpadDown = trigger->wpad.btns_d;
+        const u16 padDown = trigger->pad.btns_d;
         const bool pointerValid = trigger->wpad.ir.valid != 0;
-        if (pointerValid) {
-            int row = -1;
-            int column = -1;
-            if (FindKey((int)trigger->wpad.ir.x, (int)trigger->wpad.ir.y,
-                        row, column)) {
-                selectedRow = row;
-                selectedColumn = column;
-                if (trigger->wpad.btns_d & WPAD_BUTTON_A)
-                    ActivateSelected();
-            }
-        } else {
-            if (trigger->wpad.btns_d & WPAD_BUTTON_LEFT) {
-                if (selectedColumn > 0) --selectedColumn;
-            }
-            if (trigger->wpad.btns_d & WPAD_BUTTON_RIGHT) {
-                if (selectedColumn < RowLength(selectedRow) - 1) ++selectedColumn;
-            }
-            if (trigger->wpad.btns_d & WPAD_BUTTON_UP) {
-                if (selectedRow > 0) --selectedRow;
-                ClampColumn();
-            }
-            if (trigger->wpad.btns_d & WPAD_BUTTON_DOWN) {
-                if (selectedRow < 4) ++selectedRow;
-                ClampColumn();
-            }
-            if (trigger->wpad.btns_d & WPAD_BUTTON_A)
-                ActivateSelected();
+        bool pointerHit = false;
+        bool moved = false;
+        int pointerRow = -1;
+        int pointerColumn = -1;
+
+        if (pointerValid &&
+            FindKey((int)trigger->wpad.ir.x, (int)trigger->wpad.ir.y,
+                    pointerRow, pointerColumn)) {
+            pointerHit = true;
+            selectedRow = pointerRow;
+            selectedColumn = pointerColumn;
         }
 
-        if (trigger->wpad.btns_d & WPAD_BUTTON_B)
+        if ((wpadDown & WPAD_BUTTON_LEFT) || (padDown & PAD_BUTTON_LEFT)) {
+            if (selectedColumn > 0) --selectedColumn;
+            moved = true;
+        }
+        if ((wpadDown & WPAD_BUTTON_RIGHT) || (padDown & PAD_BUTTON_RIGHT)) {
+            if (selectedColumn < RowLength(selectedRow) - 1) ++selectedColumn;
+            moved = true;
+        }
+        if ((wpadDown & WPAD_BUTTON_UP) || (padDown & PAD_BUTTON_UP)) {
+            if (selectedRow > 0) --selectedRow;
+            ClampColumn();
+            moved = true;
+        }
+        if ((wpadDown & WPAD_BUTTON_DOWN) || (padDown & PAD_BUTTON_DOWN)) {
+            if (selectedRow < 4) ++selectedRow;
+            ClampColumn();
+            moved = true;
+        }
+
+        if ((wpadDown & WPAD_BUTTON_B) || (padDown & PAD_BUTTON_B)) {
             result = -1;
+            UpdateEffects();
+            return;
+        }
+
+        if ((wpadDown & WPAD_BUTTON_A) || (padDown & PAD_BUTTON_A)) {
+            if (!pointerValid || pointerHit || moved)
+                ActivateSelected();
+        }
         UpdateEffects();
     }
 
-    void Draw()
+    void Draw() override
     {
         if (!active || !IsVisible())
             return;
@@ -318,41 +310,49 @@ public:
         char display[96];
         const size_t length = strlen(value);
         if (length >= sizeof(display))
-            snprintf(display, sizeof(display), "...%s", value + length - sizeof(display) + 4);
+            snprintf(display, sizeof(display), "...%s",
+                     value + length - sizeof(display) + 4);
         else
             snprintf(display, sizeof(display), "%s", value);
         wcc_gui_draw_text(34, 108, 13, 0x174f79ffu, display);
 
         static const char *const rows[] = {
-            "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"
+            "1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm./:"
         };
-        static const int starts[] = {28, 42, 66, 112};
-        static const int widths[] = {54, 54, 56, 59};
-        static const int yPositions[] = {151, 198, 245, 292};
+        static const int starts[] = {28, 42, 28, 28};
+        static const int widths[] = {54, 54, 54, 54};
+        static const int yPositions[] = {145, 190, 235, 280};
 
         for (int row = 0; row < 4; ++row) {
-            const int count = RowLength(row);
-            for (int column = 0; column < count; ++column) {
+            for (int column = 0; column < RowLength(row); ++column) {
                 const int x = starts[row] + column * widths[row];
                 char keyLabel[2] = { rows[row][column], 0 };
-                DrawKey(x, yPositions[row], widths[row] - 5, 38,
+                if (shifted && row > 0 && keyLabel[0] >= 'a' &&
+                    keyLabel[0] <= 'z')
+                    keyLabel[0] = (char)(keyLabel[0] - 'a' + 'A');
+                else if (shifted && row == 2 && keyLabel[0] == '-')
+                    keyLabel[0] = '_';
+                DrawKey(x, yPositions[row], widths[row] - 5, 37,
                         keyLabel, row == selectedRow &&
                         column == selectedColumn);
             }
         }
 
         static const char *const actions[] = {
-            "BACKSPACE", "SPACE", "CLEAR", "CANCEL", "OK"
+            "SHIFT", "BACK", "SPACE", "CLEAR", "CANCEL", "OK"
         };
-        static const int actionX[] = {24, 142, 338, 432, 524};
-        static const int actionW[] = {112, 188, 88, 86, 88};
-        for (int column = 0; column < 5; ++column)
-            DrawKey(actionX[column], 345, actionW[column], 42,
-                    actions[column], selectedRow == 4 &&
-                    selectedColumn == column);
+        static const int actionX[] = {18, 112, 206, 350, 440, 530};
+        static const int actionW[] = {90, 90, 138, 86, 86, 90};
+        for (int column = 0; column < 6; ++column) {
+            const char *label = actions[column];
+            if (column == 0 && shifted)
+                label = "SHIFT ON";
+            DrawKey(actionX[column], 332, actionW[column], 42,
+                    label, selectedRow == 4 && selectedColumn == column);
+        }
 
-        wcc_gui_draw_text(28, 402, 10, 0x52748affu,
-                          "A Select   B Cancel   D-Pad Navigate");
+        wcc_gui_draw_text(28, 393, 10, 0x52748affu,
+                          "A Select   B Cancel   D-Pad Navigate   SHIFT for capitals");
         UpdateEffects();
     }
 
@@ -361,41 +361,45 @@ private:
     int result;
     int selectedRow;
     int selectedColumn;
+    bool shifted;
     char value[512];
 
     static int RowLength(int row)
     {
-        static const int lengths[] = {10, 10, 9, 7, 5};
+        static const int lengths[] = {10, 10, 10, 10, 6};
         return row >= 0 && row < 5 ? lengths[row] : 1;
     }
 
     void ClampColumn()
     {
+        if (selectedRow < 0) selectedRow = 0;
+        if (selectedRow > 4) selectedRow = 4;
         const int maximum = RowLength(selectedRow) - 1;
-        if (selectedColumn > maximum)
-            selectedColumn = maximum;
+        if (selectedColumn < 0) selectedColumn = 0;
+        if (selectedColumn > maximum) selectedColumn = maximum;
     }
 
     static void DrawKey(int x, int y, int width, int height,
                         const char *label, bool selected)
     {
-        const u32 border = selected ? 0x168bcfff : 0x9abed2ff;
-        const u32 fill = selected ? 0xc6eaffff : 0xf7fbffff;
+        const u32 border = selected ? 0x168bcfffu : 0x9abed2ffu;
+        const u32 fill = selected ? 0xc6eaffffu : 0xf7fbffffu;
         wcc_gui_draw_rect(x, y, width, height, border, 1);
         wcc_gui_draw_rect(x + 2, y + 2, width - 4, height - 4, fill, 1);
-        const unsigned fontSize = strlen(label) > 6 ? 10u : 16u;
-        const int textX = x + (width - (int)(strlen(label) * fontSize * 3 / 5)) / 2;
+        const size_t labelLength = strlen(label);
+        const unsigned fontSize = labelLength > 5 ? 9u : 14u;
+        const int textX = x + (width - (int)(labelLength * fontSize * 3 / 5)) / 2;
         wcc_gui_draw_text(textX, y + (height - (int)fontSize) / 2,
-                          fontSize, 0x17415fff, label);
+                          fontSize, 0x17415fffu, label);
     }
 
     bool FindKey(int x, int y, int &row, int &column) const
     {
-        static const int starts[] = {28, 42, 66, 112};
-        static const int widths[] = {54, 54, 56, 59};
-        static const int yPositions[] = {151, 198, 245, 292};
+        static const int starts[] = {28, 42, 28, 28};
+        static const int widths[] = {54, 54, 54, 54};
+        static const int yPositions[] = {145, 190, 235, 280};
         for (int r = 0; r < 4; ++r) {
-            if (y < yPositions[r] || y >= yPositions[r] + 38)
+            if (y < yPositions[r] || y >= yPositions[r] + 37)
                 continue;
             const int c = (x - starts[r]) / widths[r];
             if (x >= starts[r] && c >= 0 && c < RowLength(r) &&
@@ -405,10 +409,10 @@ private:
                 return true;
             }
         }
-        if (y >= 345 && y < 387) {
-            static const int actionX[] = {24, 142, 338, 432, 524};
-            static const int actionW[] = {112, 188, 88, 86, 88};
-            for (int c = 0; c < 5; ++c) {
+        if (y >= 332 && y < 374) {
+            static const int actionX[] = {18, 112, 206, 350, 440, 530};
+            static const int actionW[] = {90, 90, 138, 86, 86, 90};
+            for (int c = 0; c < 6; ++c) {
                 if (x >= actionX[c] && x < actionX[c] + actionW[c]) {
                     row = 4;
                     column = c;
@@ -422,25 +426,33 @@ private:
     void ActivateSelected()
     {
         static const char *const rows[] = {
-            "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"
+            "1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm./:"
         };
         if (selectedRow < 4) {
+            char ch = rows[selectedRow][selectedColumn];
+            if (shifted && ch >= 'a' && ch <= 'z')
+                ch = (char)(ch - 'a' + 'A');
+            else if (shifted && selectedRow == 2 && ch == '-')
+                ch = '_';
             const size_t length = strlen(value);
             if (length + 1 < sizeof(value)) {
-                value[length] = rows[selectedRow][selectedColumn];
+                value[length] = ch;
                 value[length + 1] = 0;
             }
             return;
         }
 
         switch (selectedColumn) {
-        case 0: {
+        case 0:
+            shifted = !shifted;
+            break;
+        case 1: {
             const size_t length = strlen(value);
             if (length > 0)
                 value[length - 1] = 0;
             break;
         }
-        case 1: {
+        case 2: {
             const size_t length = strlen(value);
             if (length + 1 < sizeof(value)) {
                 value[length] = ' ';
@@ -448,13 +460,13 @@ private:
             }
             break;
         }
-        case 2:
+        case 3:
             value[0] = 0;
             break;
-        case 3:
+        case 4:
             result = -1;
             break;
-        case 4:
+        case 5:
             result = 1;
             break;
         default:
@@ -470,15 +482,22 @@ extern "C" void wcc_gui_init(void)
 {
     if (wccRootFrame)
         return;
-    wccRootFrame = new GuiFrame(640, 480);
-    if (!wccRootFrame)
+
+    GuiFrame *frame = new (std::nothrow) GuiFrame(640, 480);
+    WccScreenElement *screen = new (std::nothrow) WccScreenElement();
+    WccKeyboardElement *keyboard = new (std::nothrow) WccKeyboardElement();
+    if (!frame || !screen || !keyboard) {
+        delete keyboard;
+        delete screen;
+        delete frame;
         return;
-    wccScreen = new WccScreenElement();
-    wccKeyboard = new WccKeyboardElement();
-    if (wccScreen)
-        wccRootFrame->Append(wccScreen);
-    if (wccKeyboard)
-        wccRootFrame->Append(wccKeyboard);
+    }
+
+    frame->Append(screen);
+    frame->Append(keyboard);
+    wccRootFrame = frame;
+    wccScreen = screen;
+    wccKeyboard = keyboard;
 }
 
 extern "C" void wcc_gui_update(void)
@@ -505,71 +524,16 @@ extern "C" void wcc_gui_draw(void)
 
 extern "C" void wcc_gui_shutdown(void)
 {
-    if (wccRootFrame) {
-        delete wccRootFrame;
-        wccRootFrame = 0;
-    }
-    wccScreen = 0;
+    if (wccRootFrame)
+        wccRootFrame->RemoveAll();
+    delete wccKeyboard;
+    delete wccScreen;
+    delete wccRootFrame;
     wccKeyboard = 0;
+    wccScreen = 0;
+    wccRootFrame = 0;
     delete wccTransientTextRenderer;
     wccTransientTextRenderer = 0;
-}
-
-extern "C" void wcc_gui_set_active_tab(int tab)
-{
-    wccState.activeTab = tab;
-}
-
-extern "C" void wcc_gui_set_footer(const char *status, const char *help)
-{
-    wcc_copy_text(wccState.footerStatus, sizeof(wccState.footerStatus), status);
-    wcc_copy_text(wccState.footerHelp, sizeof(wccState.footerHelp), help);
-}
-
-extern "C" void wcc_gui_set_browser_row(int slot, const char *label,
-                                         int kind, int selected, int visible)
-{
-    if (slot < 0 || slot >= 9)
-        return;
-    wcc_copy_text(wccState.rows[slot], sizeof(wccState.rows[slot]), label);
-    wccState.rowKind[slot] = kind;
-    wccState.rowSelected[slot] = selected;
-    wccState.rowVisible[slot] = visible;
-}
-
-extern "C" void wcc_gui_set_scrollbar(int count, int offset)
-{
-    wccState.itemCount = count;
-    wccState.scrollOffset = offset;
-}
-
-extern "C" void wcc_gui_set_browser_screen(int visible, const char *device,
-                                            const char *path)
-{
-    wccState.browserVisible = visible;
-    wcc_copy_text(wccState.device, sizeof(wccState.device), device);
-    wcc_copy_text(wccState.path, sizeof(wccState.path), path);
-}
-
-extern "C" void wcc_gui_set_preview_texture(void *texture)
-{
-    wccState.preview = (GRRLIB_texImg *)texture;
-}
-
-extern "C" void wcc_gui_set_home_menu_state(int open, int selection)
-{
-    wccState.homeMenuOpen = open;
-    wccState.homeMenuSelection = selection;
-}
-
-extern "C" void wcc_gui_set_creation_mode(int visible)
-{
-    wccState.creationMode = visible;
-}
-
-extern "C" void wcc_gui_set_content_panel(int mode)
-{
-    wccState.contentPanel = mode;
 }
 
 extern "C" void wcc_gui_keyboard_open(const char *initial)
