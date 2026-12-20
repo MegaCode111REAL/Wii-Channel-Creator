@@ -757,25 +757,23 @@ static void draw_wii_pointer_overlay(void) {
 }
 
 static void draw_ui(void) {
+    const bool browser_visible = active_tab == 0 && !detail_mode &&
+                                 !creation_mode && !preview_active;
     wcc_gui_set_active_tab(active_tab);
-    wcc_gui_set_scrollbar(entry_count, scroll_offset);
-    wcc_gui_set_browser_screen(active_tab == 0 && !detail_mode &&
-                               !creation_mode && !preview_active,
-                               device_name, current_path);
+    wcc_gui_set_scrollbar(browser_visible ? entry_count : 0, scroll_offset);
+    wcc_gui_set_browser_screen(browser_visible, device_name, current_path);
     wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
     wcc_gui_set_creation_mode(creation_mode);
     wcc_gui_set_preview_texture(preview_texture);
     for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
         const int index = scroll_offset + slot;
-        if (index < entry_count && active_tab == 0 && !detail_mode &&
-            !creation_mode && !preview_active) {
+        if (index < entry_count && browser_visible) {
             const int kind = entries[index].is_project ? 2 :
                              entries[index].is_homebrew ? 1 :
                              entries[index].is_dir ? 0 : 3;
             wcc_gui_set_browser_row(slot, entries[index].name, kind,
                                     index == selected, 1);
-        } else if (entry_count == 0 && slot == 0 && active_tab == 0 &&
-                   !detail_mode && !creation_mode && !preview_active) {
+        } else if (entry_count == 0 && slot == 0 && browser_visible) {
             wcc_gui_set_browser_row(slot, "This folder is empty or unavailable.",
                                     4, 0, 1);
         } else {
