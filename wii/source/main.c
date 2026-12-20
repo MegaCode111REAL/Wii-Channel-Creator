@@ -108,12 +108,10 @@ static GRRLIB_texImg *wii_cursor = NULL;
 static const u32 C_BG       = RGBA(218, 239, 250, 255);
 static const u32 C_NAVY     = RGBA(0, 75, 125, 255);
 static const u32 C_BLUE     = RGBA(0, 139, 205, 255);
-static const u32 C_PALE     = RGBA(232, 247, 253, 255);
 static const u32 C_WHITE    = RGBA(255, 255, 255, 255);
 static const u32 C_TEXT     = RGBA(34, 67, 88, 255);
 static const u32 C_MUTED    = RGBA(91, 123, 142, 255);
 static const u32 C_BORDER   = RGBA(160, 207, 231, 255);
-static const u32 C_SELECT   = RGBA(213, 239, 251, 255);
 static const u32 C_GREEN    = RGBA(43, 139, 102, 255);
 
 static int detect_console_target(void) {
