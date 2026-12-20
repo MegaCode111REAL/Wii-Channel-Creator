@@ -1334,18 +1334,18 @@ void wcc_draw_screen_content(void) {
         draw_text(28, 111, 17, C_NAVY,
                   app_picker_mode ? "Choose a banner .app" :
                   (!strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE"));
-        draw_wrapped_text(28, 132, 9, C_MUTED, current_path, 86, 1);
+        draw_wrapped_text(28, 132, 9, C_MUTED, current_path, 72, 1);
         draw_text(530, 132, 9, C_BLUE, "1 DEVICE");
     }
 
     if (detail_mode != 0) {
         draw_text(42, 111, 20, C_NAVY, detail_mode == 1 ? "Homebrew application" : "Prepared media project");
-        draw_text(42, 144, 17, C_TEXT, detail_title);
+        draw_wrapped_text(170, 144, 17, C_TEXT, detail_title, 48, 1);
         if (detail_mode == 1) {
             draw_text(42, 187, 12, C_MUTED, "Coder");
-            draw_text(170, 187, 13, C_TEXT, detail_line1);
+            draw_wrapped_text(170, 187, 13, C_TEXT, detail_line1, 56, 1);
             draw_text(42, 215, 12, C_MUTED, "Version");
-            draw_text(170, 215, 13, C_TEXT, detail_line2);
+            draw_wrapped_text(170, 215, 13, C_TEXT, detail_line2, 56, 1);
             draw_text(42, 250, 12, C_MUTED, "Short description");
             draw_wrapped_text(42, 272, 13, C_TEXT, detail_line3, 76, 2);
             draw_text(42, 310, 12, C_MUTED, "Description");
@@ -1355,9 +1355,9 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 413, 10, C_MUTED, "B  Back to file browser");
         } else {
             draw_text(42, 187, 12, C_MUTED, "Project name");
-            draw_text(170, 187, 13, C_TEXT, detail_line1);
+            draw_wrapped_text(170, 187, 13, C_TEXT, detail_line1, 56, 1);
             draw_text(42, 215, 12, C_MUTED, "Created");
-            draw_text(170, 215, 11, C_TEXT, detail_line2);
+            draw_wrapped_text(170, 215, 11, C_TEXT, detail_line2, 68, 1);
             draw_text(42, 250, 12, C_MUTED, "Preparation status");
             draw_wrapped_text(42, 274, 12, C_TEXT, detail_line3, 78, 2);
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
