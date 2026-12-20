@@ -44,6 +44,7 @@ Output: `wii/boot.dol`.
 - The workflow stepper identifies target selection, banner selection, output path, and creation on each applicable browser/detail/export screen. File types and Homebrew/project folders have distinct icons.
 - Press **2** in the main browser to open About; press **2** or **B** to return to browsing.
 - Selecting a PNG opens an image preview; press **B** to close it.
+- The output-path keyboard checks the `sd:/` / `usb1:/` prefix and `.wad` suffix while you type. This validates the path format only; it does not imply that WAD export is implemented.
 - Long filenames are truncated in the list, with the selected filename shown in the footer.
 
 ## Controls
