@@ -437,8 +437,19 @@ static void draw_home_menu_overlay(void) {
 
     /* WiiXplorer's original top and bottom strips, scaled to the 640px framebuffer. */
     GRRLIB_Rectangle(0, 0, 640, 480, overlay, 1);
-    draw_home_texture(hm_top, -64.0f, 0.0f, panel_scale);
-    draw_home_texture(hm_bottom, -64.0f, 386.0f, panel_scale);
+    {
+        WPADData *pointer = WPAD_Data(0);
+        bool top_hover = pointer && pointer->ir.valid &&
+                         pointer->ir.x >= 0 && pointer->ir.x < 640 &&
+                         pointer->ir.y >= 0 && pointer->ir.y < 94;
+        bool bottom_hover = pointer && pointer->ir.valid &&
+                            pointer->ir.x >= 0 && pointer->ir.x < 640 &&
+                            pointer->ir.y >= 386 && pointer->ir.y < 480;
+        draw_home_texture(top_hover && hm_top_over ? hm_top_over : hm_top,
+                          -64.0f, 0.0f, panel_scale);
+        draw_home_texture(bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom,
+                          -64.0f, 386.0f, panel_scale);
+    }
 
     if (home_menu_page == 1) {
         heading = "Return to";
@@ -515,7 +526,7 @@ static void activate_home_menu_selection(void) {
             exit(0);
         } else if (home_menu_selection == 1) {
             close_home_menu();
-            SYS_ReturnToMenu();
+            SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
         } else {
             home_menu_page = 0;
             home_menu_selection = 0;
@@ -525,10 +536,10 @@ static void activate_home_menu_selection(void) {
 
     if (home_menu_selection == 0) {
         close_home_menu();
-        SYS_PowerOff();
+        SYS_ResetSystem(SYS_POWEROFF_STANDBY, 0, 0);
     } else if (home_menu_selection == 1) {
         close_home_menu();
-        SYS_PowerOff();
+        SYS_ResetSystem(SYS_POWEROFF_IDLE, 0, 0);
     } else {
         home_menu_page = 0;
         home_menu_selection = 0;
