@@ -64,7 +64,7 @@ static void wcc_draw_raw_texture(const u8 *image, int texWidth, int texHeight,
     GX_InvalidateTexAll();
     GXTexObj tex;
     GX_InitTexObj(&tex, (void *)image, texWidth, texHeight,
-                  (GXTexFmt)format, GX_CLAMP, GX_CLAMP, GX_FALSE);
+                  format, GX_CLAMP, GX_CLAMP, GX_FALSE);
     GX_LoadTexObj(&tex, GX_TEXMAP0);
     GX_SetNumChans(1);
     GX_SetNumTexGens(1);
@@ -130,7 +130,7 @@ extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y,
 {
     if (!texture || !texture->data || !texture->tilew || !texture->tileh)
         return;
-    Menu_DrawImgCut(texture->data, texture->tilew, texture->tileh, GX_TF_RGBA8,
+    Menu_DrawImgCut((const u8 *)texture->data, texture->tilew, texture->tileh, GX_TF_RGBA8,
                     x, y, 0, 0, scaleX, scaleY, alpha,
                     0, texture->w, 0, texture->h);
 }
