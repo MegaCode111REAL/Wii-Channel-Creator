@@ -892,11 +892,10 @@ static void draw_home_menu_foreground(void) {
     const int alpha = (int)(255.0f * t);
     int i;
     if (hm_wiimote) {
-        /* The original Wii remote artwork is 88x344. Center it vertically
-         * in the 480px view instead of starting at y=232 (which clipped its
-         * lower 96px off-screen). */
+        /* Original GuiElement placement: ALIGN_BOTTOM with y offset 232.
+         * 480 - 344 + 232 = 368 on the 640x480 Wii screen. */
         draw_home_texture_alpha(hm_wiimote, 45.0f,
-                                120.0f + 112.0f * (1.0f - t),
+                                368.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)alpha);
     } else {
         wcc_gui_draw_rect(58, 382 + (int)(112.0f * (1.0f - t)),
