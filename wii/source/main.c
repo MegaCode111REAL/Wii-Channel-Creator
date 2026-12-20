@@ -1144,7 +1144,24 @@ static void handle_home_menu_input(u32 down, WPADData *wd) {
 
 void wcc_draw_screen_content(void) {
 
-    /* Glossy blue header, rounded navigation buttons and Wii Menu palette. */
+    /* Persistent application chrome: render independently of the active view. */
+    wcc_gui_draw_rect(0, 70, 640, 1, C_BORDER, 1);
+    draw_text(24, 20, 23, C_WHITE, "Wii Channel Creator");
+    draw_text(440, 24, 12, C_WHITE, active_tab == 0 ? "BROWSER" : "ABOUT");
+    wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
+    wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
+    draw_text(28, 86, 11, C_MUTED,
+              app_picker_mode ? "SELECT BANNER CONTENT" :
+              creation_mode ? "CHANNEL PROJECT" : "DEVICE BROWSER");
+    draw_text(28, 106, 17, C_NAVY,
+              app_picker_mode ? "Choose a banner .app" :
+              creation_mode ? "Export project files" :
+              (!strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE"));
+    draw_wrapped_text(28, 128, 9, C_MUTED, current_path, 90, 1);
+    wcc_gui_draw_rect(470, 84, 142, 42, C_BORDER, 1);
+    wcc_gui_draw_rect(472, 86, 138, 38, C_WHITE, 1);
+    draw_text(483, 98, 11, C_BLUE,
+              active_tab == 0 ? "A  OPEN     1  DEVICE" : "B  BACK");
 
     if (detail_mode != 0) {
         draw_text(42, 111, 20, C_NAVY, detail_mode == 1 ? "Homebrew application" : "Prepared media project");
@@ -1194,17 +1211,67 @@ void wcc_draw_screen_content(void) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
     } else if (active_tab == 1) {
-        draw_text(45, 119, 19, C_NAVY, "About this application");
-        draw_text(45, 158, 13, C_TEXT, "Choose a Homebrew application from sd:/apps/.");
-        draw_text(45, 184, 13, C_TEXT, "Press 1 to switch to usb1:/apps/.");
-        draw_text(45, 210, 13, C_TEXT, "Folders with boot.dol or boot.elf are selectable.");
-        draw_text(45, 252, 13, C_TEXT, "Open an app folder, then press A to select it.");
-        draw_text(45, 278, 13, C_TEXT, "The executable path is saved in the project manifest.");
-        draw_text(45, 336, 12, C_MUTED, target_selected ? selected_target : "No forwarder target selected.");
+        draw_text(45, 168, 19, C_NAVY, "About this application");
+        draw_text(45, 208, 13, C_TEXT, "Browse SD and USB storage for Homebrew applications.");
+        draw_text(45, 236, 13, C_TEXT, "Folders containing boot.dol or boot.elf are selectable.");
+        draw_text(45, 264, 13, C_TEXT, "Choose a banner-content .app to export a project.");
+        draw_text(45, 292, 13, C_TEXT, "USB storage is addressed as usb1:/.");
+        draw_text(45, 344, 11, C_MUTED,
+                  target_selected ? selected_target : "No Homebrew target selected.");
+    } else if (!detail_mode && !creation_mode && !preview_active) {
+        int row;
+        draw_panel(18, 150, 604, 278);
+        draw_text(34, 154, 10, C_MUTED,
+                  app_picker_mode ? "BANNER CONTENT FILES" : "FILES AND APPLICATIONS");
+        if (entry_count == 0) {
+            draw_text(52, 220, 17, C_NAVY,
+                      storage_ready ? "This folder is empty." : "Storage is unavailable.");
+            draw_text(52, 250, 11, C_MUTED,
+                      "Press 1 or - to switch between SD and USB.");
+        }
+        for (row = 0; row < VISIBLE_ROWS; ++row) {
+            const int index = scroll_offset + row;
+            const int y = LIST_TOP + row * ROW_H;
+            char label[112];
+            const char *kind;
+            if (index >= entry_count)
+                break;
+            if (index == selected)
+                wcc_gui_draw_rect(28, y, 584, ROW_H - 1,
+                                  RGBA(213, 238, 251, 255), 1);
+            else if ((row & 1) == 1)
+                wcc_gui_draw_rect(28, y, 584, ROW_H - 1,
+                                  RGBA(247, 251, 253, 255), 1);
+            if (entries[index].is_dir)
+                kind = entries[index].is_homebrew ? "[APP]" :
+                       entries[index].is_project ? "[PROJECT]" : "[DIR]";
+            else if (app_picker_mode && has_suffix(entries[index].name, ".app"))
+                kind = "[BANNER]";
+            else if (has_suffix(entries[index].name, ".png"))
+                kind = "[IMAGE]";
+            else
+                kind = "[FILE]";
+            snprintf(label, sizeof(label), "%s  %.88s", kind, entries[index].name);
+            draw_text(40, y + 6, 12,
+                      index == selected ? C_NAVY : C_TEXT, label);
+            if (index == selected)
+                wcc_gui_draw_rect(602, y + 5, 3, ROW_H - 11, C_BLUE, 1);
+        }
+        if (entry_count > VISIBLE_ROWS) {
+            const int track_height = VISIBLE_ROWS * ROW_H - 8;
+            const int thumb_height = track_height * VISIBLE_ROWS / entry_count;
+            const int max_scroll = entry_count - VISIBLE_ROWS;
+            const int thumb_y = LIST_TOP + 4 +
+                (track_height - thumb_height) * scroll_offset / max_scroll;
+            wcc_gui_draw_rect(615, LIST_TOP + 4, 3, track_height,
+                              C_BORDER, 1);
+            wcc_gui_draw_rect(613, thumb_y, 7, thumb_height, C_BLUE, 1);
+        }
+        wcc_gui_draw_rect(18, 434, 604, 28, RGBA(235, 244, 249, 255), 1);
+        draw_text(28, 442, 10, C_MUTED, status_text);
+        draw_text(500, 442, 10, C_BLUE,
+                  app_picker_mode ? "A SELECT  B BACK" : "A OPEN  B UP");
     }
-
-
-
 }
 
 /* Kept outside the GUI tree so the pointer is always the topmost layer. */
