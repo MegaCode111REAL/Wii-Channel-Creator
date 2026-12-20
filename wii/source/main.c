@@ -86,6 +86,11 @@ static char selected_target[PATH_SIZE] = "";
 static char selected_target_name[128] = "";
 static bool target_selected = false;
 static bool creation_mode = false;
+/* 0 = choose Homebrew target, 1 = choose the .app banner template. */
+static bool app_picker_mode = false;
+static char selected_app_file[PATH_SIZE] = "";
+static char selected_app_title[128] = "";
+static char output_wad_path[PATH_SIZE] = "";
 static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
 static char generated_title_id[5] = "";
 static char wad_status[192] = "Choose a console target, then press A to create the WAD.";
@@ -153,20 +158,24 @@ static const char *create_forwarder_wad(void) {
     const char *error = wad_retarget(wad, template_size, selected_target, generated_title_id);
     if (error) { free(wad); return error; }
 
-    char folder[32] = "sd:/wad";
     char output[PATH_SIZE];
-    mkdir(folder, 0777);
-    snprintf(output, sizeof(output), "%s/WCC-%s%s.wad", folder, generated_title_id,
-             console_target ? "-vWii" : "");
+    char parent[PATH_SIZE];
+    if (!selected_app_file[0] || !output_wad_path[0]) {
+        free(wad);
+        return "Choose a .app banner template and output path first.";
+    }
+    snprintf(output, sizeof(output), "%s", output_wad_path);
+    snprintf(parent, sizeof(parent), "%s", output);
+    char *slash = strrchr(parent, '/');
+    if (!slash) {
+        free(wad);
+        return "Output path must include a device and folder.";
+    }
+    *slash = 0;
+    mkdir(parent, 0777);
     if (!write_output(output, wad, template_size)) {
-        snprintf(folder, sizeof(folder), "usb:/wad");
-        mkdir(folder, 0777);
-        snprintf(output, sizeof(output), "%s/WCC-%s%s.wad", folder, generated_title_id,
-                 console_target ? "-vWii" : "");
-        if (!write_output(output, wad, template_size)) {
-            free(wad);
-            return "Could not write to sd:/wad or usb:/wad.";
-        }
+        free(wad);
+        return "Could not write the WAD to the selected output path.";
     }
     free(wad);
     snprintf(wad_status, sizeof(wad_status), "Created %s", output);
@@ -270,9 +279,102 @@ static const char *forwarder_relative_path(const char *full_path) {
 static bool has_file(const char *folder, const char *name) {
     char p[PATH_SIZE];
     struct stat st;
+    size_t length = strlen(folder);
+    if (length == 0 || length + strlen(name) + 2 >= sizeof(p)) return false;
     snprintf(p, sizeof(p), "%s%s%s", folder,
-             folder[strlen(folder)-1] == '/' ? "" : "/", name);
+             folder[length-1] == '/' ? "" : "/", name);
     return stat(p, &st) == 0 && !S_ISDIR(st.st_mode);
+}
+
+static bool is_valid_homebrew_folder(const char *folder) {
+    const bool executable = has_file(folder, "boot.dol") ||
+                            has_file(folder, "boot.elf");
+    return executable && has_file(folder, "meta.xml") &&
+           has_file(folder, "icon.png");
+}
+
+static const char *device_root_for_path(const char *path) {
+    if (!strncmp(path, "sd:/", 4)) return "sd:/";
+    if (!strncmp(path, "usb1:/", 6)) return "usb1:/";
+    if (!strncmp(path, "usb:/", 5)) return "usb:/";
+    return "sd:/";
+}
+
+static void begin_app_template_picker(void) {
+    app_picker_mode = true;
+    creation_mode = false;
+    detail_mode = 0;
+    preview_active = false;
+    selected_app_file[0] = 0;
+    selected_app_title[0] = 0;
+    output_wad_path[0] = 0;
+    snprintf(current_path, sizeof(current_path), "%s",
+             device_root_for_path(selected_target));
+    snprintf(device_name, sizeof(device_name), "%s",
+             !strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE");
+    scan_directory();
+    snprintf(status_text, sizeof(status_text),
+             "Choose a .app banner template from the device.");
+}
+
+/* Read the English IMET title from a channel .app. Fall back to its filename. */
+static void read_app_title(const char *path, char *out, size_t out_size) {
+    FILE *file;
+    unsigned char header[0x100];
+    long imet = -1;
+    size_t got;
+    size_t used = 0;
+    if (!out || out_size == 0) return;
+    out[0] = 0;
+    file = fopen(path, "rb");
+    if (!file) return;
+    got = fread(header, 1, sizeof(header), file);
+    fclose(file);
+    if (got >= 0x60 && !memcmp(header + 0x40, "IMET", 4)) imet = 0x40;
+    if (got >= 0xA0 && !memcmp(header + 0x80, "IMET", 4)) imet = 0x80;
+    if (imet >= 0) {
+        /* IMET names start 0x1c bytes after the magic; English is slot 1. */
+        size_t start = (size_t)imet + 0x1c + 84;
+        for (size_t i = 0; i < 42 && start + i * 2 + 1 < got; ++i) {
+            unsigned int ch = ((unsigned int)header[start + i*2] << 8) |
+                               header[start + i*2 + 1];
+            if (ch == 0) break;
+            if (ch < 0x20 || ch > 0x7e) {
+                if (used + 1 < out_size) out[used++] = '_';
+            } else if (used + 1 < out_size) {
+                out[used++] = (char)ch;
+            }
+        }
+    }
+    if (used == 0) {
+        const char *base = strrchr(path, '/');
+        base = base ? base + 1 : path;
+        snprintf(out, out_size, "%s", base);
+        char *dot = strrchr(out, '.');
+        if (dot && !strcasecmp(dot, ".app")) *dot = 0;
+    } else {
+        out[used] = 0;
+    }
+    /* Keep output filenames portable on FAT filesystems. */
+    for (size_t i = 0; out[i]; ++i) {
+        if (strchr("\\\\/:*?\"<>|", out[i])) out[i] = '_';
+    }
+    while (out[0] == ' ' || out[0] == '.') memmove(out, out + 1, strlen(out));
+    if (!out[0]) snprintf(out, out_size, "Channel");
+}
+
+static void select_app_template(const char *path) {
+    snprintf(selected_app_file, sizeof(selected_app_file), "%s", path);
+    read_app_title(path, selected_app_title, sizeof(selected_app_title));
+    snprintf(output_wad_path, sizeof(output_wad_path), "%swads/%s.wad",
+             device_root_for_path(path), selected_app_title);
+    app_picker_mode = false;
+    creation_mode = true;
+    make_title_id(selected_target, console_target < 0 ? 0 : console_target,
+                  generated_title_id);
+    snprintf(wad_status, sizeof(wad_status),
+             "Template: %.70s. Output path is ready; custom banner injection is not yet connected.",
+             selected_app_title);
 }
 
 static int compare_entries(const void *aa, const void *bb) {
@@ -304,7 +406,7 @@ static void scan_directory(void) {
         item->is_dir = stat(item->path, &st) == 0 && S_ISDIR(st.st_mode);
         if (item->is_dir) {
             item->is_project = has_file(item->path, "project.json");
-            item->is_homebrew = has_file(item->path, "boot.dol") || has_file(item->path, "boot.elf");
+            item->is_homebrew = is_valid_homebrew_folder(item->path);
         }
         entry_count++;
     }
@@ -316,7 +418,8 @@ static void scan_directory(void) {
 static void go_up(void) {
     size_t len = strlen(current_path);
     char *last;
-    if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/") || !strcmp(current_path, "usb1:/") || !strcmp(current_path, "sd:/apps/") || !strcmp(current_path, "usb1:/apps/")) return;
+    if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/") ||
+        !strcmp(current_path, "usb1:/")) return;
     while (len > 4 && current_path[len-1] == '/') current_path[--len] = 0;
     last = strrchr(current_path, '/');
     if (last && last >= current_path + 4) last[1] = 0;
@@ -326,14 +429,17 @@ static void go_up(void) {
 
 static void switch_device(void) {
     if (!strncmp(current_path, "sd:/", 4)) {
-        snprintf(current_path, sizeof(current_path), "usb1:/apps/");
+        snprintf(current_path, sizeof(current_path), "usb1:/");
         DIR *probe = opendir(current_path);
-        if (probe) closedir(probe);
-        else snprintf(current_path, sizeof(current_path), "usb:/apps/");
-        snprintf(device_name, sizeof(device_name), "USB APPS");
+        if (probe) {
+            closedir(probe);
+        } else {
+            snprintf(current_path, sizeof(current_path), "usb:/");
+        }
+        snprintf(device_name, sizeof(device_name), "USB DEVICE");
     } else {
-        snprintf(current_path, sizeof(current_path), "sd:/apps/");
-        snprintf(device_name, sizeof(device_name), "SD APPS");
+        snprintf(current_path, sizeof(current_path), "sd:/");
+        snprintf(device_name, sizeof(device_name), "SD CARD");
     }
     scan_directory();
 }
@@ -341,19 +447,27 @@ static void switch_device(void) {
 static void enter_selected(void) {
     if (entry_count <= 0) return;
     if (entries[selected].is_dir) {
+        if (app_picker_mode) {
+            snprintf(current_path, sizeof(current_path), "%s", entries[selected].path);
+            scan_directory();
+            return;
+        }
         if (entries[selected].is_homebrew || entries[selected].is_project) {
             open_folder_details(&entries[selected]);
-            snprintf(status_text, sizeof(status_text), "%s details", entries[selected].is_homebrew ? "Homebrew app" : "Project");
+            snprintf(status_text, sizeof(status_text), "%s details",
+                     entries[selected].is_homebrew ? "Homebrew app" : "Project");
             return;
         }
         snprintf(current_path, sizeof(current_path), "%s", entries[selected].path);
-        if (strstr(current_path, "/apps") || strstr(current_path, "apps/"))
-            snprintf(status_text, sizeof(status_text), "Homebrew app folder");
-        else if (entries[selected].is_project)
-            snprintf(status_text, sizeof(status_text), "Prepared media project");
-        else
-            snprintf(status_text, sizeof(status_text), "Opened folder");
+        snprintf(status_text, sizeof(status_text), "Opened folder");
         scan_directory();
+    } else if (app_picker_mode) {
+        if (has_suffix(entries[selected].name, ".app")) {
+            select_app_template(entries[selected].path);
+        } else {
+            snprintf(status_text, sizeof(status_text),
+                     "Select a .app file for the banner template.");
+        }
     } else if (has_suffix(entries[selected].name, ".png")) {
         if (preview_texture) {
             GRRLIB_FreeTexture(preview_texture);
@@ -369,8 +483,14 @@ static void enter_selected(void) {
         }
     } else if (has_suffix(entries[selected].name, ".wav")) {
         snprintf(status_text, sizeof(status_text), "WAV selected - audio preview is not available yet");
-    } else if (has_suffix(entries[selected].name, ".dol") || has_suffix(entries[selected].name, ".elf")) {
-        snprintf(status_text, sizeof(status_text), "Executable selected - launching is not enabled yet");
+    } else if (has_suffix(entries[selected].name, ".dol") ||
+               has_suffix(entries[selected].name, ".elf")) {
+        snprintf(selected_target, sizeof(selected_target), "%s",
+                 forwarder_relative_path(entries[selected].path));
+        snprintf(selected_target_name, sizeof(selected_target_name),
+                 "Target: %.110s", entries[selected].name);
+        target_selected = true;
+        begin_app_template_picker();
     } else {
         snprintf(status_text, sizeof(status_text), "Selected: %.100s", entries[selected].name);
     }
@@ -739,8 +859,15 @@ void wcc_draw_screen_content(void) {
                   (console_target ? "Wii U (vWii)" : "Nintendo Wii"));
         draw_text(42, 260, 12, C_MUTED, "Generated title ID");
         draw_text(190, 260, 15, C_BLUE, generated_title_id[0] ? generated_title_id : "----");
-        draw_text(42, 305, 12, C_TEXT, "The WAD will be saved to sd:/wad (or usb:/wad).");
-        draw_wrapped_text(42, 345, 11, C_MUTED, wad_status, 82, 2);
+        draw_text(42, 300, 12, C_MUTED, "Selected .app banner template");
+        draw_wrapped_text(42, 320, 11, C_TEXT,
+                          selected_app_file[0] ? selected_app_file : "No .app selected",
+                          82, 2);
+        draw_text(42, 360, 12, C_MUTED, "Output WAD path");
+        draw_wrapped_text(42, 378, 11, C_BLUE,
+                          output_wad_path[0] ? output_wad_path : "Not set",
+                          82, 2);
+        draw_wrapped_text(42, 410, 10, C_MUTED, wad_status, 92, 1);
     } else if (preview_active && preview_texture) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
@@ -794,8 +921,10 @@ static void draw_ui(void) {
         }
     }
     wcc_gui_set_footer(
-        creation_mode ? wad_status : target_selected ? selected_target_name : status_text,
+        creation_mode ? wad_status : app_picker_mode ? "Choose the .app banner template" :
+        target_selected ? selected_target_name : status_text,
         creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" :
+        app_picker_mode ? "A Select .app   B Back   1 Switch SD/USB   HOME Exit" :
         detail_mode ? "A Select target   B Back   HOME Exit" :
         preview_active ? "B Close preview   HOME Exit" :
         "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
@@ -845,15 +974,15 @@ int main(int argc, char **argv) {
     if (!fatInitDefault()) {
         snprintf(status_text, sizeof(status_text), "Storage init failed. Check FAT32 SD/USB.");
     } else {
-        snprintf(current_path, sizeof(current_path), "sd:/apps/");
-        snprintf(device_name, sizeof(device_name), "SD APPS");
+        snprintf(current_path, sizeof(current_path), "sd:/");
+        snprintf(device_name, sizeof(device_name), "SD CARD");
         scan_directory();
         if (entry_count == 0) {
-            snprintf(current_path, sizeof(current_path), "usb1:/apps/");
-            snprintf(device_name, sizeof(device_name), "USB APPS");
+            snprintf(current_path, sizeof(current_path), "usb1:/");
+            snprintf(device_name, sizeof(device_name), "USB DEVICE");
             scan_directory();
             if (entry_count == 0) {
-                snprintf(current_path, sizeof(current_path), "usb:/apps/");
+                snprintf(current_path, sizeof(current_path), "usb:/");
                 scan_directory();
             }
         }
@@ -896,8 +1025,19 @@ int main(int argc, char **argv) {
         if (down & WPAD_BUTTON_B) {
             if (creation_mode) {
                 creation_mode = false;
+                app_picker_mode = true;
+                snprintf(current_path, sizeof(current_path), "%s",
+                         device_root_for_path(selected_app_file));
+                scan_directory();
+                snprintf(status_text, sizeof(status_text), "Choose a different .app template.");
+            } else if (app_picker_mode) {
+                app_picker_mode = false;
                 target_selected = false;
-                snprintf(status_text, sizeof(status_text), "Choose a Homebrew application.");
+                selected_target[0] = 0;
+                selected_target_name[0] = 0;
+                snprintf(current_path, sizeof(current_path), "%s",
+                         device_root_for_path(current_path));
+                scan_directory();
             } else if (detail_mode) {
                 detail_mode = 0;
             } else if (preview_active) {
@@ -910,9 +1050,7 @@ int main(int argc, char **argv) {
                 active_tab = 0;
             } else if (!strcmp(current_path, "sd:/") ||
                        !strcmp(current_path, "usb:/") ||
-                       !strcmp(current_path, "sd:/apps/") ||
-                       !strcmp(current_path, "usb1:/apps/") ||
-                       !strcmp(current_path, "usb:/apps/")) {
+                       !strcmp(current_path, "usb1:/")) {
                 switch_device();
             } else {
                 go_up();
@@ -939,17 +1077,7 @@ int main(int argc, char **argv) {
                          "Target: %.110s", detail_title);
                 target_selected = true;
                 detail_mode = 0;
-                creation_mode = true;
-                make_title_id(selected_target, console_target < 0 ? 0 : console_target,
-                              generated_title_id);
-                if (console_target < 0) {
-                    snprintf(wad_status, sizeof(wad_status),
-                             "Console not detected. Press 1 to choose Wii or vWii.");
-                } else {
-                    snprintf(wad_status, sizeof(wad_status),
-                             "Ready to create a %s forwarder WAD.",
-                             console_target ? "vWii" : "Wii");
-                }
+                begin_app_template_picker();
             }
         } else if (!preview_active && active_tab == 0) {
             if ((down & WPAD_BUTTON_UP) && selected > 0) selected--;
@@ -968,11 +1096,7 @@ int main(int argc, char **argv) {
                 scan_directory();
             }
             if (down & WPAD_BUTTON_MINUS) {
-                if (!strncmp(current_path, "sd:/", 4))
-                    snprintf(current_path, sizeof(current_path), "sd:/apps/");
-                else
-                    snprintf(current_path, sizeof(current_path), "usb1:/apps/");
-                scan_directory();
+                switch_device();
             }
         } else if (!preview_active && active_tab == 1 && (down & WPAD_BUTTON_A)) {
             active_tab = 0;
