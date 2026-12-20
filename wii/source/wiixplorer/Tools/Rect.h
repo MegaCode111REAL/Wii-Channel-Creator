@@ -5,15 +5,15 @@ template<class T>
 class Rect
 {
 public:
-	Rect<T>()
+	Rect()
 		: fx1(0), fy1(0), fx2(0), fy2(0)
 	{}
 	
-	Rect<T>(const Rect &r)
+	Rect(const Rect &r)
 		: fx1(r.fx1), fy1(r.fy1), fx2(r.fx2), fy2(r.fy2)
 	{}
 
-	Rect<T>(T x, T y, T x2, T y2)
+	Rect(T x, T y, T x2, T y2)
 		: fx1(x), fy1(y), fx2(x2), fy2(y2)
 	{}
 	
