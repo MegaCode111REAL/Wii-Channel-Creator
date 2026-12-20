@@ -30,7 +30,6 @@ int screenwidth = 640;
 int screenheight = 480;
 
 static GuiFrame *wccRootFrame = 0;
-static GuiText *wccTransientTextRenderer = 0;
 static GuiTrigger wccInputTrigger;
 
 static void wcc_copy_text(char *destination, size_t capacity, const char *source)
@@ -131,21 +130,12 @@ extern "C" void wcc_gui_draw_circle(float x, float y, float radius, u32 rgba)
 extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 rgba,
                                   const char *value)
 {
-    GXColor color = (GXColor){
-        (u8)((rgba >> 24) & 0xff),
-        (u8)((rgba >> 16) & 0xff),
-        (u8)((rgba >> 8) & 0xff),
-        (u8)(rgba & 0xff)
-    };
-    if (!wccTransientTextRenderer)
-        wccTransientTextRenderer = new (std::nothrow) GuiText("", (int)size, color);
-    if (!wccTransientTextRenderer)
+    if (!value || !value[0] || size == 0)
         return;
-    wccTransientTextRenderer->SetPosition(x, y);
-    wccTransientTextRenderer->SetFontSize((int)size);
-    wccTransientTextRenderer->SetColor(color);
-    wccTransientTextRenderer->SetText(value ? value : "");
-    wccTransientTextRenderer->Draw();
+
+    /* Avoid allocating/freeing a wide string for every label on every frame.
+     * GRRLIB's system-font path is already initialized by GRRLIB_Init(). */
+    GRRLIB_PrintfSystemFont(x, y, value, size, rgba);
 }
 
 void Menu_DrawRectangle(float x, float y, float z, float width, float height,
@@ -526,8 +516,6 @@ extern "C" void wcc_gui_shutdown(void)
     wccKeyboard = 0;
     wccScreen = 0;
     wccRootFrame = 0;
-    delete wccTransientTextRenderer;
-    wccTransientTextRenderer = 0;
 }
 
 extern "C" void wcc_gui_keyboard_open(const char *initial)
