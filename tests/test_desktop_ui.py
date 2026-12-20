@@ -6,6 +6,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DesktopUiRegressionTests(unittest.TestCase):
+    def test_desktop_wizard_visual_system_has_clear_focus_and_step_hierarchy(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn('outline=FOCUS if self.focused else BORDER', source)
+        self.assertIn('self.entry.bind("<FocusIn>", self._focus_in, add="+")', source)
+        self.assertIn('text=f"STEP {self.step + 1} OF {len(STEP_NAMES)}"', source)
+        self.assertIn('text=STEP_NAMES[self.step].upper()', source)
+        self.assertIn('text="WII MENU  /  ASSET BUILDER"', source)
+        self.assertIn('highlightbackground="#d6e8f0"', source)
+        self.assertNotIn("def _animate_scanlines", source)
+
     def test_completed_wizard_steps_are_clickable(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
         self.assertIn("reachable = index <= self.step and not self.busy", source)
