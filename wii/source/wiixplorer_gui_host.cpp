@@ -1,24 +1,21 @@
 /*
  * Wii Channel Creator - WiiXplorer GUI framework host.
- *
- * This starts the original WiiXplorer GuiFrame/GuiElement lifecycle and
- * provides the renderer symbols expected by GuiFrame. WCC's current screen
- * content remains owned by the WCC screen while widgets are migrated into
- * this root frame incrementally.
+ * The WCC root frame owns the WiiXplorer element tree and runs its update /
+ * draw lifecycle. Screen-specific widgets are attached to this frame.
  */
 #include <grrlib.h>
 #include "GUI/gui_frame.h"
 #include "GUI/VideoOperations/video.h"
 
-extern "C" {
 static GuiFrame *wccRootFrame = 0;
+
 int screenwidth = 640;
 int screenheight = 480;
 u32 frameCount = 0;
 Mtx GXmodelView2D;
-class FreeTypeGX;
 FreeTypeGX *fontSystem = 0;
 
+extern "C" {
 void wcc_gui_init(void)
 {
     if (wccRootFrame)
@@ -46,6 +43,7 @@ void wcc_gui_shutdown(void)
     delete wccRootFrame;
     wccRootFrame = 0;
 }
+}
 
 /* The frame's dim-layer primitive is mapped to WCC's existing GX renderer. */
 void Menu_DrawRectangle(float x, float y, float z, float width, float height,
@@ -55,7 +53,6 @@ void Menu_DrawRectangle(float x, float y, float z, float width, float height,
     (void)gradient;
     if (!color || width <= 0 || height <= 0)
         return;
-    u32 rgba = RGBA(color->r, color->g, color->b, color->a);
+    const u32 rgba = RGBA(color->r, color->g, color->b, color->a);
     GRRLIB_Rectangle(x, y, width, height, rgba, filled ? 1 : 0);
-}
 }
