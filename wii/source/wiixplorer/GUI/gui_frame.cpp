@@ -15,7 +15,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  ****************************************************************************/
 #include "gui_frame.h"
-#include "Controls/Application.h"
 #include "VideoOperations/video.h"
 
 GuiFrame::GuiFrame(GuiFrame *p)
@@ -87,7 +86,10 @@ void GuiFrame::RemoveAll()
 
 void GuiFrame::Close()
 {
-	Application::Instance()->PushForDelete(this);
+    // WCC does not have WiiXplorer's global deferred-delete Application.
+    // Detach visibility/state now; the owning screen controls object lifetime.
+    SetState(STATE_CLOSED);
+    SetVisible(false);
 }
 
 void GuiFrame::DimBackground(bool d)
