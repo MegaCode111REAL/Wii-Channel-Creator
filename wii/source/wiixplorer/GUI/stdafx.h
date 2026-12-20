@@ -31,7 +31,4 @@ extern Mtx GXmodelView2D;
 #ifndef PI
 #define PI 3.14159265358979323846
 #endif
-#ifndef MAX_LINES_TO_DRAW
-#define MAX_LINES_TO_DRAW 10
-#endif
 #endif
