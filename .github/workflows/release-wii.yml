@@ -8,7 +8,6 @@ on:
     paths:
       - "wii/**"
       - "libwiiupdate"
-      - "apps-2/emptyslot/boot.dol"
       - "scripts/make_hbb_icon.py"
       - ".github/workflows/release-wii.yml"
       - "scripts/package_hbb.py"
@@ -39,11 +38,6 @@ jobs:
         run: |
           python -m py_compile devInit.py desktop/main.py desktop/project_tools.py desktop/channel_assets.py desktop/wad_tools.py desktop/banner_tools.py scripts/make_hbb_icon.py scripts/package_hbb.py scripts/extract_ani_cursor.py
           python -m unittest discover -s tests -v
-      - name: Extract embedded Wii and vWii WAD templates
-        run: |
-          python scripts/extract_forwarder_templates.py \
-            --input apps-2/emptyslot/boot.dol \
-            --output wii/data
       - name: Build native Wii application
         run: |
           docker run --rm -v "$PWD:/work" -w /work devkitpro/devkitppc:20261102 bash -lc '
