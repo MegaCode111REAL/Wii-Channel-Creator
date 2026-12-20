@@ -18,7 +18,8 @@
 #define GUI_IMAGE_H_
 
 #include "gui_element.h"
-#include "gui_imagedata.h"
+class GuiImageData;
+class GifImage;
 
 enum
 {
