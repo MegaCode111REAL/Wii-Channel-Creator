@@ -344,7 +344,6 @@ static void scan_directory(void);
 static const char *forwarder_relative_path(const char *full_path) {
     if (!strncmp(full_path, "sd:/", 4)) return full_path + 3;
     if (!strncmp(full_path, "usb1:/", 6)) return full_path + 5;
-    if (!strncmp(full_path, "usb:/", 5)) return full_path + 4;
     return full_path;
 }
 
@@ -368,7 +367,6 @@ static bool is_valid_homebrew_folder(const char *folder) {
 static const char *device_root_for_path(const char *path) {
     if (!strncmp(path, "sd:/", 4)) return "sd:/";
     if (!strncmp(path, "usb1:/", 6)) return "usb1:/";
-    if (!strncmp(path, "usb:/", 5)) return "usb:/";
     return "sd:/";
 }
 
@@ -491,8 +489,7 @@ static void scan_directory(void) {
 static void go_up(void) {
     size_t len = strlen(current_path);
     char *last;
-    if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb:/") ||
-        !strcmp(current_path, "usb1:/")) return;
+    if (!strcmp(current_path, "sd:/") || !strcmp(current_path, "usb1:/")) return;
     while (len > 4 && current_path[len-1] == '/') current_path[--len] = 0;
     last = strrchr(current_path, '/');
     if (last && last >= current_path + 4) last[1] = 0;
@@ -503,12 +500,6 @@ static void go_up(void) {
 static void switch_device(void) {
     if (!strncmp(current_path, "sd:/", 4)) {
         snprintf(current_path, sizeof(current_path), "usb1:/");
-        DIR *probe = opendir(current_path);
-        if (probe) {
-            closedir(probe);
-        } else {
-            snprintf(current_path, sizeof(current_path), "usb:/");
-        }
         snprintf(device_name, sizeof(device_name), "USB DEVICE");
     } else {
         snprintf(current_path, sizeof(current_path), "sd:/");
@@ -1087,10 +1078,6 @@ int main(int argc, char **argv) {
             snprintf(current_path, sizeof(current_path), "usb1:/");
             snprintf(device_name, sizeof(device_name), "USB DEVICE");
             scan_directory();
-            if (entry_count == 0) {
-                snprintf(current_path, sizeof(current_path), "usb:/");
-                scan_directory();
-            }
         }
     }
 
@@ -1199,7 +1186,6 @@ int main(int argc, char **argv) {
             } else if (active_tab == 1) {
                 active_tab = 0;
             } else if (!strcmp(current_path, "sd:/") ||
-                       !strcmp(current_path, "usb:/") ||
                        !strcmp(current_path, "usb1:/")) {
                 switch_device();
             } else {
