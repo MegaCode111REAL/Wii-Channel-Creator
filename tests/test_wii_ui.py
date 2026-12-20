@@ -79,6 +79,19 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("No file will be written", main)
         self.assertNotIn("Press A to create the forwarder WAD.", main)
 
+    def test_home_artwork_is_not_covered_by_opaque_fallbacks(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        button_start = main.index("static void draw_home_menu_button(int index)")
+        button_end = main.index("void wcc_draw_home_menu_overlay", button_start)
+        buttons = main[button_start:button_end]
+        self.assertIn("if (hm_button && hm_button->data)", buttons)
+        self.assertIn("if (hm_close && hm_close->data)", buttons)
+        self.assertIn("if (hm_wiimote && hm_wiimote->data)", main)
+        self.assertIn("if (hm_battery_bar && hm_battery && hm_battery_bar->data && hm_battery->data)", main)
+        self.assertIn("if (top && top->data)", main)
+        self.assertIn("if (bottom && bottom->data)", main)
+        self.assertNotIn("wcc_gui_draw_rect(left_x, button_y, HOME_BUTTON_W, HOME_BUTTON_H, RGBA(250, 253, 255, alpha), 1);\n        wcc_gui_draw_rect(left_x", buttons)
+
     def test_home_strips_use_original_wiixplorer_left_alignment(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn("draw_home_texture_alpha(top, 0.0f, top_y", main)
