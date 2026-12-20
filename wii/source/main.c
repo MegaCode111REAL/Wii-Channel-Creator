@@ -898,10 +898,10 @@ static void draw_home_menu_foreground(void) {
                                 368.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)alpha);
     } else {
-        wcc_gui_draw_rect(58, 382 + (int)(112.0f * (1.0f - t)),
-                          62, 98, RGBA(225, 238, 247, alpha), 1);
-        wcc_gui_draw_rect(77, 390 + (int)(112.0f * (1.0f - t)),
-                          24, 48, RGBA(35, 100, 145, alpha), 1);
+        wcc_gui_draw_rect(58, 368 + (int)(112.0f * (1.0f - t)),
+                          62, 112, RGBA(225, 238, 247, alpha), 1);
+        wcc_gui_draw_rect(77, 376 + (int)(112.0f * (1.0f - t)),
+                          24, 54, RGBA(35, 100, 145, alpha), 1);
     }
     for (i = 0; i < 4; ++i) {
         int x = 178 + i * 108;
