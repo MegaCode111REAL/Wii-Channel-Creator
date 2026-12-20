@@ -20,6 +20,29 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertGreaterEqual(host.count(white), 2)
         self.assertLess(host.index(white), host.index("wcc_draw_screen_content();"))
 
+    def test_pointer_and_dpad_share_wrapping_selection(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        self.assertIn("selected = selected <= 0 ? entry_count - 1 : selected - 1;", main)
+        self.assertIn("selected = selected + 1 >= entry_count ? 0 : selected + 1;", main)
+        self.assertIn("Pointer hover and D-pad operate on the same persistent selection.", main)
+        self.assertIn("A always activates the highlighted item, independent of IR position.", main)
+        self.assertIn("if (row >= 0 && row < entry_count) selected = row;", main)
+
+    def test_diagnostics_and_high_contrast_pointer_exist(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        self.assertIn('fopen("sd:/wcc.log", "a")', main)
+        self.assertIn('fopen("usb1:/wcc.log", "a")', main)
+        self.assertIn('wcc_log("HOME opened:', main)
+        self.assertIn("RGBA(70, 220, 255, 255)", main)
+        self.assertIn("wcc_log(\"scan complete:", main)
+
+    def test_workflow_stepper_and_file_icons_are_rendered(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        self.assertIn("draw_workflow_stepper(creation_mode ? 3 : 2);", main)
+        self.assertIn("static void draw_file_icon(", main)
+        self.assertIn("draw_file_icon(38, y + 2", main)
+        self.assertIn("Solid frame accents are intentional", main)
+
     def test_home_strips_use_original_wiixplorer_left_alignment(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn("draw_home_texture_alpha(top, 0.0f, top_y", main)
