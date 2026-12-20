@@ -10,6 +10,8 @@
 #include "GUI/gui_image.h"
 #include "GUI/VideoOperations/video.h"
 
+class WccPathKeyboard;
+
 static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
 static GuiElement *wccBaseBackground = 0;
@@ -194,7 +196,7 @@ public:
         refresh();
         SetVisible(true);
     }
-    bool active() const { return IsVisible(); }
+    bool active() const { return IsVisible() || result != 0; }
     int poll(char *out, size_t outSize) {
         if (result == 0) return 0;
         int completed = result;
