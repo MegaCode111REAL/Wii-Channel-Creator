@@ -729,6 +729,7 @@ static void switch_device(void) {
         snprintf(device_name, sizeof(device_name), "SD CARD");
     }
     scan_directory();
+    wcc_log("device switch complete: %s", current_path);
 }
 
 static void enter_selected(void) {
