@@ -969,17 +969,17 @@ static void draw_home_menu_foreground(void) {
     const f32 t = (f32)home_menu_anim / (f32)HOME_ANIM_FRAMES;
     const int alpha = (int)(255.0f * t);
     int i;
-    if (hm_wiimote) {
-        /* Original GuiElement placement: ALIGN_BOTTOM with y offset 232.
-         * 480 - 344 + 232 = 368 on the 640x480 Wii screen. */
-        draw_home_texture_alpha(hm_wiimote, 45.0f,
-                                368.0f + 112.0f * (1.0f - t),
-                                1.0f, (u8)alpha);
-    } else {
-        wcc_gui_draw_rect(58, 368 + (int)(112.0f * (1.0f - t)),
-                          62, 112, RGBA(225, 238, 247, alpha), 1);
-        wcc_gui_draw_rect(77, 376 + (int)(112.0f * (1.0f - t)),
-                          24, 54, RGBA(35, 100, 145, alpha), 1);
+    {
+        const int remote_y = 368 + (int)(112.0f * (1.0f - t));
+        if (hm_wiimote)
+            draw_home_texture_alpha(hm_wiimote, 45.0f, (f32)remote_y, 1.0f, (u8)alpha);
+        /* Visible vector remote fallback/outline, regardless of PNG renderer. */
+        draw_round_rect(54, remote_y + 4, 72, 108, 12, RGBA(18, 53, 76, alpha));
+        draw_round_rect(58, remote_y + 8, 64, 100, 10, RGBA(235, 244, 249, alpha));
+        wcc_gui_draw_circle(90, remote_y + 30, 8, RGBA(35, 103, 147, alpha));
+        wcc_gui_draw_circle(90, remote_y + 70, 12, RGBA(35, 103, 147, alpha));
+        wcc_gui_draw_rect(87, remote_y + 48, 6, 12, RGBA(35, 103, 147, alpha), 1);
+        wcc_gui_draw_circle(90, remote_y + 93, 4, RGBA(35, 103, 147, alpha));
     }
     for (i = 0; i < 4; ++i) {
         int x = 178 + i * 108;
@@ -997,16 +997,14 @@ static void draw_home_menu_foreground(void) {
             draw_home_texture_alpha(hm_battery_bar, (f32)battery_x,
                                     380.0f + 112.0f * (1.0f - t),
                                     1.0f, (u8)(connected ? alpha : alpha / 2));
-        else
-            wcc_gui_draw_rect(battery_x, 380 + (int)(112.0f * (1.0f - t)),
-                              38, 10, RGBA(220, 240, 250, connected ? alpha : alpha / 2), 1);
         if (hm_battery)
             draw_home_texture_alpha(hm_battery, (f32)(battery_x + 2),
                                     376.0f + 112.0f * (1.0f - t),
                                     1.0f, (u8)(connected ? alpha : alpha / 2));
-        else
-            wcc_gui_draw_rect(battery_x + 2, 376 + (int)(112.0f * (1.0f - t)),
-                              30, 20, RGBA(245, 250, 255, connected ? alpha : alpha / 2), 1);
+        wcc_gui_draw_rect(battery_x, 380 + (int)(112.0f * (1.0f - t)),
+                          38, 10, RGBA(220, 240, 250, connected ? alpha : alpha / 2), 1);
+        wcc_gui_draw_rect(battery_x + 2, 376 + (int)(112.0f * (1.0f - t)),
+                          30, 20, RGBA(245, 250, 255, connected ? alpha : alpha / 2), 1);
         if (connected && level > 0) {
             wcc_gui_draw_rect(battery_x + 12,
                              (int)(386 + 112.0f * (1.0f - t)),
@@ -1500,6 +1498,14 @@ int main(int argc, char **argv) {
         u32 down = WPAD_ButtonsDown(0);
         const u16 pad_down = PAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
+        if (wd && wd->ir.valid) {
+            if (!wcc_pointer_was_valid)
+                wcc_log("pointer IR active at %.1f,%.1f", wd->ir.x, wd->ir.y);
+            wcc_pointer_was_valid = 1;
+        } else if (wcc_pointer_was_valid) {
+            wcc_log("pointer IR lost");
+            wcc_pointer_was_valid = 0;
+        }
         if (pad_down & PAD_BUTTON_A) down |= WPAD_BUTTON_A;
         if (pad_down & PAD_BUTTON_B) down |= WPAD_BUTTON_B;
         if (pad_down & PAD_BUTTON_UP) down |= WPAD_BUTTON_UP;
