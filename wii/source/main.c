@@ -85,8 +85,6 @@ static GRRLIB_texImg *preview_texture = NULL;
 static char selected_target[PATH_SIZE] = "";
 static char selected_target_name[128] = "";
 static bool target_selected = false;
-static bool custom_banner_selected = false;
-static char custom_banner_path[PATH_SIZE] = "";
 static bool creation_mode = false;
 static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
 static char generated_title_id[5] = "";
@@ -143,91 +141,29 @@ static bool write_output(const char *path, const u8 *data, u32 size) {
     return ok;
 }
 
-static uint8_t *read_file_alloc(const char *path, uint32_t *out_size) {
-    FILE *file;
-    long length;
-    uint8_t *data;
-    if (!path || !path[0] || !out_size) return NULL;
-    file = fopen(path, "rb");
-    if (!file) return NULL;
-    if (fseek(file, 0, SEEK_END) != 0 || (length = ftell(file)) <= 0 ||
-        (unsigned long)length > 0xFFFFFFFFul || fseek(file, 0, SEEK_SET) != 0) {
-        fclose(file);
-        return NULL;
-    }
-    data = (uint8_t *)malloc((size_t)length);
-    if (!data) {
-        fclose(file);
-        return NULL;
-    }
-    if (fread(data, 1, (size_t)length, file) != (size_t)length) {
-        free(data);
-        fclose(file);
-        return NULL;
-    }
-    fclose(file);
-    *out_size = (uint32_t)length;
-    return data;
-}
-
 static const char *create_forwarder_wad(void) {
     if (!target_selected || !selected_target[0]) return "Select a Homebrew app first.";
     if (console_target < 0) return "Console type is unknown. Press 1 to choose Wii or vWii.";
-
     const u8 *template_data = console_target ? vwii_wad : wii_wad;
     u32 template_size = console_target ? vwii_wad_size : wii_wad_size;
-    u8 *banner_data = NULL;
-    u32 banner_size = 0;
-    u32 capacity = template_size;
-    u32 output_size = template_size;
-    u8 *wad;
-    const char *error;
-
-    if (custom_banner_selected) {
-        banner_data = read_file_alloc(custom_banner_path, &banner_size);
-        if (!banner_data)
-            return "Could not read the selected project's 00000000.app.";
-        if (banner_size < 0x644 ||
-            memcmp(banner_data + 0x80, "IMET", 4) != 0 ||
-            banner_data[0x640] != 0x55 || banner_data[0x641] != 0xAA ||
-            banner_data[0x642] != 0x38 || banner_data[0x643] != 0x2D) {
-            free(banner_data);
-            return "The selected 00000000.app is not a valid WCC banner container.";
-        }
-        if (banner_size > 0xFFFFFFFFu - template_size - 0x10000u) {
-            free(banner_data);
-            return "Custom banner is too large for the available WAD address space.";
-        }
-        capacity = template_size + banner_size + 0x10000u;
-    }
-
-    wad = (u8 *)memalign(32, capacity);
-    if (!wad) {
-        free(banner_data);
-        return "Not enough memory for the WAD template and custom banner.";
-    }
+    u8 *wad = memalign(32, template_size);
+    if (!wad) return "Not enough memory for the WAD template.";
     memcpy(wad, template_data, template_size);
     make_title_id(selected_target, console_target, generated_title_id);
-    error = wad_retarget_with_banner(wad, template_size, capacity,
-                                     selected_target, generated_title_id,
-                                     banner_data, banner_size, &output_size);
-    free(banner_data);
-    if (error) {
-        free(wad);
-        return error;
-    }
+    const char *error = wad_retarget(wad, template_size, selected_target, generated_title_id);
+    if (error) { free(wad); return error; }
 
     char folder[32] = "sd:/wad";
     char output[PATH_SIZE];
     mkdir(folder, 0777);
     snprintf(output, sizeof(output), "%s/WCC-%s%s.wad", folder, generated_title_id,
              console_target ? "-vWii" : "");
-    if (!write_output(output, wad, output_size)) {
+    if (!write_output(output, wad, template_size)) {
         snprintf(folder, sizeof(folder), "usb:/wad");
         mkdir(folder, 0777);
         snprintf(output, sizeof(output), "%s/WCC-%s%s.wad", folder, generated_title_id,
                  console_target ? "-vWii" : "");
-        if (!write_output(output, wad, output_size)) {
+        if (!write_output(output, wad, template_size)) {
             free(wad);
             return "Could not write to sd:/wad or usb:/wad.";
         }
@@ -793,8 +729,6 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 250, 12, C_MUTED, "Preparation status");
             draw_wrapped_text(42, 274, 12, C_TEXT, detail_line3, 78, 2);
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
-            draw_text(42, 356, 12, C_BLUE, "A  Use this project as the custom channel banner");
-            draw_text(42, 380, 11, C_MUTED, "Includes its generated banner.bin, icon.bin and sound.bin.");
         }
     } else if (creation_mode) {
         draw_text(42, 111, 20, C_NAVY, "Create forwarder channel");
@@ -805,7 +739,7 @@ void wcc_draw_screen_content(void) {
                   (console_target ? "Wii U (vWii)" : "Nintendo Wii"));
         draw_text(42, 260, 12, C_MUTED, "Generated title ID");
         draw_text(190, 260, 15, C_BLUE, generated_title_id[0] ? generated_title_id : "----");
-        draw_text(42, 305, 12, C_TEXT, custom_banner_selected ? "Custom banner: selected project 00000000.app" : "Banner: use the template default (select a project to customise).");
+        draw_text(42, 305, 12, C_TEXT, "The WAD will be saved to sd:/wad (or usb:/wad).");
         draw_wrapped_text(42, 345, 11, C_MUTED, wad_status, 82, 2);
     } else if (preview_active && preview_texture) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
@@ -817,7 +751,6 @@ void wcc_draw_screen_content(void) {
         draw_text(45, 210, 13, C_TEXT, "Folders with boot.dol or boot.elf are selectable.");
         draw_text(45, 252, 13, C_TEXT, "Open an app folder, then press A to select it.");
         draw_text(45, 278, 13, C_TEXT, "The executable becomes the forwarder target.");
-        draw_text(45, 304, 12, C_BLUE, "Optional: choose a prepared project first to customise channel art.");
         draw_text(45, 336, 12, C_MUTED, target_selected ? selected_target : "No forwarder target selected.");
     }
 
@@ -863,7 +796,6 @@ static void draw_ui(void) {
     wcc_gui_set_footer(
         creation_mode ? wad_status : target_selected ? selected_target_name : status_text,
         creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" :
-        detail_mode == 2 ? "A Use custom banner   B Back   HOME Exit" :
         detail_mode ? "A Select target   B Back   HOME Exit" :
         preview_active ? "B Close preview   HOME Exit" :
         "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
@@ -995,44 +927,28 @@ int main(int argc, char **argv) {
             }
         } else if (detail_mode) {
             if (down & WPAD_BUTTON_A) {
-                if (detail_mode == 2) {
-                    char candidate[PATH_SIZE];
-                    snprintf(candidate, sizeof(candidate), "%s/00000000.app", detail_path);
-                    if (!has_file(detail_path, "00000000.app")) {
-                        snprintf(status_text, sizeof(status_text),
-                                 "Project has no generated 00000000.app banner content.");
-                    } else {
-                        snprintf(custom_banner_path, sizeof(custom_banner_path), "%s", candidate);
-                        custom_banner_selected = true;
-                        snprintf(status_text, sizeof(status_text),
-                                 "Custom channel banner selected: %.70s", detail_title);
-                        detail_mode = 0;
-                    }
-                } else {
-                    char executable[PATH_SIZE];
-                    if (has_file(detail_path, "boot.dol"))
-                        snprintf(executable, sizeof(executable), "%s/boot.dol", detail_path);
-                    else
-                        snprintf(executable, sizeof(executable), "%s/boot.elf", detail_path);
+                char executable[PATH_SIZE];
+                if (has_file(detail_path, "boot.dol"))
+                    snprintf(executable, sizeof(executable), "%s/boot.dol", detail_path);
+                else
+                    snprintf(executable, sizeof(executable), "%s/boot.elf", detail_path);
 
-                    snprintf(selected_target, sizeof(selected_target), "%s",
-                             forwarder_relative_path(executable));
-                    snprintf(selected_target_name, sizeof(selected_target_name),
-                             "Target: %.110s", detail_title);
-                    target_selected = true;
-                    detail_mode = 0;
-                    creation_mode = true;
-                    make_title_id(selected_target, console_target < 0 ? 0 : console_target,
-                                  generated_title_id);
-                    if (console_target < 0) {
-                        snprintf(wad_status, sizeof(wad_status),
-                                 "Console not detected. Press 1 to choose Wii or vWii.");
-                    } else {
-                        snprintf(wad_status, sizeof(wad_status),
-                                 "Ready to create a %s forwarder WAD%s.",
-                                 console_target ? "vWii" : "Wii",
-                                 custom_banner_selected ? " with custom banner" : "");
-                    }
+                snprintf(selected_target, sizeof(selected_target), "%s",
+                         forwarder_relative_path(executable));
+                snprintf(selected_target_name, sizeof(selected_target_name),
+                         "Target: %.110s", detail_title);
+                target_selected = true;
+                detail_mode = 0;
+                creation_mode = true;
+                make_title_id(selected_target, console_target < 0 ? 0 : console_target,
+                              generated_title_id);
+                if (console_target < 0) {
+                    snprintf(wad_status, sizeof(wad_status),
+                             "Console not detected. Press 1 to choose Wii or vWii.");
+                } else {
+                    snprintf(wad_status, sizeof(wad_status),
+                             "Ready to create a %s forwarder WAD.",
+                             console_target ? "vWii" : "Wii");
                 }
             }
         } else if (!preview_active && active_tab == 0) {
