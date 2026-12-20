@@ -314,7 +314,7 @@ public:
         const int y = GetTop();
         if (kind == 4) {
             wcc_gui_draw_text(x + 18, y + 6, 14,
-                                    RGBA(91, 123, 142, 255));
+                              RGBA(91, 123, 142, 255), label);
             return;
         }
         if (selected) {
@@ -335,13 +335,13 @@ public:
                              RGBA(160, 207, 231, 255), 0);
         }
         wcc_gui_draw_text(x + 43, y + 6, 13,
-                                RGBA(34, 67, 88, 255));
+                          RGBA(34, 67, 88, 255), label);
         if (kind == 2)
             wcc_gui_draw_text(x + 465, y + 7, 10,
-                                    RGBA(43, 139, 102, 255));
+                              RGBA(43, 139, 102, 255), "PROJECT");
         else if (kind == 1)
             wcc_gui_draw_text(x + 473, y + 7, 10,
-                                    RGBA(0, 139, 205, 255));
+                              RGBA(0, 139, 205, 255), "APP");
         UpdateEffects();
     }
 };
