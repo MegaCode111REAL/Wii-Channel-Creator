@@ -79,6 +79,7 @@ typedef struct {
 
 static BrowserEntry entries[MAX_ITEMS];
 static int entry_count = 0;
+static bool scan_truncated = false;
 static int selected = 0;
 static int scroll_offset = 0;
 static char current_path[PATH_SIZE] = "sd:/";
@@ -89,6 +90,7 @@ static bool show_hidden = false;
 static bool preview_active = false;
 static GRRLIB_texImg *preview_texture = NULL;
 static char selected_target[PATH_SIZE] = "";
+static char selected_target_device[8] = "sd:/";
 static char selected_target_name[128] = "";
 static bool target_selected = false;
 static bool creation_mode = false;
@@ -140,14 +142,20 @@ static int detect_console_target(void) {
     return ((*(vu32 *)0xCD8005A0 >> 16) == 0xCAFE) ? 1 : 0;
 }
 
-static bool copy_stream(FILE *source, FILE *destination) {
+static bool copy_stream_exact(FILE *source, FILE *destination, unsigned long expected_size) {
     u8 buffer[8192];
-    size_t count;
-    while ((count = fread(buffer, 1, sizeof(buffer), source)) > 0) {
-        if (fwrite(buffer, 1, count, destination) != count)
+    unsigned long copied = 0;
+    while (copied < expected_size) {
+        unsigned long remaining = expected_size - copied;
+        size_t request = remaining < sizeof(buffer) ? (size_t)remaining : sizeof(buffer);
+        size_t count = fread(buffer, 1, request, source);
+        if (count == 0 || fwrite(buffer, 1, count, destination) != count)
             return false;
+        copied += (unsigned long)count;
     }
-    return ferror(source) == 0 && ferror(destination) == 0;
+    if (ferror(source) || ferror(destination) || fgetc(source) != EOF || ferror(source))
+        return false;
+    return fflush(destination) == 0;
 }
 
 
@@ -210,25 +218,70 @@ static void load_installed_version(const char *argv0) {
 
 static bool has_suffix(const char *name, const char *suffix);
 
+static u32 read_be32(const unsigned char *p) {
+    return ((u32)p[0] << 24) | ((u32)p[1] << 16) |
+           ((u32)p[2] << 8) | (u32)p[3];
+}
+
+/* Validate the U8 header and root node table rather than accepting a magic
+ * byte sequence that merely happens to occur somewhere in the .app. */
+static bool valid_u8_archive_at(const unsigned char *archive, size_t available) {
+    u32 root_offset, header_size, data_offset, root_type, root_count;
+    unsigned long long table_end;
+    if (!archive || available < 0x20 ||
+        read_be32(archive) != 0x55AA382D)
+        return false;
+
+    root_offset = read_be32(archive + 4);
+    header_size = read_be32(archive + 8);
+    data_offset = read_be32(archive + 12);
+    if (root_offset < 0x20 || header_size < 12 ||
+        root_offset > available || header_size > available - root_offset ||
+        data_offset < root_offset + header_size || data_offset > available)
+        return false;
+
+    root_type = read_be32(archive + root_offset);
+    root_count = read_be32(archive + root_offset + 8);
+    table_end = (unsigned long long)root_offset +
+                (unsigned long long)root_count * 12ULL;
+    if ((root_type >> 24) != 1 || (root_type & 0x00FFFFFF) != 0 ||
+        root_count == 0 || table_end > (unsigned long long)root_offset + header_size)
+        return false;
+    return true;
+}
+
 static bool is_valid_channel_app(const char *path) {
     FILE *file;
     unsigned char header[0x1000];
     size_t got;
+    long file_size;
     bool has_imet = false, has_u8 = false;
     if (!path || !has_suffix(path, ".app"))
         return false;
     file = fopen(path, "rb");
     if (!file) return false;
+    if (fseek(file, 0, SEEK_END) != 0 ||
+        (file_size = ftell(file)) < 0x100 ||
+        fseek(file, 0, SEEK_SET) != 0) {
+        fclose(file);
+        return false;
+    }
     got = fread(header, 1, sizeof(header), file);
     fclose(file);
     if (got < 0x100) return false;
-    for (size_t i = 0; i + 4 <= got; ++i) {
-        if ((i == 0x40 || i == 0x80) && !memcmp(header + i, "IMET", 4))
-            has_imet = true;
-        if (i >= 0x100 && !memcmp(header + i, "\x55\xAA\x38\x2D", 4))
+
+    has_imet = (got >= 0x44 && !memcmp(header + 0x40, "IMET", 4)) ||
+               (got >= 0x84 && !memcmp(header + 0x80, "IMET", 4));
+    if (!has_imet) return false;
+
+    for (size_t i = 0x100; i + 0x20 <= got; ++i) {
+        if (read_be32(header + i) == 0x55AA382D &&
+            valid_u8_archive_at(header + i, (size_t)file_size - i)) {
             has_u8 = true;
+            break;
+        }
     }
-    return has_imet && has_u8;
+    return has_u8;
 }
 
 static bool make_directory_if_needed(const char *path) {
@@ -269,7 +322,51 @@ static bool ensure_output_parent(const char *output_path) {
     return make_directory_if_needed(parent);
 }
 
+static bool valid_export_path(const char *path) {
+    const char *relative;
+    size_t length;
+    if (!path) return false;
+    length = strlen(path);
+    if (length < 8 || length >= PATH_SIZE ||
+        (strncmp(path, "sd:/", 4) && strncmp(path, "usb1:/", 6)))
+        return false;
+    relative = path + (path[0] == 's' ? 4 : 6);
+    if (!*relative || relative[strlen(relative) - 1] == '/')
+        return false;
+
+    while (*relative) {
+        const char *start = relative;
+        size_t component_length;
+        while (*relative && *relative != '/') {
+            unsigned char ch = (unsigned char)*relative;
+            if (ch < 0x20 || ch == 0x7F || strchr("\\\\:*?\"<>|", ch))
+                return false;
+            ++relative;
+        }
+        component_length = (size_t)(relative - start);
+        if (component_length == 0 ||
+            (component_length == 1 && start[0] == '.') ||
+            (component_length == 2 && start[0] == '.' && start[1] == '.') ||
+            start[component_length - 1] == '.' ||
+            start[component_length - 1] == ' ')
+            return false;
+        if (*relative == '/') {
+            ++relative;
+            if (!*relative || *relative == '/')
+                return false;
+        }
+    }
+    return true;
+}
+
 static const char *export_channel_project(void) {
+    char output[PATH_SIZE], manifest_path[PATH_SIZE];
+    char temp_output[PATH_SIZE], temp_manifest[PATH_SIZE];
+    FILE *app_file = NULL, *app_output = NULL, *manifest = NULL;
+    bool copied = false, manifest_ok = false;
+    struct stat existing;
+    long app_length;
+
     if (!target_selected || !selected_target[0])
         return "Select a Homebrew app first.";
     if (console_target < 0)
@@ -278,52 +375,58 @@ static const char *export_channel_project(void) {
         return "Choose a banner .app file and export path first.";
     if (!is_valid_channel_app(selected_app_file))
         return "Selected .app is not a valid IMET/U8 channel banner file.";
-    if (!has_suffix(output_app_path, ".app"))
-        return "Export filename must end in .app.";
-
-    char output[PATH_SIZE];
-    char manifest_path[PATH_SIZE];
+    if (!has_suffix(output_app_path, ".app") || !valid_export_path(output_app_path))
+        return "Use a valid sd:/ or usb1:/ path ending in .app.";
     snprintf(output, sizeof(output), "%s", output_app_path);
-    if (strlen(output) + 5 >= sizeof(manifest_path))
-        return "Export path is too long for its project manifest.";
+    if (!strcasecmp(selected_app_file, output))
+        return "Choose a different export path so the source banner is preserved.";
+    if (strlen(output) + 5 >= sizeof(manifest_path) ||
+        strlen(output) + 9 >= sizeof(temp_output))
+        return "Export path is too long for temporary project files.";
     snprintf(manifest_path, sizeof(manifest_path), "%s.txt", output);
+    snprintf(temp_output, sizeof(temp_output), "%s.wcc-tmp", output);
+    snprintf(temp_manifest, sizeof(temp_manifest), "%s.wcc-tmp", manifest_path);
+
+    if (stat(output, &existing) == 0 || stat(manifest_path, &existing) == 0)
+        return "An export with that name already exists. Choose another filename.";
+    if (errno != ENOENT && (stat(output, &existing) != 0 || stat(manifest_path, &existing) != 0))
+        return "Could not safely check whether the export path is available.";
     if (!ensure_output_parent(output))
         return "Could not create the output folder on that device.";
 
-    if (!strcasecmp(selected_app_file, output))
-        return "Choose a different export path so the source banner is preserved.";
-    FILE *app_file = fopen(selected_app_file, "rb");
+    app_file = fopen(selected_app_file, "rb");
     if (!app_file)
         return "Could not open the selected banner .app.";
-    if (fseek(app_file, 0, SEEK_END) != 0) {
+    if (fseek(app_file, 0, SEEK_END) != 0 ||
+        (app_length = ftell(app_file)) < 0x644 ||
+        fseek(app_file, 0, SEEK_SET) != 0) {
         fclose(app_file);
-        return "Could not determine the selected .app size.";
-    }
-    long app_length = ftell(app_file);
-    if (app_length < 0x644 || (unsigned long)app_length > 0xFFFFFFFFUL) {
-        fclose(app_file);
-        return "Selected .app has an unsupported size.";
-    }
-    rewind(app_file);
-    FILE *app_output = fopen(output, "wb");
-    if (!app_output) {
-        fclose(app_file);
-        return "Could not open the banner export path for writing.";
-    }
-    bool copied = copy_stream(app_file, app_output);
-    if (fclose(app_file) != 0) copied = false;
-    if (fclose(app_output) != 0) copied = false;
-    if (!copied) {
-        remove(output);
-        return "Could not export the complete banner .app.";
+        return "Selected .app has an unsupported size or cannot be read.";
     }
 
-    FILE *manifest = fopen(manifest_path, "w");
-    if (!manifest) {
-        remove(output);
-        return "Could not create the channel project manifest.";
+    remove(temp_output);
+    remove(temp_manifest);
+    app_output = fopen(temp_output, "wb");
+    if (!app_output) {
+        fclose(app_file);
+        return "Could not create a temporary banner export.";
     }
-    fprintf(manifest,
+    copied = copy_stream_exact(app_file, app_output, (unsigned long)app_length);
+    if (fclose(app_file) != 0) copied = false;
+    app_file = NULL;
+    if (fclose(app_output) != 0) copied = false;
+    app_output = NULL;
+    if (!copied) {
+        remove(temp_output);
+        return "Could not export and verify the complete banner .app.";
+    }
+
+    manifest = fopen(temp_manifest, "w");
+    if (!manifest) {
+        remove(temp_output);
+        return "Could not create a temporary channel project manifest.";
+    }
+    manifest_ok = fprintf(manifest,
             "Wii Channel Creator project export\n"
             "Format: WCC-PROJECT-1\n"
             "Console target: %s\n"
@@ -332,13 +435,24 @@ static const char *export_channel_project(void) {
             "Banner app: %s\n"
             "Note: this is banner content and target metadata, not an installable WAD.\n",
             console_target ? "Wii U vWii" : "Nintendo Wii",
-            selected_target, selected_app_title, selected_app_file);
-    bool manifest_ok = ferror(manifest) == 0;
-    if (fclose(manifest) != 0) manifest_ok = false;
+            selected_target, selected_app_title, selected_app_file) >= 0;
+    if (ferror(manifest) || fclose(manifest) != 0) manifest_ok = false;
+    manifest = NULL;
     if (!manifest_ok) {
-        remove(output);
-        remove(manifest_path);
+        remove(temp_output);
+        remove(temp_manifest);
         return "Could not finish writing the channel project manifest.";
+    }
+
+    if (rename(temp_output, output) != 0) {
+        remove(temp_output);
+        remove(temp_manifest);
+        return "Could not move the completed banner into its final location.";
+    }
+    if (rename(temp_manifest, manifest_path) != 0) {
+        remove(output);
+        remove(temp_manifest);
+        return "Could not move the completed project manifest into its final location.";
     }
 
     snprintf(export_status, sizeof(export_status),
@@ -497,7 +611,7 @@ static void begin_app_template_picker(void) {
     selected_app_title[0] = 0;
     output_app_path[0] = 0;
     snprintf(current_path, sizeof(current_path), "%s",
-             device_root_for_path(selected_target));
+             selected_target_device);
     snprintf(device_name, sizeof(device_name), "%s",
              !strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE");
     scan_directory();
@@ -586,16 +700,23 @@ static void scan_directory(void) {
         snprintf(status_text, sizeof(status_text), "Cannot open %.100s", current_path);
         return;
     }
-    while ((de = readdir(dir)) != NULL && entry_count < MAX_ITEMS) {
+    scan_truncated = false;
+    while ((de = readdir(dir)) != NULL) {
         BrowserEntry *item;
         if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")) continue;
         if (!show_hidden && de->d_name[0] == '.') continue;
+        if (entry_count >= MAX_ITEMS) {
+            scan_truncated = true;
+            break;
+        }
         item = &entries[entry_count];
         memset(item, 0, sizeof(*item));
         snprintf(item->name, sizeof(item->name), "%s", de->d_name);
         if (!join_path(item->path, sizeof(item->path), current_path, de->d_name))
             continue;
-        item->is_dir = stat(item->path, &st) == 0 && S_ISDIR(st.st_mode);
+        if (stat(item->path, &st) != 0)
+            continue;
+        item->is_dir = S_ISDIR(st.st_mode);
         if (item->is_dir) {
             item->is_project = has_file(item->path, "project.json");
             item->is_homebrew = is_valid_homebrew_folder(item->path);
@@ -604,7 +725,8 @@ static void scan_directory(void) {
     }
     closedir(dir);
     qsort(entries, entry_count, sizeof(BrowserEntry), compare_entries);
-    snprintf(status_text, sizeof(status_text), "%d items", entry_count);
+    snprintf(status_text, sizeof(status_text), "%d items%s", entry_count,
+             scan_truncated ? " (more items not shown)" : "");
 }
 
 static void go_up(void) {
@@ -670,6 +792,8 @@ static void enter_selected(void) {
         snprintf(status_text, sizeof(status_text), "WAV selected - audio preview is not available yet");
     } else if (has_suffix(entries[selected].name, ".dol") ||
                has_suffix(entries[selected].name, ".elf")) {
+        snprintf(selected_target_device, sizeof(selected_target_device), "%s",
+                 device_root_for_path(entries[selected].path));
         snprintf(selected_target, sizeof(selected_target), "%s",
                  forwarder_relative_path(entries[selected].path));
         snprintf(selected_target_name, sizeof(selected_target_name),
@@ -751,6 +875,7 @@ static void draw_panel(int x, int y, int w, int h) {
 
 static int home_menu_anim = 0;       /* 0..50, matching WiiXplorer's effect duration */
 static bool home_menu_closing = false;
+static bool exit_requested = false;
 
 #define HOME_ANIM_FRAMES 20
 #define HOME_TOP_H 112
@@ -935,8 +1060,8 @@ static void activate_home_menu_selection(void) {
 
     if (home_menu_page == 1) {
         if (home_menu_selection == 0) {
+            exit_requested = true;
             close_home_menu();
-            exit(0);
         } else if (home_menu_selection == 1) {
             close_home_menu();
             SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
@@ -1246,6 +1371,8 @@ int main(int argc, char **argv) {
             handle_home_menu_input(down, wd);
             update_home_menu_animation();
             draw_ui();
+            if (exit_requested)
+                break;
             continue;
         }
 
@@ -1297,6 +1424,7 @@ int main(int argc, char **argv) {
                 app_picker_mode = false;
                 target_selected = false;
                 selected_target[0] = 0;
+                snprintf(selected_target_device, sizeof(selected_target_device), "sd:/");
                 selected_target_name[0] = 0;
                 snprintf(current_path, sizeof(current_path), "%s",
                          device_root_for_path(current_path));
@@ -1339,6 +1467,8 @@ int main(int argc, char **argv) {
                     continue;
                 }
 
+                snprintf(selected_target_device, sizeof(selected_target_device), "%s",
+                         device_root_for_path(detail_path));
                 snprintf(selected_target, sizeof(selected_target), "%s",
                          forwarder_relative_path(executable));
                 snprintf(selected_target_name, sizeof(selected_target_name),
@@ -1373,6 +1503,10 @@ int main(int argc, char **argv) {
         draw_ui();
     }
 
+    if (updater_started) {
+        WIIUPDATE_Cancel();
+        WIIUPDATE_Wait(-1);
+    }
     wcc_gui_shutdown();
     if (preview_texture) GRRLIB_FreeTexture(preview_texture);
     if (hm_top) GRRLIB_FreeTexture(hm_top);
