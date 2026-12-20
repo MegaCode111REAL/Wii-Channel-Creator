@@ -181,7 +181,7 @@ static bool normalize_boot_path(const char *argument, char *out, size_t out_size
         size_t component_length;
         while (*relative && *relative != '/') {
             unsigned char ch = (unsigned char)*relative;
-            if (ch < 0x20 || ch == 0x7f || ch == '\\\\' || ch == ':') {
+            if (ch < 0x20 || ch == 0x7f || ch == '\\' || ch == ':') {
                 out[0] = 0;
                 return false;
             }
