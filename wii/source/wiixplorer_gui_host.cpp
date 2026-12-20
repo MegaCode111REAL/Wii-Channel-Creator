@@ -28,11 +28,13 @@ static GuiElement *wccPreviewImage = 0;
 static GuiElement *wccBrowserRows[9] = { 0 };
 static GuiElement *wccScrollBar = 0;
 static GuiElement *wccBrowserPanel = 0;
+static GuiElement *wccContentPanel = 0;
 
 extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
 extern "C" void wcc_draw_home_menu_button(int index);
 extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
+extern "C" void wcc_draw_panel(int x, int y, int width, int height);
 
 
 class WccNavigationButton : public GuiButton {
@@ -135,6 +137,32 @@ public:
 
 
 
+
+
+class WccContentPanel : public GuiElement {
+public:
+    WccContentPanel() {
+        SetVisible(false);
+    }
+    void SetMode(int mode) {
+        if (mode == 1) {
+            SetPosition(22, 91);
+            SetSize(596, 324);
+            SetVisible(true);
+        } else if (mode == 2) {
+            SetPosition(22, 94);
+            SetSize(596, 300);
+            SetVisible(true);
+        } else {
+            SetVisible(false);
+        }
+    }
+    void Draw() {
+        if (IsVisible())
+            wcc_draw_panel(GetLeft(), GetTop(), GetWidth(), GetHeight());
+        UpdateEffects();
+    }
+};
 
 class WccBrowserPanel : public GuiElement {
     char device[32];
@@ -351,6 +379,8 @@ void wcc_gui_init(void)
     wccRootFrame->Append(wccScreenElement);
     wccPreviewImage = new WccPreviewImage();
     wccRootFrame->Append(wccPreviewImage);
+    wccContentPanel = new WccContentPanel();
+    wccRootFrame->Append(wccContentPanel);
     wccBrowserPanel = new WccBrowserPanel();
     wccRootFrame->Append(wccBrowserPanel);
     for (int i = 0; i < 9; ++i) {
@@ -408,6 +438,12 @@ void wcc_gui_set_active_tab(int tab)
         static_cast<WccNavigationButton *>(wccBrowseButton)->SetActive(tab == 0);
     if (wccAboutButton)
         static_cast<WccNavigationButton *>(wccAboutButton)->SetActive(tab == 1);
+}
+
+void wcc_gui_set_content_panel(int mode)
+{
+    if (wccContentPanel)
+        static_cast<WccContentPanel *>(wccContentPanel)->SetMode(mode);
 }
 
 void wcc_gui_set_browser_screen(int visible, const char *device, const char *path)
@@ -469,6 +505,8 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    if (wccRootFrame && wccContentPanel)
+        wccRootFrame->Remove(wccContentPanel);
     if (wccRootFrame && wccBrowserPanel)
         wccRootFrame->Remove(wccBrowserPanel);
     if (wccRootFrame && wccScrollBar)
@@ -506,6 +544,8 @@ void wcc_gui_shutdown(void)
     if (wccRootFrame && wccHelpLabel) wccRootFrame->Remove(wccHelpLabel);
     delete wccTransientTextRenderer;
     wccTransientTextRenderer = 0;
+    delete wccContentPanel;
+    wccContentPanel = 0;
     delete wccBrowserPanel;
     wccBrowserPanel = 0;
     delete wccScrollBar;
