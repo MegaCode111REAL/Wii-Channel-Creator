@@ -728,8 +728,6 @@ void wcc_draw_screen_content(void) {
         draw_text(42, 305, 12, C_TEXT, "The WAD will be saved to sd:/wad (or usb:/wad).");
         draw_wrapped_text(42, 345, 11, C_MUTED, wad_status, 82, 2);
     } else if (preview_active && preview_texture) {
-        GRRLIB_Rectangle(22, 91, 596, 324, C_WHITE, 1);
-        GRRLIB_Rectangle(22, 91, 596, 324, C_BORDER, 0);
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
     } else if (active_tab == 1) {
@@ -766,7 +764,7 @@ static void draw_ui(void) {
     wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
     wcc_gui_set_creation_mode(creation_mode);
     wcc_gui_set_content_panel(detail_mode || creation_mode ? 1 :
-                              active_tab == 1 ? 2 : 0);
+                              active_tab == 1 ? 2 : preview_active ? 3 : 0);
     wcc_gui_set_preview_texture(preview_texture);
     for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
         const int index = scroll_offset + slot;
