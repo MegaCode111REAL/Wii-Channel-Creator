@@ -24,6 +24,7 @@
 #include <ogc/system.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -216,6 +217,63 @@ static void load_installed_version(const char *argv0) {
     }
 }
 
+static bool is_valid_channel_app(const char *path) {
+    FILE *file;
+    unsigned char header[0x1000];
+    size_t got;
+    bool has_imet = false, has_u8 = false;
+    if (!path || !has_suffix(path, ".app"))
+        return false;
+    file = fopen(path, "rb");
+    if (!file) return false;
+    got = fread(header, 1, sizeof(header), file);
+    fclose(file);
+    if (got < 0x100) return false;
+    for (size_t i = 0; i + 4 <= got; ++i) {
+        if ((i == 0x40 || i == 0x80) && !memcmp(header + i, "IMET", 4))
+            has_imet = true;
+        if (i >= 0x100 && !memcmp(header + i, "\x55\xAA\x38\x2D", 4))
+            has_u8 = true;
+    }
+    return has_imet && has_u8;
+}
+
+static bool make_directory_if_needed(const char *path) {
+    struct stat st;
+    if (mkdir(path, 0777) == 0) return true;
+    if (errno == EEXIST && stat(path, &st) == 0 && S_ISDIR(st.st_mode))
+        return true;
+    return false;
+}
+
+static bool ensure_output_parent(const char *output_path) {
+    char parent[PATH_SIZE];
+    char *device_end;
+    char *slash;
+    if (!output_path || strlen(output_path) >= sizeof(parent))
+        return false;
+    if (strncmp(output_path, "sd:/", 4) && strncmp(output_path, "usb1:/", 6))
+        return false;
+    snprintf(parent, sizeof(parent), "%s", output_path);
+    slash = strrchr(parent, '/');
+    if (!slash) return false;
+    *slash = 0;
+    device_end = strstr(parent, ":/");
+    if (!device_end) return false;
+    device_end += 2;
+    for (char *p = device_end; *p; ++p) {
+        if (*p == '/') {
+            *p = 0;
+            if (!make_directory_if_needed(parent)) {
+                *p = '/';
+                return false;
+            }
+            *p = '/';
+        }
+    }
+    return make_directory_if_needed(parent);
+}
+
 static const char *create_forwarder_wad(void) {
     if (!target_selected || !selected_target[0]) return "Select a Homebrew app first.";
     if (console_target < 0) return "Console type is unknown. Press 1 to choose Wii or vWii.";
@@ -229,20 +287,23 @@ static const char *create_forwarder_wad(void) {
     if (error) { free(wad); return error; }
 
     char output[PATH_SIZE];
-    char parent[PATH_SIZE];
     if (!selected_app_file[0] || !output_wad_path[0]) {
         free(wad);
         return "Choose a .app banner template and output path first.";
     }
-    snprintf(output, sizeof(output), "%s", output_wad_path);
-    snprintf(parent, sizeof(parent), "%s", output);
-    char *slash = strrchr(parent, '/');
-    if (!slash) {
+    if (!is_valid_channel_app(selected_app_file)) {
         free(wad);
-        return "Output path must include a device and folder.";
+        return "Selected .app is not a valid IMET/U8 channel banner file.";
     }
-    *slash = 0;
-    mkdir(parent, 0777);
+    if (!has_suffix(output_wad_path, ".wad")) {
+        free(wad);
+        return "Output filename must end in .wad.";
+    }
+    snprintf(output, sizeof(output), "%s", output_wad_path);
+    if (!ensure_output_parent(output)) {
+        free(wad);
+        return "Could not create the output folder on that device.";
+    }
     if (!write_output(output, wad, template_size)) {
         free(wad);
         return "Could not write the WAD to the selected output path.";
@@ -390,7 +451,7 @@ static void begin_app_template_picker(void) {
 /* Read the English IMET title from a channel .app. Fall back to its filename. */
 static void read_app_title(const char *path, char *out, size_t out_size) {
     FILE *file;
-    unsigned char header[0x100];
+    unsigned char header[0x200];
     long imet = -1;
     size_t got;
     size_t used = 0;
