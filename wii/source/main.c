@@ -152,6 +152,59 @@ static bool copy_stream_exact(FILE *source, FILE *destination, unsigned long exp
 }
 
 
+static bool normalize_boot_path(const char *argument, char *out, size_t out_size) {
+    const char *relative;
+    size_t length;
+    if (!argument || !out || out_size == 0)
+        return false;
+
+    if (!strncmp(argument, "usb:/", 5)) {
+        if (snprintf(out, out_size, "usb1:/%s", argument + 5) >= (int)out_size)
+            return false;
+    } else if (!strncmp(argument, "sd:/", 4) ||
+               !strncmp(argument, "usb1:/", 6)) {
+        if (snprintf(out, out_size, "%s", argument) >= (int)out_size)
+            return false;
+    } else {
+        out[0] = 0;
+        return false;
+    }
+
+    length = strlen(out);
+    if (length < 12 || strcasecmp(out + length - 8, "boot.dol") != 0) {
+        out[0] = 0;
+        return false;
+    }
+    relative = out + (out[0] == 's' ? 4 : 6);
+    while (*relative) {
+        const char *component = relative;
+        size_t component_length;
+        while (*relative && *relative != '/') {
+            unsigned char ch = (unsigned char)*relative;
+            if (ch < 0x20 || ch == 0x7f || ch == '\\\\' || ch == ':') {
+                out[0] = 0;
+                return false;
+            }
+            ++relative;
+        }
+        component_length = (size_t)(relative - component);
+        if (component_length == 0 ||
+            (component_length == 1 && component[0] == '.') ||
+            (component_length == 2 && component[0] == '.' && component[1] == '.')) {
+            out[0] = 0;
+            return false;
+        }
+        if (*relative == '/') {
+            ++relative;
+            if (!*relative || *relative == '/') {
+                out[0] = 0;
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 static void load_installed_version(const char *argv0) {
     char version_path[PATH_SIZE];
     char *slash;
@@ -1471,14 +1524,21 @@ int main(int argc, char **argv) {
         static const char *const update_files[] = {
             "boot.dol", "meta.xml", "icon.png", "version.txt", NULL
         };
-        WIIUPDATE_SetAppPath(argc > 0 ? argv[0] : NULL);
-        WIIUPDATE_SetAssetName("WiiChannelCreator");
-        WIIUPDATE_SetUpdateFiles(update_files);
-        WIIUPDATE_SetUserAgent("WiiChannelCreator (https://github.com/MegaCode111REAL/Wii-Channel-Creator)");
-        load_installed_version(argc > 0 ? argv[0] : NULL);
-        updater_started = WIIUPDATE_Start("MegaCode111REAL",
-                                          "Wii-Channel-Creator",
-                                          installed_version) == 0;
+        char runtime_app_path[256];
+        if (argc > 0 && normalize_boot_path(argv[0], runtime_app_path,
+                                            sizeof(runtime_app_path))) {
+            WIIUPDATE_SetAppPath(runtime_app_path);
+            WIIUPDATE_SetAssetName("WiiChannelCreator");
+            WIIUPDATE_SetUpdateFiles(update_files);
+            WIIUPDATE_SetUserAgent("WiiChannelCreator (https://github.com/MegaCode111REAL/Wii-Channel-Creator)");
+            load_installed_version(runtime_app_path);
+            updater_started = WIIUPDATE_Start("MegaCode111REAL",
+                                              "Wii-Channel-Creator",
+                                              installed_version) == 0;
+        } else {
+            snprintf(status_text, sizeof(status_text),
+                     "Auto-updater unavailable: launch from an SD/USB boot.dol path.");
+        }
     }
 
     while (SYS_MainLoop()) {
