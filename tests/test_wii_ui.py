@@ -63,7 +63,7 @@ class WiiUiRegressionTests(unittest.TestCase):
 
     def test_workflow_stepper_and_file_icons_are_rendered(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
-        self.assertIn("draw_workflow_stepper(output_path_confirmed ? 4 : 3);", main)
+        self.assertIn("draw_workflow_stepper(creation_mode ? (output_path_confirmed ? 4 : 3)", main)
         self.assertIn("static void draw_file_icon(", main)
         self.assertIn("draw_file_icon(38, y + 2, icon_kind", main)
         self.assertIn("has_suffix(entries[index].name, \".dol\")", main)
