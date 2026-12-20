@@ -927,15 +927,8 @@ static bool exit_requested = false;
 
 static void draw_home_texture_alpha(GRRLIB_texImg *texture, f32 x, f32 y,
                                     f32 scale, u8 alpha) {
-    if (texture && texture->data) {
+    if (texture && texture->data)
         wcc_gui_draw_texture(texture, x, y, scale, scale, alpha);
-    } else {
-        /* Missing embedded art must not make HOME controls disappear. */
-        wcc_gui_draw_rect(x, y, 180.0f * scale, 48.0f * scale,
-                          RGBA(235, 245, 252, alpha), 1);
-        wcc_gui_draw_rect(x, y, 180.0f * scale, 2.0f * scale,
-                          RGBA(0, 115, 180, alpha), 1);
-    }
 }
 
 static void draw_home_menu_background(void) {
@@ -960,10 +953,26 @@ static void draw_home_menu_background(void) {
 
     wcc_gui_draw_rect(0, 0, 640, 480,
                      RGBA(0, 0, 0, (u8)(105.0f * t)), 1);
-    draw_home_texture_alpha(top_hover && hm_top_over ? hm_top_over : hm_top,
-                            0.0f, top_y, 1.0f, (u8)alpha);
-    draw_home_texture_alpha(bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom,
-                            0.0f, bottom_y, 1.0f, (u8)alpha);
+    {
+        GRRLIB_texImg *top = top_hover && hm_top_over ? hm_top_over : hm_top;
+        GRRLIB_texImg *bottom = bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom;
+        if (top)
+            draw_home_texture_alpha(top, 0.0f, top_y, 1.0f, (u8)alpha);
+        else {
+            wcc_gui_draw_rect(0, top_y, 640, HOME_TOP_H,
+                              RGBA(20, 80, 125, alpha), 1);
+            wcc_gui_draw_rect(0, top_y + HOME_TOP_H - 3, 640, 3,
+                              RGBA(235, 248, 255, alpha), 1);
+        }
+        if (bottom)
+            draw_home_texture_alpha(bottom, 0.0f, bottom_y, 1.0f, (u8)alpha);
+        else {
+            wcc_gui_draw_rect(0, bottom_y, 640, HOME_TOP_H,
+                              RGBA(20, 80, 125, alpha), 1);
+            wcc_gui_draw_rect(0, bottom_y, 640, 3,
+                              RGBA(235, 248, 255, alpha), 1);
+        }
+    }
     draw_text(30, (int)(40 - 24 * (1.0f - t)), 40,
               RGBA(255, 255, 255, alpha), heading);
 
@@ -973,9 +982,16 @@ static void draw_home_menu_foreground(void) {
     const f32 t = (f32)home_menu_anim / (f32)HOME_ANIM_FRAMES;
     const int alpha = (int)(255.0f * t);
     int i;
-    draw_home_texture_alpha(hm_wiimote, 45.0f,
-                            232.0f + 112.0f * (1.0f - t),
-                            1.0f, (u8)alpha);
+    if (hm_wiimote) {
+        draw_home_texture_alpha(hm_wiimote, 45.0f,
+                                232.0f + 112.0f * (1.0f - t),
+                                1.0f, (u8)alpha);
+    } else {
+        wcc_gui_draw_rect(58, 246 + (int)(112.0f * (1.0f - t)),
+                          62, 112, RGBA(225, 238, 247, alpha), 1);
+        wcc_gui_draw_rect(77, 254 + (int)(112.0f * (1.0f - t)),
+                          24, 54, RGBA(35, 100, 145, alpha), 1);
+    }
     for (i = 0; i < 4; ++i) {
         int x = 168 + i * 108;
         int battery_x = 204 + i * 108;
@@ -988,12 +1004,20 @@ static void draw_home_menu_foreground(void) {
         draw_text(x, (int)(392 + 112.0f * (1.0f - t)), 28,
                   RGBA(255, 255, 255, connected ? alpha : alpha / 2),
                   i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
-        draw_home_texture_alpha(hm_battery_bar, (f32)battery_x,
-                                388.0f + 112.0f * (1.0f - t),
-                                1.0f, (u8)(connected ? alpha : alpha / 2));
-        draw_home_texture_alpha(hm_battery, (f32)(battery_x + 2),
-                                384.0f + 112.0f * (1.0f - t),
-                                1.0f, (u8)(connected ? alpha : alpha / 2));
+        if (hm_battery_bar)
+            draw_home_texture_alpha(hm_battery_bar, (f32)battery_x,
+                                    388.0f + 112.0f * (1.0f - t),
+                                    1.0f, (u8)(connected ? alpha : alpha / 2));
+        else
+            wcc_gui_draw_rect(battery_x, 392 + (int)(112.0f * (1.0f - t)),
+                              38, 10, RGBA(220, 240, 250, connected ? alpha : alpha / 2), 1);
+        if (hm_battery)
+            draw_home_texture_alpha(hm_battery, (f32)(battery_x + 2),
+                                    384.0f + 112.0f * (1.0f - t),
+                                    1.0f, (u8)(connected ? alpha : alpha / 2));
+        else
+            wcc_gui_draw_rect(battery_x + 2, 386 + (int)(112.0f * (1.0f - t)),
+                              30, 20, RGBA(245, 250, 255, connected ? alpha : alpha / 2), 1);
         if (connected && level > 0) {
             wcc_gui_draw_rect(battery_x + 12,
                              (int)(394 + 112.0f * (1.0f - t)),
@@ -1027,8 +1051,12 @@ static void draw_home_menu_button(int index) {
     }
 
     if (index == 2) {
-        draw_home_texture_alpha(hm_close, (f32)close_x, top_y + close_y,
-                                1.0f, (u8)alpha);
+        if (hm_close)
+            draw_home_texture_alpha(hm_close, (f32)close_x, top_y + close_y,
+                                    1.0f, (u8)alpha);
+        else
+            wcc_gui_draw_rect(close_x, (int)(top_y + close_y),
+                              184, 56, RGBA(245, 250, 255, alpha), 1);
         draw_text(close_x + 55, (int)(top_y + close_y + 17), 28,
                   RGBA(35, 35, 35, alpha), "Close");
         return;
