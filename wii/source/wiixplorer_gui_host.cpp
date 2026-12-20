@@ -49,8 +49,8 @@ extern "C" void wcc_draw_header_background(void);
 
 /*
  * WCC's path-entry port of WiiXplorer's GuiKeyboard layout.
- * It uses the imported WiiXplorer GuiFrame/GuiButton/GuiText widgets and
- * the same four-row QWERTY arrangement, shift, backspace and space actions.
+ * It uses a modal WCC-owned input layer with WiiXplorer-style key layout.
+ * Input is handled directly so the modal cannot be blocked by the parent GUI.
  */
 class WccKeyboardKeyImage : public GuiImage {
     u32 fill;
@@ -88,7 +88,7 @@ class WccPathKeyboard {
             {30,88,38,36,"1",'1',0},{71,88,38,36,"2",'2',0},{112,88,38,36,"3",'3',0},
             {153,88,38,36,"4",'4',0},{194,88,38,36,"5",'5',0},{235,88,38,36,"6",'6',0},
             {276,88,38,36,"7",'7',0},{317,88,38,36,"8",'8',0},{358,88,38,36,"9",'9',0},
-            {399,88,38,36,"0",'0',0},{440,88,38,36,"- ",'-',0},{481,88,38,36,"=",'=',0},
+            {399,88,38,36,"0",'0',0},{440,88,38,36,"- ",'-',0},{481,88,38,36,":",':',0},
             {30,131,38,36,"q",'q',0},{71,131,38,36,"w",'w',0},{112,131,38,36,"e",'e',0},
             {153,131,38,36,"r",'r',0},{194,131,38,36,"t",'t',0},{235,131,38,36,"y",'y',0},
             {276,131,38,36,"u",'u',0},{317,131,38,36,"i",'i',0},{358,131,38,36,"o",'o',0},
@@ -173,6 +173,11 @@ public:
 
     void update(WPADData *remote, u16 padDown) {
         if (!visible) return;
+        if ((remote && (remote->btns_d & WPAD_BUTTON_B)) || (padDown & PAD_BUTTON_B)) {
+            result = -1;
+            visible = false;
+            return;
+        }
         int count = 0;
         const KeyDef *keys = layout(count);
         if (remote && remote->ir.valid) {
