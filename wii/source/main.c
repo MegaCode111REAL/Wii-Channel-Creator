@@ -140,13 +140,14 @@ static int detect_console_target(void) {
     return ((*(vu32 *)0xCD8005A0 >> 16) == 0xCAFE) ? 1 : 0;
 }
 
-static bool write_output(const char *path, const u8 *data, u32 size) {
-    FILE *file = fopen(path, "wb");
-    if (!file) return false;
-    bool ok = fwrite(data, 1, size, file) == size;
-    if (fclose(file) != 0) ok = false;
-    if (!ok) remove(path);
-    return ok;
+static bool copy_stream(FILE *source, FILE *destination) {
+    u8 buffer[8192];
+    size_t count;
+    while ((count = fread(buffer, 1, sizeof(buffer), source)) > 0) {
+        if (fwrite(buffer, 1, count, destination) != count)
+            return false;
+    }
+    return ferror(source) == 0 && ferror(destination) == 0;
 }
 
 
@@ -289,6 +290,8 @@ static const char *export_channel_project(void) {
     if (!ensure_output_parent(output))
         return "Could not create the output folder on that device.";
 
+    if (!strcasecmp(selected_app_file, output))
+        return "Choose a different export path so the source banner is preserved.";
     FILE *app_file = fopen(selected_app_file, "rb");
     if (!app_file)
         return "Could not open the selected banner .app.";
@@ -302,23 +305,18 @@ static const char *export_channel_project(void) {
         return "Selected .app has an unsupported size.";
     }
     rewind(app_file);
-    u8 *app_data = memalign(32, (u32)app_length);
-    if (!app_data) {
+    FILE *app_output = fopen(output, "wb");
+    if (!app_output) {
         fclose(app_file);
-        return "Not enough memory to read the selected .app.";
+        return "Could not open the banner export path for writing.";
     }
-    if (fread(app_data, 1, (u32)app_length, app_file) != (u32)app_length) {
-        free(app_data);
-        fclose(app_file);
-        return "Could not read the complete selected .app.";
+    bool copied = copy_stream(app_file, app_output);
+    if (fclose(app_file) != 0) copied = false;
+    if (fclose(app_output) != 0) copied = false;
+    if (!copied) {
+        remove(output);
+        return "Could not export the complete banner .app.";
     }
-    fclose(app_file);
-
-    if (!write_output(output, app_data, (u32)app_length)) {
-        free(app_data);
-        return "Could not export the banner .app to the selected path.";
-    }
-    free(app_data);
 
     FILE *manifest = fopen(manifest_path, "w");
     if (!manifest) {
