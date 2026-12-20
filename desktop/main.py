@@ -486,9 +486,18 @@ class Creator:
             self.card, text="", bg=WHITE, fg=MUTED, font=(FONT, 9),
         )
         selection_status.pack(anchor="w", pady=(4, 0))
+        clear_audio_button = None
+        if variable is self.audio:
+            clear_audio_button = ttk.Button(
+                row, text="Clear", style="Wii.TButton",
+                command=lambda: None,
+            )
+            clear_audio_button.pack(side="right", padx=(6, 0))
 
         def refresh_selection(_event=None):
             value = variable.get().strip()
+            if clear_audio_button is not None:
+                clear_audio_button.configure(state="normal" if value else "disabled")
             if not value:
                 if variable is self.audio:
                     selection_status.configure(
@@ -514,6 +523,10 @@ class Creator:
         def choose_and_refresh():
             original_callback()
             refresh_selection()
+        if clear_audio_button is not None:
+            clear_audio_button.configure(
+                command=lambda: (variable.set(""), refresh_selection())
+            )
         # Keep the file dialog and the inline status in sync.
         for child in row.winfo_children():
             if isinstance(child, ttk.Button):
