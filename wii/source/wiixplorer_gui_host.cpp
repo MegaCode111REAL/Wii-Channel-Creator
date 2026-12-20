@@ -61,6 +61,14 @@ static void wcc_draw_raw_texture(const u8 *image, int texWidth, int texHeight,
     if (x2 <= x1 || y2 <= y1)
         return;
 
+    /* CPU-loaded image buffers must be visible to GX before sampling. */
+    if (format == GX_TF_RGBA8)
+        DCFlushRange((void *)image, (u32)texWidth * (u32)texHeight * 4u);
+    else if (format == GX_TF_RGB565 || format == GX_TF_RGB5A3)
+        DCFlushRange((void *)image, (u32)texWidth * (u32)texHeight * 2u);
+    else if (format == GX_TF_I8 || format == GX_TF_IA4)
+        DCFlushRange((void *)image, (u32)texWidth * (u32)texHeight);
+
     memset(&texture, 0, sizeof(texture));
     texture.w = (u32)texWidth;
     texture.h = (u32)texHeight;
