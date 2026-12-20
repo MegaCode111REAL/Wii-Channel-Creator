@@ -828,7 +828,7 @@ static void draw_panel(int x, int y, int w, int h);
 static void draw_workflow_stepper(int current) {
     static const char *const labels[] = {"TARGET", "BANNER", "OUTPUT", "CREATE"};
     const int centers[] = {92, 244, 396, 548};
-    const int y = 91;
+    const int y = 82;
     for (int i = 0; i < 3; ++i)
         wcc_gui_draw_rect(centers[i] + 13, y - 2, centers[i + 1] - centers[i] - 26,
                           3, i + 1 < current ? C_GREEN : C_BORDER, 1);
@@ -840,10 +840,9 @@ static void draw_workflow_stepper(int current) {
         wcc_gui_draw_circle(centers[i], y, active ? 13 : 10, fill);
         char number[2] = {(char)('1' + i), 0};
         draw_text(centers[i] - 4, y - 6, 11, ink, number);
-        draw_text(centers[i] - 29, 111, 9,
+        draw_text(centers[i] - 29, 99, 9,
                   active ? C_NAVY : C_MUTED, labels[i]);
     }
-    wcc_gui_draw_rect(24, 126, 592, 2, RGBA(220, 234, 242, 255), 1);
 }
 
 static void draw_file_icon(int x, int y, int kind, bool selected_row) {
