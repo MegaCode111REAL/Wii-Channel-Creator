@@ -685,15 +685,15 @@ static void draw_wrapped_text(int x, int y, unsigned size, u32 color,
 
 static void draw_round_rect(int x, int y, int w, int h, int radius, u32 color) {
     if (radius < 1) {
-        GRRLIB_Rectangle(x, y, w, h, color, 1);
+        wcc_gui_draw_rect(x, y, w, h, color, 1);
         return;
     }
-    GRRLIB_Rectangle(x + radius, y, w - radius * 2, h, color, 1);
-    GRRLIB_Rectangle(x, y + radius, w, h - radius * 2, color, 1);
-    GRRLIB_Circle(x + radius, y + radius, radius, color, 1);
-    GRRLIB_Circle(x + w - radius, y + radius, radius, color, 1);
-    GRRLIB_Circle(x + radius, y + h - radius, radius, color, 1);
-    GRRLIB_Circle(x + w - radius, y + h - radius, radius, color, 1);
+    wcc_gui_draw_rect(x + radius, y, w - radius * 2, h, color, 1);
+    wcc_gui_draw_rect(x, y + radius, w, h - radius * 2, color, 1);
+    wcc_gui_draw_circle(x + radius, y + radius, radius, color, 1);
+    wcc_gui_draw_circle(x + w - radius, y + radius, radius, color, 1);
+    wcc_gui_draw_circle(x + radius, y + h - radius, radius, color, 1);
+    wcc_gui_draw_circle(x + w - radius, y + h - radius, radius, color, 1);
 }
 
 static void draw_panel(int x, int y, int w, int h);
@@ -713,9 +713,9 @@ static void draw_gradient_header(void) {
     for (y = 0; y < 70; y++) {
         int g = 151 - (y * 49 / 70);
         int b = 211 - (y * 48 / 70);
-        GRRLIB_Rectangle(0, y, 640, 1, RGBA(0, g, b, 255), 1);
+        wcc_gui_draw_rect(0, y, 640, 1, RGBA(0, g, b, 255), 1);
     }
-    GRRLIB_Rectangle(0, 68, 640, 2, RGBA(255, 255, 255, 130), 1);
+    wcc_gui_draw_rect(0, 68, 640, 2, RGBA(255, 255, 255, 130), 1);
 }
 
 static void draw_panel(int x, int y, int w, int h) {
@@ -734,8 +734,7 @@ static bool home_menu_closing = false;
 static void draw_home_texture_alpha(GRRLIB_texImg *texture, f32 x, f32 y,
                                     f32 scale, u8 alpha) {
     if (texture)
-        GRRLIB_DrawImg(x, y, texture, 0, scale, scale,
-                       RGBA(255, 255, 255, alpha));
+        wcc_gui_draw_texture(texture, x, y, scale, scale, alpha);
 }
 
 static void draw_home_menu_background(void) {
@@ -758,7 +757,7 @@ static void draw_home_menu_background(void) {
     else if (home_menu_page == 2)
         heading = "Power";
 
-    GRRLIB_Rectangle(0, 0, 640, 480,
+    wcc_gui_draw_rect(0, 0, 640, 480,
                      RGBA(0, 0, 0, (u8)(105.0f * t)), 1);
     draw_home_texture_alpha(top_hover && hm_top_over ? hm_top_over : hm_top,
                             0.0f, top_y, 1.0f, (u8)alpha);
@@ -795,7 +794,7 @@ static void draw_home_menu_foreground(void) {
                                 384.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)(connected ? alpha : alpha / 2));
         if (connected && level > 0) {
-            GRRLIB_Rectangle(battery_x + 12,
+            wcc_gui_draw_rect(battery_x + 12,
                              (int)(394 + 112.0f * (1.0f - t)),
                              level * 5, 5, RGBA(75, 210, 110, alpha), 1);
         }
@@ -1024,8 +1023,8 @@ void wcc_draw_screen_content(void) {
                           82, 2);
         draw_text(350, 266, 12, C_MUTED, "OUTPUT .APP PATH - SELECT TO EDIT");
         /* Clearly outlined editable field in the right column. */
-        GRRLIB_Rectangle(346, 284, 270, 58, C_BORDER, 1);
-        GRRLIB_Rectangle(349, 287, 264, 52, C_WHITE, 1);
+        wcc_gui_draw_rect(346, 284, 270, 58, C_BORDER, 1);
+        wcc_gui_draw_rect(349, 287, 264, 52, C_WHITE, 1);
         draw_wrapped_text(358, 300, 11, C_BLUE,
                           output_app_path[0] ? output_app_path : "Tap here to choose a save path",
                           43, 2);
@@ -1051,7 +1050,7 @@ void wcc_draw_screen_content(void) {
 static void draw_wii_pointer_overlay(void) {
     WPADData *wd = WPAD_Data(0);
     if (wii_cursor && wd && wd->ir.valid) {
-        GRRLIB_DrawImg(wd->ir.x - 12.0f, wd->ir.y - 10.0f,
+        wcc_gui_draw_texture(wd->ir.x - 12.0f, wd->ir.y - 10.0f,
                        wii_cursor, 0, 0.5f, 0.5f, C_WHITE);
     }
 }
@@ -1063,9 +1062,9 @@ static void draw_update_popup(const wiiupdate_popup *popup) {
         return;
 
     /* Modal panel is drawn after the WiiXplorer frame and before the Wii pointer. */
-    GRRLIB_Rectangle(0, 0, 640, 480, RGBA(0, 34, 58, 190), 1);
-    GRRLIB_Rectangle(48, 142, 544, 196, C_BORDER, 1);
-    GRRLIB_Rectangle(52, 146, 536, 188, C_WHITE, 1);
+    wcc_gui_draw_rect(0, 0, 640, 480, RGBA(0, 34, 58, 190), 1);
+    wcc_gui_draw_rect(48, 142, 544, 196, C_BORDER, 1);
+    wcc_gui_draw_rect(52, 146, 536, 188, C_WHITE, 1);
 
     wcc_gui_draw_text(78, 166, 19, C_NAVY,
                       popup->title ? popup->title : "Software update");
@@ -1077,8 +1076,8 @@ static void draw_update_popup(const wiiupdate_popup *popup) {
         progress_width = popup->progress;
         if (progress_width < 0) progress_width = 0;
         if (progress_width > 100) progress_width = 100;
-        GRRLIB_Rectangle(78, 273, 484, 13, C_BORDER, 1);
-        GRRLIB_Rectangle(80, 275, 480 * progress_width / 100, 9,
+        wcc_gui_draw_rect(78, 273, 484, 13, C_BORDER, 1);
+        wcc_gui_draw_rect(80, 275, 480 * progress_width / 100, 9,
                          C_BLUE, 1);
     }
 
