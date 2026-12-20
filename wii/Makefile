@@ -11,7 +11,7 @@ SOURCES := source source/wiixplorer/GUI
 INCLUDES := source/wiixplorer source/wiixplorer/GUI
 DATA := data data/wiixplorer
 
-CFLAGS = -g -O2 -Wall -Wextra $(MACHDEP) $(INCLUDE)
+CFLAGS = -g -O2 -Wall -Wextra -Werror $(MACHDEP) $(INCLUDE)
 CXXFLAGS = $(CFLAGS) -std=gnu++11
 LDFLAGS = -g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 
