@@ -44,6 +44,8 @@ void wcc_gui_set_browser_screen(int visible, const char *device, const char *pat
 void wcc_gui_set_preview_texture(void *texture);
 void wcc_gui_set_home_menu_state(int open, int selection);
 void wcc_gui_set_creation_mode(int visible);
+void wcc_gui_set_content_panel(int mode);
+void wcc_draw_panel(int x, int y, int width, int height);
 void wcc_draw_screen_content(void);
 void wcc_draw_home_menu_overlay(void);
 void wcc_draw_home_menu_button(int index);
@@ -414,6 +416,10 @@ static void draw_round_rect(int x, int y, int w, int h, int radius, u32 color) {
     GRRLIB_Circle(x + w - radius, y + h - radius, radius, color, 1);
 }
 
+void wcc_draw_panel(int x, int y, int width, int height) {
+    draw_panel(x, y, width, height);
+}
+
 static void draw_gradient_header(void) {
     int y;
     for (y = 0; y < 70; y++) {
@@ -688,7 +694,6 @@ void wcc_draw_screen_content(void) {
     draw_gradient_header();
 
     if (detail_mode != 0) {
-        draw_panel(22, 91, 596, 324);
         draw_text(42, 111, 20, C_NAVY, detail_mode == 1 ? "Homebrew application" : "Prepared media project");
         draw_text(42, 144, 17, C_TEXT, detail_title);
         if (detail_mode == 1) {
@@ -729,7 +734,6 @@ void wcc_draw_screen_content(void) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
     } else if (active_tab == 1) {
-        draw_panel(22, 94, 596, 300);
         draw_text(45, 119, 19, C_NAVY, "About this application");
         draw_text(45, 158, 13, C_TEXT, "Choose a Homebrew application from sd:/apps/.");
         draw_text(45, 184, 13, C_TEXT, "Press 1 to switch to usb1:/apps/.");
@@ -762,6 +766,8 @@ static void draw_ui(void) {
     wcc_gui_set_browser_screen(browser_visible, device_name, current_path);
     wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
     wcc_gui_set_creation_mode(creation_mode);
+    wcc_gui_set_content_panel(detail_mode || creation_mode ? 1 :
+                              active_tab == 1 ? 2 : 0);
     wcc_gui_set_preview_texture(preview_texture);
     for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
         const int index = scroll_offset + slot;
