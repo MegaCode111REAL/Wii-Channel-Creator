@@ -50,7 +50,8 @@ class WiiUiRegressionTests(unittest.TestCase):
         pointer = main[start:end]
         self.assertIn("if (wii_cursor && wii_cursor->data)", pointer)
         self.assertIn("} else {", pointer)
-        self.assertIn("wcc_gui_draw_texture(wii_cursor", pointer)
+        self.assertIn("wcc_gui_draw_texture(wii_cursor, x - 20.0f, y - 6.0f", pointer)
+        self.assertIn("0.5f, 0.5f, 255", pointer)
         self.assertIn("RGBA(70, 220, 255, 255)", pointer)
 
     def test_diagnostics_and_high_contrast_pointer_exist(self):
