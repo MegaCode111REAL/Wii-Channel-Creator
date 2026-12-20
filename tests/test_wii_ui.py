@@ -38,7 +38,7 @@ class WiiUiRegressionTests(unittest.TestCase):
 
     def test_workflow_stepper_and_file_icons_are_rendered(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
-        self.assertIn("draw_workflow_stepper(creation_mode ? 3 : 2);", main)
+        self.assertIn("draw_workflow_stepper(3);", main)
         self.assertIn("static void draw_file_icon(", main)
         self.assertIn("draw_file_icon(38, y + 2", main)
         self.assertIn("Solid frame accents are intentional", main)
