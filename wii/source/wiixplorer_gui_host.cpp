@@ -165,6 +165,9 @@ public:
     {
         if (!IsVisible())
             return;
+        /* GRRLIB starts with a black framebuffer. Establish the light WCC
+         * canvas every frame so dark body text is readable on every screen. */
+        wcc_gui_draw_rect(0, 0, 640, 480, RGBA(255, 255, 255, 255), 1);
         wcc_draw_header_background();
         wcc_draw_screen_content();
         wcc_draw_home_menu_overlay();
@@ -497,6 +500,7 @@ extern "C" void wcc_gui_draw(void)
     }
 
     /* Keep the application usable if allocating the GUI frame failed. */
+    wcc_gui_draw_rect(0, 0, 640, 480, RGBA(255, 255, 255, 255), 1);
     wcc_draw_header_background();
     wcc_draw_screen_content();
     wcc_draw_home_menu_overlay();
