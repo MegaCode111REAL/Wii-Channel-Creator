@@ -905,8 +905,24 @@ static bool exit_requested = false;
 
 static void draw_home_texture_alpha(GRRLIB_texImg *texture, f32 x, f32 y,
                                     f32 scale, u8 alpha) {
-    if (texture && texture->data)
+    static GRRLIB_texImg *logged[16];
+    static int logged_count = 0;
+    if (texture && texture->data) {
+        bool seen = false;
+        for (int i = 0; i < logged_count; ++i)
+            if (logged[i] == texture) seen = true;
+        if (!seen && logged_count < 16) {
+            logged[logged_count++] = texture;
+            wcc_log("HOME draw texture=%p size=%ux%u format=%u at %.1f,%.1f scale=%.2f",
+                    (void*)texture, (unsigned)texture->w, (unsigned)texture->h,
+                    (unsigned)texture->format, x, y, scale);
+        }
         wcc_gui_draw_texture(texture, x, y, scale, scale, alpha);
+    } else if (!texture) {
+        wcc_log("HOME draw skipped: texture pointer is NULL at %.1f,%.1f", x, y);
+    } else {
+        wcc_log("HOME draw skipped: texture data is NULL at %.1f,%.1f", x, y);
+    }
 }
 
 static void draw_home_menu_background(void) {
@@ -1551,9 +1567,14 @@ int main(int argc, char **argv) {
                     (void*)hm_button, (void*)hm_close, (void*)hm_wiimote, (void*)hm_battery,
                     (void*)hm_battery_bar, (void*)wii_cursor);
             if (hm_top) wcc_log("HOME top: %ux%u fmt=%u", (unsigned)hm_top->w, (unsigned)hm_top->h, (unsigned)hm_top->format);
+            if (hm_top_over) wcc_log("HOME top hover: %ux%u fmt=%u", (unsigned)hm_top_over->w, (unsigned)hm_top_over->h, (unsigned)hm_top_over->format);
             if (hm_bottom) wcc_log("HOME bottom: %ux%u fmt=%u", (unsigned)hm_bottom->w, (unsigned)hm_bottom->h, (unsigned)hm_bottom->format);
+            if (hm_bottom_over) wcc_log("HOME bottom hover: %ux%u fmt=%u", (unsigned)hm_bottom_over->w, (unsigned)hm_bottom_over->h, (unsigned)hm_bottom_over->format);
             if (hm_button) wcc_log("HOME button: %ux%u fmt=%u", (unsigned)hm_button->w, (unsigned)hm_button->h, (unsigned)hm_button->format);
+            if (hm_close) wcc_log("HOME close: %ux%u fmt=%u", (unsigned)hm_close->w, (unsigned)hm_close->h, (unsigned)hm_close->format);
             if (hm_wiimote) wcc_log("HOME remote: %ux%u fmt=%u", (unsigned)hm_wiimote->w, (unsigned)hm_wiimote->h, (unsigned)hm_wiimote->format);
+            if (hm_battery) wcc_log("HOME battery: %ux%u fmt=%u", (unsigned)hm_battery->w, (unsigned)hm_battery->h, (unsigned)hm_battery->format);
+            if (hm_battery_bar) wcc_log("HOME battery bar: %ux%u fmt=%u", (unsigned)hm_battery_bar->w, (unsigned)hm_battery_bar->h, (unsigned)hm_battery_bar->format);
             home_menu_open = true;
             home_menu_closing = false;
             home_menu_anim = 0;
