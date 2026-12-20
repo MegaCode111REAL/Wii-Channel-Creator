@@ -14,6 +14,8 @@ static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
 static GuiElement *wccHomeMenuLayer = 0;
 static GuiElement *wccHomeButtons[3] = { 0, 0, 0 };
+static GuiElement *wccCreateButton = 0;
+static GuiElement *wccSwitchConsoleButton = 0;
 static GuiElement *wccBrowseButton = 0;
 static GuiElement *wccAboutButton = 0;
 static GuiTrigger wccInputTrigger;
@@ -203,6 +205,34 @@ public:
 };
 
 
+
+class WccActionButton : public GuiButton {
+    const char *label;
+    bool primary;
+public:
+    WccActionButton(int x, int y, int width, const char *text, bool isPrimary)
+        : GuiButton(width, 30), label(text), primary(isPrimary) {
+        SetPosition(x, y);
+        SetVisible(false);
+    }
+    void Draw() {
+        if (!IsVisible())
+            return;
+        const int x = GetLeft();
+        const int y = GetTop();
+        const u32 fill = primary ? RGBA(0, 119, 184, 255) :
+                                   RGBA(247, 253, 255, 255);
+        const u32 ink = primary ? RGBA(255, 255, 255, 255) :
+                                  RGBA(0, 75, 125, 255);
+        GRRLIB_Rectangle(x, y + 1, GetWidth(), GetHeight(),
+                         RGBA(160, 207, 231, 255), 1);
+        GRRLIB_Rectangle(x + 1, y, GetWidth() - 2, GetHeight() - 1,
+                         fill, 1);
+        wcc_gui_draw_text(x + 10, y + 8, 12, ink, label);
+        UpdateEffects();
+    }
+};
+
 class WccHomeMenuButton : public GuiButton {
     int index;
 public:
@@ -269,6 +299,10 @@ void wcc_gui_init(void)
     wccAboutButton = new WccNavigationButton(520, 18, 96, "ABOUT");
     wccRootFrame->Append(wccBrowseButton);
     wccRootFrame->Append(wccAboutButton);
+    wccCreateButton = new WccActionButton(42, 382, 180, "CREATE WAD  (A)", true);
+    wccSwitchConsoleButton = new WccActionButton(238, 382, 160, "SWITCH CONSOLE (1)", false);
+    wccRootFrame->Append(wccCreateButton);
+    wccRootFrame->Append(wccSwitchConsoleButton);
     wccTitleLabel = new WccTextElement(24, 14, 23, RGBA(255, 255, 255, 255), "Wii Channel Creator");
     wccSubtitleLabel = new WccTextElement(25, 43, 11, RGBA(224, 246, 255, 255), "FORWARDER TARGET SELECT");
     wccStatusLabel = new WccTextElement(24, 444, 12, RGBA(91, 123, 142, 255), "");
@@ -283,6 +317,14 @@ void wcc_gui_init(void)
         wccHomeButtons[i] = new WccHomeMenuButton(i);
         wccRootFrame->Append(wccHomeButtons[i]);
     }
+}
+
+void wcc_gui_set_creation_mode(int visible)
+{
+    if (wccCreateButton)
+        wccCreateButton->SetVisible(visible != 0);
+    if (wccSwitchConsoleButton)
+        wccSwitchConsoleButton->SetVisible(visible != 0);
 }
 
 void wcc_gui_set_home_menu_state(int open, int selection)
@@ -366,6 +408,13 @@ void wcc_gui_shutdown(void)
         delete wccBrowserRows[i];
         wccBrowserRows[i] = 0;
     }
+    if (wccRootFrame && wccCreateButton)
+        wccRootFrame->Remove(wccCreateButton);
+    if (wccRootFrame && wccSwitchConsoleButton)
+        wccRootFrame->Remove(wccSwitchConsoleButton);
+    delete wccCreateButton;
+    delete wccSwitchConsoleButton;
+    wccCreateButton = wccSwitchConsoleButton = 0;
     if (wccRootFrame && wccBrowseButton)
         wccRootFrame->Remove(wccBrowseButton);
     if (wccRootFrame && wccAboutButton)
