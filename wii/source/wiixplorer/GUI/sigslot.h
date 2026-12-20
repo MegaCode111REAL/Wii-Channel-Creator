@@ -1,15 +1,11 @@
 /****************************************************************************
- * sigslot.h - Public domain signal/slot library by Sarah Thompson (2002).
- * Imported as a dependency of WiiXplorer's customized libwiigui.
+ * Minimal single-threaded signal/slot implementation for WiiXplorer GUI.
+ * API-compatible subset used by GuiElement, GuiFrame and GuiButton.
  ****************************************************************************/
 #ifndef SIGSLOT_H__
 #define SIGSLOT_H__
-#include <set>
-#include <list>
-#define _SIGSLOT_SINGLE_THREADED
-#ifndef SIGSLOT_DEFAULT_MT_POLICY
-#define SIGSLOT_DEFAULT_MT_POLICY single_threaded
-#endif
+#include <vector>
+#include <functional>
 namespace sigslot {
 class single_threaded {
 public:
@@ -17,27 +13,29 @@ public:
     virtual void lock() {}
     virtual void unlock() {}
 };
-template<class P> class has_slots;
-template<class P> class lock_block {
-    P *mutex;
+template<class P = single_threaded> class has_slots : public P {};
+template<typename... Args, class P = single_threaded>
+class signal {
+    typedef std::function<void(Args...)> slot_type;
+    std::vector<slot_type> slots;
 public:
-    explicit lock_block(P *p): mutex(p) { mutex->lock(); }
-    ~lock_block() { mutex->unlock(); }
+    signal() {}
+    signal(const signal &) = delete;
+    signal &operator=(const signal &) = delete;
+    template<class Dest>
+    void connect(Dest *dest, void (Dest::*method)(Args...)) {
+        if (!dest || !method) return;
+        slots.push_back([dest, method](Args... args) { (dest->*method)(args...); });
+    }
+    void emit(Args... args) {
+        for (typename std::vector<slot_type>::iterator it = slots.begin(); it != slots.end(); ++it)
+            (*it)(args...);
+    }
+    void operator()(Args... args) { emit(args...); }
+    bool connected() const { return !slots.empty(); }
 };
-template<class P> class has_slots : public P {
-    typedef std::set<class _signal_base<P>*> sender_set;
-    sender_set senders;
-public:
-    void signal_connect(class _signal_base<P>* s) { senders.insert(s); }
-    void signal_disconnect(class _signal_base<P>* s) { senders.erase(s); }
-    virtual ~has_slots() {}
-};
-template<class P> class _signal_base : public P {
-public:
-    virtual void slot_disconnect(has_slots<P>*) = 0;
-};
-template<class P> class signal0 : public _signal_base<P> {
-    struct connection { has_slots<P>* target; void (has_slots<P>::*method)(); };
-};
+template<class A, class P = single_threaded> class signal1 : public signal<A, P> {};
+template<class A, class B, class P = single_threaded> class signal2 : public signal<A, B, P> {};
+template<class A, class B, class C, class P = single_threaded> class signal3 : public signal<A, B, C, P> {};
 }
 #endif
