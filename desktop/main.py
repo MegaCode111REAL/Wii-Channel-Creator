@@ -397,14 +397,34 @@ class Creator:
             self._field_label("Save finished project in")
             row = tk.Frame(self.card, bg=WHITE)
             row.pack(fill="x")
-            RoundedEntry(
+            output_field = RoundedEntry(
                 row, textvariable=self.output, font=(FONT, 11),
                 relief="solid", bd=1,
-            ).pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
+            )
+            output_field.pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
             ttk.Button(
                 row, text="Browse…", style="Wii.TButton",
                 command=self._pick_output,
             ).pack(side="right")
+            output_status = tk.Label(
+                self.card, text="", bg=WHITE, fg=MUTED, font=(FONT, 9),
+            )
+            output_status.pack(anchor="w", pady=(5, 0))
+            def refresh_output_status(_event=None):
+                value = self.output.get().strip()
+                if not value:
+                    output_status.configure(text="Choose where to save the project.", fg="#b04444")
+                    return
+                folder = Path(value).expanduser()
+                if folder.exists() and not folder.is_dir():
+                    output_status.configure(text="This path exists but is not a folder.", fg="#b04444")
+                elif folder.is_dir():
+                    output_status.configure(text="✓ Existing output folder selected.", fg="#23845b")
+                else:
+                    output_status.configure(text="New output folder will be created when you build.", fg=BLUE)
+            output_field.entry.bind("<KeyRelease>", refresh_output_status)
+            output_field.entry.bind("<FocusOut>", refresh_output_status)
+            refresh_output_status()
             self._info(
                 "What gets created",
                 "A project folder containing the three Wii channel components, the finished "
