@@ -1011,7 +1011,7 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
         }
     } else if (creation_mode) {
-        draw_text(42, 111, 20, C_NAVY, "Create forwarder channel");
+        draw_text(42, 111, 20, C_NAVY, "Export channel project");
         draw_text(42, 151, 12, C_MUTED, "Selected Homebrew application");
         draw_wrapped_text(42, 174, 13, C_TEXT, selected_target, 72, 2);
         draw_text(42, 226, 12, C_MUTED, "Channel target");
@@ -1019,7 +1019,7 @@ void wcc_draw_screen_content(void) {
                   (console_target ? "Wii U (vWii)" : "Nintendo Wii"));
         draw_text(42, 260, 12, C_MUTED, "Forwarder target");
         draw_wrapped_text(190, 260, 11, C_BLUE, selected_target, 54, 1);
-        draw_text(42, 300, 12, C_MUTED, "Selected .app banner template");
+        draw_text(42, 300, 12, C_MUTED, "Selected banner-content .app");
         draw_wrapped_text(42, 320, 11, C_TEXT,
                           selected_app_file[0] ? selected_app_file : "No .app selected",
                           82, 2);
