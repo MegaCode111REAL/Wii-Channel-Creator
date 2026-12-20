@@ -375,6 +375,8 @@ public:
             const char *label = actions[column];
             if (column == 0 && shifted)
                 label = "SHIFT ON";
+            if (column == 5 && !wcc_validate_output_wad_path(value))
+                label = "FIX PATH";
             DrawKey(actionX[column], 338, actionW[column], 42,
                     label, selectedRow == 4 && selectedColumn == column);
         }
