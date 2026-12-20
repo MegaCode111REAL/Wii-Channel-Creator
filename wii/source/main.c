@@ -371,13 +371,23 @@ static const char *export_channel_project(void) {
     snprintf(output, sizeof(output), "%s", output_app_path);
     if (!strcasecmp(selected_app_file, output))
         return "Choose a different export path so the source banner is preserved.";
-    if (strlen(output) + 5 >= sizeof(manifest_path) ||
-        strlen(output) + 13 >= sizeof(temp_output) ||
-        strlen(output) + 13 >= sizeof(temp_manifest))
-        return "Export path is too long for temporary project files.";
-    snprintf(manifest_path, sizeof(manifest_path), "%s.txt", output);
-    snprintf(temp_output, sizeof(temp_output), "%s.wcc-tmp", output);
-    snprintf(temp_manifest, sizeof(temp_manifest), "%s.wcc-tmp", manifest_path);
+    {
+        const size_t output_length = strlen(output);
+        const size_t manifest_suffix_length = sizeof(".txt") - 1;
+        const size_t temporary_suffix_length = sizeof(".wcc-tmp") - 1;
+        if (output_length > sizeof(manifest_path) - manifest_suffix_length - 1 ||
+            output_length > sizeof(temp_output) - temporary_suffix_length - 1 ||
+            output_length + manifest_suffix_length >
+                sizeof(temp_manifest) - temporary_suffix_length - 1)
+            return "Export path is too long for temporary project files.";
+        memcpy(manifest_path, output, output_length);
+        memcpy(manifest_path + output_length, ".txt", manifest_suffix_length + 1);
+        memcpy(temp_output, output, output_length);
+        memcpy(temp_output + output_length, ".wcc-tmp", temporary_suffix_length + 1);
+        memcpy(temp_manifest, manifest_path, output_length + manifest_suffix_length);
+        memcpy(temp_manifest + output_length + manifest_suffix_length,
+               ".wcc-tmp", temporary_suffix_length + 1);
+    }
 
     {
         int output_result = stat(output, &existing);
