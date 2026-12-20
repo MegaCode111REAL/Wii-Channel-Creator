@@ -237,6 +237,10 @@ class Creator:
             29, 78, text="Create real Wii Menu banner content from your own media",
             anchor="w", fill="#d9f2ff", font=(FONT, 13), tags="header-text",
         )
+        self.header.create_text(
+            930, 36, text="WII MENU  /  ASSET BUILDER",
+            anchor="e", fill="#a9dff5", font=bold_font(9), tags="header-text",
+        )
         self.header.create_line(28, 101, 196, 101, fill="#55c4ef", width=3)
 
         self.step_bar = tk.Frame(self.root, bg=BG, padx=28, pady=18)
