@@ -41,13 +41,17 @@ Output: `wii/boot.dol`.
 - D-pad Up from the first entry wraps to the last entry; Down from the last wraps to the first.
 - Hold **A** while pointing at the scrollbar thumb to drag it. Pressing **A** on the scrollbar track jumps the list to that position without opening a file.
 - `wcc.log` includes `[WARN]` and `[ERROR]` entries for renderer validation failures, plus texture dimensions, tile dimensions, formats, and first draw coordinates. The shutdown line includes warning/error totals.
-- The workflow stepper identifies target selection, banner selection, output path, and creation. File types have distinct icons.
+- The workflow stepper identifies target selection, banner selection, output path, and creation on each applicable browser/detail/export screen. File types and Homebrew/project folders have distinct icons.
+- Press **2** in the main browser to open About; press **2** or **B** to return to browsing.
+- Selecting a PNG opens an image preview; press **B** to close it.
+- Long filenames are truncated in the list, with the selected filename shown in the footer.
 
 ## Controls
 
 - D-pad Up/Down: select entries
-- A: open a folder / inspect an app / select the Homebrew target / choose banner `.app` / request WAD creation
+- A: open a folder / inspect an app / select the Homebrew target / choose banner `.app` / attempt WAD export (currently reports the implementation limitation)
 - B: go up one folder or return to the previous screen
 - 1: switch SD/USB in the browser; switch Wii/vWii on the WAD screen
 - +: toggle hidden files
+- 2: open/close About from the main browser
 - HOME: open the HOME menu overlay
