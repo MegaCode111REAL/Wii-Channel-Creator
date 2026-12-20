@@ -19,7 +19,7 @@ class ChannelAssetTests(unittest.TestCase):
 
     def test_u8_archive_data_section_is_0x40_aligned(self):
         archive = make_u8({"meta": {"sample.bin": b"channel-data"}})
-        self.assertEqual(archive[:4], b"\\x55\\xAA\\x38\\x2D")
+        self.assertEqual(archive[:4], b"\x55\xAA\x38\x2D")
         data_offset = struct.unpack_from(">I", archive, 12)[0]
         self.assertEqual(data_offset % 0x40, 0)
         self.assertLessEqual(data_offset, len(archive))
