@@ -414,8 +414,173 @@ static void draw_button(int x, int y, int w, const char *label, bool active) {
     draw_text(x + 12, y + 7, 14, ink, label);
 }
 
+static void draw_home_texture(GRRLIB_texImg *texture, f32 x, f32 y, f32 scale) {
+    if (texture)
+        GRRLIB_DrawImg(x, y, texture, 0, scale, scale, C_WHITE);
+}
+
 static void draw_home_menu_overlay(void) {
-    /* Empty diagnostic stub: no HOME overlay drawing occurs in this build. */
+    const f32 panel_scale = 640.0f / 768.0f;
+    const f32 button_scale = 0.84f;
+    const int button_w = (int)(248.0f * button_scale);
+    const int button_h = (int)(112.0f * button_scale);
+    const int left_x = 72;
+    const int right_x = 568 - button_w;
+    const int button_y = 188;
+    const int close_x = 438;
+    const int close_y = 28;
+    const char *left_label = "Menu";
+    const char *right_label = "Shutdown";
+    const char *heading = "Home Menu";
+    int i;
+    u32 overlay = RGBA(0, 0, 0, 105);
+
+    /* WiiXplorer's original top and bottom strips, scaled to the 640px framebuffer. */
+    GRRLIB_Rectangle(0, 0, 640, 480, overlay, 1);
+    draw_home_texture(hm_top, -64.0f, 0.0f, panel_scale);
+    draw_home_texture(hm_bottom, -64.0f, 386.0f, panel_scale);
+
+    if (home_menu_page == 1) {
+        heading = "Return to";
+        left_label = "Homebrew";
+        right_label = "Wii Menu";
+    } else if (home_menu_page == 2) {
+        heading = "Power";
+        left_label = "Standby";
+        right_label = "Idle";
+    }
+
+    draw_text(30, 38, 25, C_WHITE, heading);
+
+    /* Close is a separate, deliberately generous hit target at the top-right. */
+    draw_home_texture(hm_close, (f32)close_x, (f32)close_y, 1.0f);
+    draw_text(close_x + 55, close_y + 17, 16, RGBA(35, 35, 35, 255), "Close");
+
+    /* The two central buttons use WiiXplorer's exact shared button artwork. */
+    draw_home_texture(hm_button, (f32)left_x, (f32)button_y, button_scale);
+    draw_home_texture(hm_button, (f32)right_x, (f32)button_y, button_scale);
+
+    if (home_menu_selection == 0)
+        GRRLIB_Rectangle(left_x + 5, button_y + button_h - 5, button_w - 10, 3,
+                         RGBA(0, 145, 220, 255), 1);
+    else if (home_menu_selection == 1)
+        GRRLIB_Rectangle(right_x + 5, button_y + button_h - 5, button_w - 10, 3,
+                         RGBA(0, 145, 220, 255), 1);
+
+    draw_text(left_x + 68, button_y + 38, 22, RGBA(35, 35, 35, 255), left_label);
+    draw_text(right_x + 57, button_y + 38, 22, RGBA(35, 35, 35, 255), right_label);
+
+    if (home_menu_page == 0) {
+        draw_text(30, 423, 12, C_WHITE, "Choose Menu or Shutdown. Press B or HOME to close.");
+    } else {
+        draw_text(30, 423, 12, C_WHITE, "Choose an action, or press B to go back.");
+    }
+
+    /* Original WiiXplorer controller and battery artwork. */
+    draw_home_texture(hm_wiimote, 28.0f, 272.0f, 0.42f);
+    draw_home_texture(hm_battery, 146.0f, 407.0f, 1.0f);
+    if (hm_battery_bar) {
+        int level = WPAD_BatteryLevel(0) * 4 / 100;
+        if (level > 4) level = 4;
+        for (i = 0; i < level; ++i)
+            GRRLIB_Rectangle(153 + i * 7, 410, 5, 6, RGBA(75, 210, 110, 255), 1);
+    }
+
+    /* Keep the Wii pointer visible above the artwork. */
+    {
+        WPADData *wd = WPAD_Data(0);
+        if (wd && wd->ir.valid) {
+            GRRLIB_Circle(wd->ir.x, wd->ir.y, 9, RGBA(255, 255, 255, 230), 1);
+            GRRLIB_Circle(wd->ir.x, wd->ir.y, 5, C_BLUE, 1);
+        }
+    }
+}
+
+static void close_home_menu(void) {
+    home_menu_open = false;
+    home_menu_page = 0;
+    home_menu_selection = 0;
+}
+
+static void activate_home_menu_selection(void) {
+    if (home_menu_page == 0) {
+        home_menu_page = home_menu_selection == 0 ? 1 : 2;
+        home_menu_selection = 0;
+        return;
+    }
+
+    if (home_menu_page == 1) {
+        if (home_menu_selection == 0) {
+            close_home_menu();
+            exit(0);
+        } else if (home_menu_selection == 1) {
+            close_home_menu();
+            SYS_ReturnToMenu();
+        } else {
+            home_menu_page = 0;
+            home_menu_selection = 0;
+        }
+        return;
+    }
+
+    if (home_menu_selection == 0) {
+        close_home_menu();
+        SYS_PowerOff();
+    } else if (home_menu_selection == 1) {
+        close_home_menu();
+        SYS_PowerOff();
+    } else {
+        home_menu_page = 0;
+        home_menu_selection = 0;
+    }
+}
+
+static void handle_home_menu_input(u32 down, WPADData *wd) {
+    const int left_x = 72;
+    const int right_x = 568 - (int)(248.0f * 0.84f);
+    const int button_y = 188;
+    const int button_w = (int)(248.0f * 0.84f);
+    const int button_h = (int)(112.0f * 0.84f);
+
+    if (down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B)) {
+        if (home_menu_page != 0 && (down & WPAD_BUTTON_B)) {
+            home_menu_page = 0;
+            home_menu_selection = 0;
+        } else {
+            close_home_menu();
+        }
+        return;
+    }
+
+    if (down & WPAD_BUTTON_LEFT) home_menu_selection = 0;
+    if (down & WPAD_BUTTON_RIGHT) home_menu_selection = 1;
+
+    if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) {
+        float x = wd->ir.x;
+        float y = wd->ir.y;
+
+        if (x >= 425 && x <= 630 && y >= 20 && y <= 100) {
+            close_home_menu();
+            return;
+        }
+        if ((y >= 0 && y < 112) || (y >= 386 && y < 480)) {
+            close_home_menu();
+            return;
+        }
+        if (y >= button_y && y <= button_y + button_h) {
+            if (x >= left_x && x <= left_x + button_w)
+                home_menu_selection = 0;
+            else if (x >= right_x && x <= right_x + button_w)
+                home_menu_selection = 1;
+            else
+                return;
+            activate_home_menu_selection();
+        }
+        return;
+    }
+
+    if (down & WPAD_BUTTON_A)
+        activate_home_menu_selection();
 }
 
 static void draw_ui(void) {
@@ -597,9 +762,7 @@ int main(int argc, char **argv) {
         WPADData *wd = WPAD_Data(0);
 
         if (home_menu_open) {
-            /* Only test the HOME/B state transition; do not draw or process menu actions. */
-            if (down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B))
-                home_menu_open = false;
+            handle_home_menu_input(down, wd);
             draw_ui();
             continue;
         }
