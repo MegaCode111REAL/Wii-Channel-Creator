@@ -25,6 +25,12 @@ void wcc_draw_home_menu_button(int index);
 void wcc_draw_home_menu_foreground(void);
 }
 
+/* WiiXplorer framework globals supplied by this standalone WCC host. */
+u32 frameCount = 0;
+int screenwidth = 640;
+int screenheight = 480;
+Mtx GXmodelView2D;
+
 static GuiFrame *wccRootFrame = 0;
 static GuiText *wccTransientTextRenderer = 0;
 static GuiTrigger wccInputTrigger;
@@ -480,6 +486,7 @@ extern "C" void wcc_gui_update(void)
 {
     if (!wccRootFrame)
         return;
+    ++frameCount;
     WPADData *remote = WPAD_Data(0);
     memset(&wccInputTrigger.wpad, 0, sizeof(wccInputTrigger.wpad));
     memset(&wccInputTrigger.pad, 0, sizeof(wccInputTrigger.pad));
