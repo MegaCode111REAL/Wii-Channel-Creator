@@ -11,6 +11,8 @@ on:
       - "apps-2/emptyslot/boot.dol"
       - "scripts/extract_forwarder_templates.py"
       - "scripts/make_hbb_icon.py"
+      - "tests/**"
+      - ".github/workflows/release-wii.yml"
       - "scripts/package_hbb.py"
       - "requirements.txt"
 permissions:
