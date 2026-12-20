@@ -539,6 +539,9 @@ void wcc_gui_update(void)
         WPADData *remote = WPAD_Data(0);
         if (remote)
             wccInputTrigger.wpad = *remote;
+        wccInputTrigger.pad.btns_d = PAD_ButtonsDown(0);
+        wccInputTrigger.pad.btns_h = PAD_ButtonsHeld(0);
+        wccInputTrigger.pad.btns_u = PAD_ButtonsUp(0);
         wccRootFrame->Update(&wccInputTrigger);
     }
 }
