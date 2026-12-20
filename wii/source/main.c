@@ -583,7 +583,7 @@ static void scan_directory(void) {
     entry_count = selected = scroll_offset = 0;
     dir = opendir(current_path);
     if (!dir) {
-        snprintf(status_text, sizeof(status_text), "Cannot open %s", current_path);
+        snprintf(status_text, sizeof(status_text), "Cannot open %.100s", current_path);
         return;
     }
     while ((de = readdir(dir)) != NULL && entry_count < MAX_ITEMS) {
