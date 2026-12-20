@@ -1199,19 +1199,19 @@ void wcc_draw_screen_content(void) {
     draw_text(24, 20, 23, C_WHITE, "Wii Channel Creator");
     draw_text(440, 24, 12, C_WHITE, active_tab == 0 ? "BROWSER" : "ABOUT");
     wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
-    wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
-    draw_text(28, 86, 11, C_MUTED,
-              app_picker_mode ? "SELECT BANNER CONTENT" :
-              creation_mode ? "CHANNEL PROJECT" : "DEVICE BROWSER");
-    draw_text(28, 106, 17, C_NAVY,
-              app_picker_mode ? "Choose a banner .app" :
-              creation_mode ? "Export project files" :
-              (!strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE"));
-    draw_wrapped_text(28, 128, 9, C_MUTED, current_path, 90, 1);
-    wcc_gui_draw_rect(470, 84, 142, 42, C_BORDER, 1);
-    wcc_gui_draw_rect(472, 86, 138, 38, C_WHITE, 1);
-    draw_text(483, 98, 11, C_BLUE,
-              active_tab == 0 ? "A  OPEN     1  DEVICE" : "B  BACK");
+    if (!detail_mode && !creation_mode && !preview_active) {
+        wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
+        draw_text(28, 86, 11, C_MUTED,
+                  app_picker_mode ? "SELECT BANNER CONTENT" : "DEVICE BROWSER");
+        draw_text(28, 106, 17, C_NAVY,
+                  app_picker_mode ? "Choose a banner .app" :
+                  (!strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE"));
+        draw_wrapped_text(28, 128, 9, C_MUTED, current_path, 90, 1);
+        wcc_gui_draw_rect(470, 84, 142, 42, C_BORDER, 1);
+        wcc_gui_draw_rect(472, 86, 138, 38, C_WHITE, 1);
+        draw_text(483, 98, 11, C_BLUE,
+                  active_tab == 0 ? "A  OPEN     1  DEVICE" : "B  BACK");
+    }
 
     if (detail_mode != 0) {
         draw_text(42, 111, 20, C_NAVY, detail_mode == 1 ? "Homebrew application" : "Prepared media project");
