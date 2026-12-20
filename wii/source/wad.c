@@ -211,7 +211,7 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
         uint32_t plain = get32(record + 12);
         uint32_t stored = align_to(plain, BLOCK);
         uint32_t stride = align_to(stored, WAD_ALIGN);
-        if (offset > old.contents_size || stored > old.contents_size - offset)
+        if (offset > old.contents_size || stride > old.contents_size - offset)
             return "WAD content is truncated";
         uint8_t civ[16] = {record[4], record[5]};
         uint8_t *clear = memalign(32, stored ? stored : 32);
@@ -242,7 +242,8 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
         uint32_t plain = get32(record + 12);
         uint32_t stored = align_to(plain, BLOCK);
         uint32_t stride = (i == (uint16_t)banner_index) ? new_stride : align_to(stored, WAD_ALIGN);
-        if (offset > old.contents_size || stored > old.contents_size - offset)
+        uint32_t old_stride = align_to(stored, WAD_ALIGN);
+        if (offset > old.contents_size || old_stride > old.contents_size - offset)
             return "WAD content is truncated";
         new_data_size_64 += stride;
         offset += align_to(stored, WAD_ALIGN);
@@ -297,7 +298,7 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
             free(clear);
             write_stride = new_stride;
         } else {
-            if (old_stored > old.contents_size - offset) {
+            if (old_stride > old.contents_size - offset) {
                 free(rebuilt); return "WAD content is truncated";
             }
             memcpy(rebuilt + data_off + new_offset, old.contents + offset, old_stored);
