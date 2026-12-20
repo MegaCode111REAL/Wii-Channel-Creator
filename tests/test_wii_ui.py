@@ -94,6 +94,10 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("Return to file browser", main)
         self.assertIn("WAD still requires a supported template", main)
         self.assertIn("2 Return to file browser", main)
+        self.assertIn("else if (!preview_active && active_tab == 1)", main)
+        self.assertIn("if (down & WPAD_BUTTON_PLUS)", main)
+        self.assertIn("if (down & WPAD_BUTTON_MINUS)", main)
+        self.assertIn("!detail_mode && !preview_active && !app_picker_mode", main)
 
     def test_stepper_is_visible_for_target_banner_output_and_create_steps(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
