@@ -11,6 +11,7 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn('outline=FOCUS if self.focused else BORDER', source)
         self.assertIn('self.entry.bind("<FocusIn>", self._focus_in, add="+")', source)
         self.assertIn('text=f"STEP {self.step + 1} OF {len(STEP_NAMES)}"', source)
+        self.assertIn('bg=BLUE if complete else "#c5dce7", height=3', source)
         self.assertIn('text=STEP_NAMES[self.step].upper()', source)
         self.assertIn('text="WII MENU  /  ASSET BUILDER"', source)
         self.assertIn('highlightbackground="#d6e8f0"', source)
