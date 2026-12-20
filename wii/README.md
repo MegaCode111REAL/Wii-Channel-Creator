@@ -1,39 +1,41 @@
 # Wii Channel Creator — Wii homebrew app
 
-This is the graphical Wii-side forwarder-channel creator. The interface is an original WiiXplorer-inspired browser built with GRRLIB; it does not copy WiiXplorer artwork or UI assets.
+This is the graphical Wii-side forwarder-channel creator. The current interface is an original WiiXplorer-inspired design built with GRRLIB and a small host layer for selected WiiXplorer GUI classes. It is not a complete migration to WiiXplorer's original GUI renderer.
 
 ## Select a Homebrew app
 
-- Starts in `sd:/apps/`.
-- Press **1** to switch to `usb1:/apps/`; it falls back to `usb:/apps/` for libfat configurations that expose the first USB partition under that name.
-- Folders containing `boot.dol` or `boot.elf` are recognised as Homebrew apps.
-- Open an app folder, inspect its `meta.xml` details, then press **A** to continue to channel creation.
+- Starts at the root of sd:/ so the complete device filesystem can be browsed.
+- Press **1** or **−** to switch between sd:/ and usb1:/.
+- If the SD root is empty at startup, the app tries the USB root.
+- Folders containing boot.dol or boot.elf, together with meta.xml and icon.png, are recognised as Homebrew apps.
+- Open an app folder to inspect its meta.xml details, then press **A** to use its executable as the forwarder target.
 
-## Create a forwarder WAD
+## Choose a banner file and output path
 
+- After choosing the Homebrew target, browse the device filesystem and select a .app file.
+- The app checks for IMET metadata and a U8 archive, reads the English IMET title when available, and uses that title to suggest an output filename.
+- The default output path is <device root>/wads/<channel title>.wad.
+- Select the output-path field to edit it with the on-screen Wii keyboard. The app creates missing parent folders before writing.
 - The app detects an original Wii or Wii U vWii. Press **1** on the creation screen to switch the target manually.
 - Press **A** to create the selected console's forwarder WAD.
-- The title ID is generated deterministically from the selected app path, so recreating the same target replaces the same channel ID rather than creating a different ID each time.
-- WADs are written to `sd:/wad/`, falling back to `usb:/wad/`.
-- The WAD is not installed by this app. Use a trusted WAD manager to install it.
 
-The WAD templates are extracted during CI from the checked-in Empty Slot Creator homebrew binary. Its GPL-3.0-or-later WAD retargeting and IOS AES/SHA-1 implementation are adapted with attribution in `source/wad.c` and `source/crypto_wii.c`.
+**Important current limitation:** the selected .app is currently validated and used to suggest the output filename, but it is **not injected into the WAD**. WAD generation still retargets the embedded Wii/vWii forwarder template. The resulting WAD therefore does not contain custom banner, icon or sound assets from the selected .app or the desktop-generated banner.bin, icon.bin and sound.bin files. The app displays this limitation in its creation status; do not treat the output as a custom-banner channel.
 
-## Current banner-asset boundary
+The WAD is not installed by this app. The app does not write to NAND. Use appropriate care and only install WADs you trust.
 
-The current WAD-generation stage retargets the embedded Wii/vWii forwarder templates and writes a WAD. It does **not yet replace the template's banner content with the desktop-generated `banner.bin`, `icon.bin`, and `sound.bin` files**. That is a separate integration stage; this build does not claim those custom assets are already in the WAD.
+The WAD templates are extracted during CI from the checked-in Empty Slot Creator homebrew binary. Its GPL-3.0-or-later WAD retargeting and IOS AES/SHA-1 implementation are adapted with attribution in source/wad.c and source/crypto_wii.c.
 
-## HOME menu overlay
+## HOME menu
 
-Press **HOME** to open the WiiXplorer HOME menu. The original WiiXplorer PNG artwork is included under `data/wiixplorer/` and embedded into the executable at build time. The graphics are drawn at native pixel dimensions, including the top/bottom panels, hover panels, standard action button, close button, Wii Remote, and battery artwork.
+Press **HOME** to open the HOME overlay. It provides a close action, return to the Homebrew Channel or Wii Menu, standby/idle power actions, and controller/battery indicators.
 
-The GRRLIB renderer reproduces the original HomeMenu layout and button placement; it does not link WiiXplorer's complete libwiigui framework. The HOME menu provides close, Homebrew Channel/Wii Menu return, standby/idle shutdown, and four controller/battery indicators.
+The HOME artwork is included under data/wiixplorer/ and embedded into the executable at build time. The current GRRLIB renderer reproduces the original HomeMenu layout and button placement; it does not link WiiXplorer's complete libwiigui framework.
 
-**Attribution:** WiiXplorer by Dimok and contributors. Original HomeMenu implementation: `source/Prompts/HomeMenu.cpp`; original artwork: `data/images/`. WiiXplorer's HomeMenu source is GPL-3.0-or-later. This adapted implementation and its imported assets are distributed under compatible GPL terms; retain this attribution when redistributing.
+**Attribution:** WiiXplorer by Dimok and contributors. Original HomeMenu implementation: source/Prompts/HomeMenu.cpp; original artwork: data/images/. WiiXplorer's HomeMenu source is GPL-3.0-or-later. This adapted implementation and its imported assets are distributed under compatible GPL terms; retain this attribution when redistributing.
 
 ## Build
 
-The release workflow extracts `wii.wad` and `vwii.wad` from `apps-2/emptyslot/boot.dol`, then embeds them as C arrays using devkitPro's `bin2o`. It builds GRRLIB and the application with the devkitPPC Wii toolchain.
+The release workflow extracts wii.wad and vwii.wad from apps-2/emptyslot/boot.dol, then embeds them as C arrays using devkitPro's bin2o. It builds GRRLIB and the application with the devkitPPC Wii toolchain.
 
 For a local build, run the template extraction step first:
 
@@ -42,14 +44,13 @@ python scripts/extract_forwarder_templates.py --input apps-2/emptyslot/boot.dol 
 make -C wii clean all
 ```
 
-Output: `wii/boot.dol`.
+Output: wii/boot.dol.
 
 ## Controls
 
 - D-pad Up/Down: select entries
-- A: open a folder / inspect app / select target / create WAD
-- B: go up / return from details or creation
-- 1: switch SD/USB in the browser; switch Wii/vWii on the creation screen
+- A: open a folder / inspect an app / select the forwarder target / choose a .app / create the WAD
+- B: go up one folder or return to the previous screen
+- 1 or −: switch SD/USB in the browser; switch Wii/vWii on the creation screen with **1**
 - +: toggle hidden files
-- −: jump to the current device's `apps` folder
-- HOME: exit
+- HOME: open the HOME menu overlay
