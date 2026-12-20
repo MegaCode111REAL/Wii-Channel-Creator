@@ -36,15 +36,6 @@ void wcc_gui_init(void);
 void wcc_gui_update(void);
 void wcc_gui_draw(void);
 void wcc_gui_shutdown(void);
-void wcc_gui_set_active_tab(int tab);
-void wcc_gui_set_footer(const char *status, const char *help);
-void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
-void wcc_gui_set_scrollbar(int count, int offset);
-void wcc_gui_set_browser_screen(int visible, const char *device, const char *path);
-void wcc_gui_set_preview_texture(void *texture);
-void wcc_gui_set_home_menu_state(int open, int selection);
-void wcc_gui_set_creation_mode(int visible);
-void wcc_gui_set_content_panel(int mode);
 void wcc_gui_keyboard_open(const char *initial);
 int wcc_gui_keyboard_active(void);
 int wcc_gui_keyboard_poll(char *out, unsigned size);
@@ -1246,39 +1237,6 @@ static void draw_update_popup(const wiiupdate_popup *popup) {
 }
 
 static void draw_ui(void) {
-    const bool browser_visible = active_tab == 0 && !detail_mode &&
-                                 !creation_mode && !preview_active;
-    wcc_gui_set_active_tab(active_tab);
-    wcc_gui_set_scrollbar(browser_visible ? entry_count : 0, scroll_offset);
-    wcc_gui_set_browser_screen(browser_visible, device_name, current_path);
-    wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
-    wcc_gui_set_creation_mode(creation_mode);
-    wcc_gui_set_content_panel(detail_mode || creation_mode ? 1 :
-                              active_tab == 1 ? 2 : preview_active ? 3 : 0);
-    wcc_gui_set_preview_texture(preview_texture);
-    for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
-        const int index = scroll_offset + slot;
-        if (index < entry_count && browser_visible) {
-            const int kind = entries[index].is_project ? 2 :
-                             entries[index].is_homebrew ? 1 :
-                             entries[index].is_dir ? 0 : 3;
-            wcc_gui_set_browser_row(slot, entries[index].name, kind,
-                                    index == selected, 1);
-        } else if (entry_count == 0 && slot == 0 && browser_visible) {
-            wcc_gui_set_browser_row(slot, "This folder is empty or unavailable.",
-                                    4, 0, 1);
-        } else {
-            wcc_gui_set_browser_row(slot, "", 0, 0, 0);
-        }
-    }
-    wcc_gui_set_footer(
-        creation_mode ? export_status : app_picker_mode ? "Choose a banner-content .app file" :
-        target_selected ? selected_target_name : status_text,
-        creation_mode ? "A Export Project   1 Switch Wii/vWii   B Back   HOME Exit" :
-        app_picker_mode ? "A Select .app   B Back   1 Switch SD/USB   HOME Exit" :
-        detail_mode ? "A Select target   B Back   HOME Exit" :
-        preview_active ? "B Close preview   HOME Exit" :
-        "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
     if (!update_modal_open)
         wcc_gui_update();
     wcc_gui_draw();
