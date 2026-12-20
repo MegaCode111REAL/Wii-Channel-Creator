@@ -55,6 +55,9 @@ void wcc_draw_home_menu_overlay(void);
 void wcc_draw_home_menu_button(int index);
 void wcc_draw_home_menu_foreground(void);
 void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
+void wcc_gui_draw_rect(float x, float y, float width, float height, u32 rgba, int filled);
+void wcc_gui_draw_circle(float x, float y, float radius, u32 rgba);
+void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y, f32 scaleX, f32 scaleY, u8 alpha);
 #ifdef __cplusplus
 }
 #endif
@@ -690,10 +693,10 @@ static void draw_round_rect(int x, int y, int w, int h, int radius, u32 color) {
     }
     wcc_gui_draw_rect(x + radius, y, w - radius * 2, h, color, 1);
     wcc_gui_draw_rect(x, y + radius, w, h - radius * 2, color, 1);
-    wcc_gui_draw_circle(x + radius, y + radius, radius, color, 1);
-    wcc_gui_draw_circle(x + w - radius, y + radius, radius, color, 1);
-    wcc_gui_draw_circle(x + radius, y + h - radius, radius, color, 1);
-    wcc_gui_draw_circle(x + w - radius, y + h - radius, radius, color, 1);
+    wcc_gui_draw_circle(x + radius, y + radius, radius, color);
+    wcc_gui_draw_circle(x + w - radius, y + radius, radius, color);
+    wcc_gui_draw_circle(x + radius, y + h - radius, radius, color);
+    wcc_gui_draw_circle(x + w - radius, y + h - radius, radius, color);
 }
 
 static void draw_panel(int x, int y, int w, int h);
@@ -1050,8 +1053,8 @@ void wcc_draw_screen_content(void) {
 static void draw_wii_pointer_overlay(void) {
     WPADData *wd = WPAD_Data(0);
     if (wii_cursor && wd && wd->ir.valid) {
-        wcc_gui_draw_texture(wd->ir.x - 12.0f, wd->ir.y - 10.0f,
-                       wii_cursor, 0, 0.5f, 0.5f, C_WHITE);
+        wcc_gui_draw_texture(wii_cursor, wd->ir.x - 12.0f, wd->ir.y - 10.0f,
+                             0.5f, 0.5f, 255);
     }
 }
 
