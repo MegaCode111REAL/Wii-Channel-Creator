@@ -1020,8 +1020,10 @@ static void draw_home_menu_background(void) {
     wcc_gui_draw_rect(0, 0, 640, 480,
                      RGBA(0, 0, 0, (u8)(105.0f * t)), 1);
     {
-        GRRLIB_texImg *top = top_hover && hm_top_over ? hm_top_over : hm_top;
-        GRRLIB_texImg *bottom = bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom;
+        GRRLIB_texImg *top = top_hover && hm_top_over && hm_top_over->data
+            ? hm_top_over : hm_top;
+        GRRLIB_texImg *bottom = bottom_hover && hm_bottom_over && hm_bottom_over->data
+            ? hm_bottom_over : hm_bottom;
         /* Match WiiXplorer's original ALIGN_LEFT placement: x=0. The
          * 768px assets intentionally extend beyond the 640px viewport. */
         if (top && top->data)
