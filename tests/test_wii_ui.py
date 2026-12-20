@@ -83,6 +83,13 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("WAD still requires a supported template", main)
         self.assertIn("2 Return to file browser", main)
 
+    def test_browser_header_matches_the_active_screen(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        self.assertIn('preview_active ? "PREVIEW"', main)
+        self.assertIn('app_picker_mode ? "A SELECT  B BACK"', main)
+        self.assertIn('"This folder could not be opened."', main)
+        self.assertIn('"Check that SD/USB storage is connected and FAT32 formatted."', main)
+
     def test_export_ui_does_not_promise_unavailable_wad_creation(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn("WAD EXPORT NOT AVAILABLE YET", main)
