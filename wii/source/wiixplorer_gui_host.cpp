@@ -29,7 +29,6 @@ void wcc_draw_home_menu_foreground(void);
 u32 frameCount = 0;
 int screenwidth = 640;
 int screenheight = 480;
-Mtx GXmodelView2D;
 
 static GuiFrame *wccRootFrame = 0;
 static GuiText *wccTransientTextRenderer = 0;
