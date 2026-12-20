@@ -120,13 +120,13 @@ void GuiFrame::ResetState()
 	}
 }
 
-void GuiFrame::SetState(int s)
+void GuiFrame::SetState(int s, int c)
 {
-	state = s;
+	GuiElement::SetState(s, c);
 
 	for (u32 i = 0; i < _elements.size(); ++i)
 	{
-		_elements[i]->SetState(s);
+		_elements[i]->SetState(s, c);
 	}
 }
 
