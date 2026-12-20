@@ -25,6 +25,8 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("selected = selected <= 0 ? entry_count - 1 : selected - 1;", main)
         self.assertIn("selected = selected + 1 >= entry_count ? 0 : selected + 1;", main)
         self.assertIn("Pointer hover and D-pad operate on the same persistent selection.", main)
+        self.assertIn("pointer_moved_this_frame && wd && wd->ir.valid", main)
+        self.assertIn("wcc_last_pointer_x + 2.0f", main)
         self.assertIn("A always activates the highlighted item, independent of IR position.", main)
         self.assertIn("if (row >= 0 && row < entry_count) selected = row;", main)
 
