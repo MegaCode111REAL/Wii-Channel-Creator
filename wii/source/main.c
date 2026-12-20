@@ -5,7 +5,6 @@
 #include <grrlib.h>
 #include <fat.h>
 #include <malloc.h>
-#include "wad.h"
 #include "version.h"
 #include <wiiupdate.h>
 #include "homemenu_top_png.h"
@@ -94,10 +93,10 @@ static bool creation_mode = false;
 static bool app_picker_mode = false;
 static char selected_app_file[PATH_SIZE] = "";
 static char selected_app_title[128] = "";
-static char output_wad_path[PATH_SIZE] = "";
+static char output_app_path[PATH_SIZE] = "";
 static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
 
-static char wad_status[192] = "Choose a console target, then export the banner project.";
+static char export_status[192] = "Choose a console target, then export the banner project.";
 static char preview_path[PATH_SIZE] = "";
 static int detail_mode = 0; /* 1 = Homebrew app, 2 = prepared project */
 static char detail_path[PATH_SIZE] = "";
@@ -271,16 +270,16 @@ static const char *export_channel_project(void) {
         return "Select a Homebrew app first.";
     if (console_target < 0)
         return "Console type is unknown. Press 1 to choose Wii or vWii.";
-    if (!selected_app_file[0] || !output_wad_path[0])
+    if (!selected_app_file[0] || !output_app_path[0])
         return "Choose a banner .app file and export path first.";
     if (!is_valid_channel_app(selected_app_file))
         return "Selected .app is not a valid IMET/U8 channel banner file.";
-    if (!has_suffix(output_wad_path, ".app"))
+    if (!has_suffix(output_app_path, ".app"))
         return "Export filename must end in .app.";
 
     char output[PATH_SIZE];
     char manifest_path[PATH_SIZE];
-    snprintf(output, sizeof(output), "%s", output_wad_path);
+    snprintf(output, sizeof(output), "%s", output_app_path);
     if (strlen(output) + 5 >= sizeof(manifest_path))
         return "Export path is too long for its project manifest.";
     snprintf(manifest_path, sizeof(manifest_path), "%s.txt", output);
@@ -340,7 +339,7 @@ static const char *export_channel_project(void) {
         return "Could not finish writing the channel project manifest.";
     }
 
-    snprintf(wad_status, sizeof(wad_status),
+    snprintf(export_status, sizeof(export_status),
              "Exported banner app and target manifest: %.72s", output);
     return NULL;
 }
@@ -470,7 +469,7 @@ static void begin_app_template_picker(void) {
     preview_active = false;
     selected_app_file[0] = 0;
     selected_app_title[0] = 0;
-    output_wad_path[0] = 0;
+    output_app_path[0] = 0;
     snprintf(current_path, sizeof(current_path), "%s",
              device_root_for_path(selected_target));
     snprintf(device_name, sizeof(device_name), "%s",
@@ -534,14 +533,14 @@ static void select_app_template(const char *path) {
     }
     snprintf(selected_app_file, sizeof(selected_app_file), "%s", path);
     read_app_title(path, selected_app_title, sizeof(selected_app_title));
-    snprintf(output_wad_path, sizeof(output_wad_path), "%swads/%s.app",
+    snprintf(output_app_path, sizeof(output_app_path), "%swads/%s.app",
              device_root_for_path(path), selected_app_title);
     app_picker_mode = false;
     creation_mode = true;
-    snprintf(wad_status, sizeof(wad_status),
+    snprintf(export_status, sizeof(export_status),
              "Banner: %.70s. Choose an export path, then export the project.",
              selected_app_title);
-    wcc_gui_keyboard_open(output_wad_path);
+    wcc_gui_keyboard_open(output_app_path);
 }
 
 static int compare_entries(const void *aa, const void *bb) {
@@ -626,7 +625,7 @@ static void enter_selected(void) {
             select_app_template(entries[selected].path);
         } else {
             snprintf(status_text, sizeof(status_text),
-                     "Select a .app file for the banner template.");
+                     "Select a banner-content .app file.");
         }
     } else if (has_suffix(entries[selected].name, ".png")) {
         if (preview_texture) {
@@ -1000,7 +999,7 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 310, 12, C_MUTED, "Description");
             draw_wrapped_text(42, 332, 11, C_TEXT, detail_line4, 82, 2);
             draw_text(42, 375, 11, C_GREEN, has_file(detail_path, "boot.dol") ? "boot.dol detected" : "boot.elf detected");
-            draw_text(42, 393, 11, C_BLUE, "A  Use as forwarder target");
+            draw_text(42, 393, 11, C_BLUE, "A  Select as project target");
         } else {
             draw_text(42, 187, 12, C_MUTED, "Project name");
             draw_text(170, 187, 13, C_TEXT, detail_line1);
@@ -1028,9 +1027,9 @@ void wcc_draw_screen_content(void) {
         GRRLIB_Rectangle(346, 284, 270, 58, C_BORDER, 1);
         GRRLIB_Rectangle(349, 287, 264, 52, C_WHITE, 1);
         draw_wrapped_text(358, 300, 11, C_BLUE,
-                          output_wad_path[0] ? output_wad_path : "Tap here to choose a save path",
+                          output_app_path[0] ? output_app_path : "Tap here to choose a save path",
                           43, 2);
-        draw_wrapped_text(42, 410, 10, C_MUTED, wad_status, 92, 1);
+        draw_wrapped_text(42, 410, 10, C_MUTED, export_status, 92, 1);
     } else if (preview_active && preview_texture) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
@@ -1040,7 +1039,7 @@ void wcc_draw_screen_content(void) {
         draw_text(45, 184, 13, C_TEXT, "Press 1 to switch to usb1:/apps/.");
         draw_text(45, 210, 13, C_TEXT, "Folders with boot.dol or boot.elf are selectable.");
         draw_text(45, 252, 13, C_TEXT, "Open an app folder, then press A to select it.");
-        draw_text(45, 278, 13, C_TEXT, "The executable becomes the forwarder target.");
+        draw_text(45, 278, 13, C_TEXT, "The executable path is saved in the project manifest.");
         draw_text(45, 336, 12, C_MUTED, target_selected ? selected_target : "No forwarder target selected.");
     }
 
@@ -1114,9 +1113,9 @@ static void draw_ui(void) {
         }
     }
     wcc_gui_set_footer(
-        creation_mode ? wad_status : app_picker_mode ? "Choose the .app banner template" :
+        creation_mode ? export_status : app_picker_mode ? "Choose a banner-content .app file" :
         target_selected ? selected_target_name : status_text,
-        creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" :
+        creation_mode ? "A Export Project   1 Switch Wii/vWii   B Back   HOME Exit" :
         app_picker_mode ? "A Select .app   B Back   1 Switch SD/USB   HOME Exit" :
         detail_mode ? "A Select target   B Back   HOME Exit" :
         preview_active ? "B Close preview   HOME Exit" :
@@ -1133,7 +1132,7 @@ static void draw_ui(void) {
 static void pointer_action(float x, float y) {
     int row;
     if (creation_mode && x >= 346 && x <= 616 && y >= 284 && y <= 342) {
-        wcc_gui_keyboard_open(output_wad_path);
+        wcc_gui_keyboard_open(output_app_path);
         return;
     }
     if (y >= 18 && y <= 48 && x >= 430 && x <= 616) {
@@ -1226,13 +1225,13 @@ int main(int argc, char **argv) {
         }
 
         if (wcc_gui_keyboard_active()) {
-            int keyboard_result = wcc_gui_keyboard_poll(output_wad_path,
-                                                        sizeof(output_wad_path));
+            int keyboard_result = wcc_gui_keyboard_poll(output_app_path,
+                                                        sizeof(output_app_path));
             if (keyboard_result > 0) {
                 creation_mode = true;
-                snprintf(wad_status, sizeof(wad_status),
+                snprintf(export_status, sizeof(export_status),
                          "Export path: %.110s. Press A to export the banner project.",
-                         output_wad_path);
+                         output_app_path);
             } else if (keyboard_result < 0) {
                 app_picker_mode = true;
                 creation_mode = false;
@@ -1254,7 +1253,7 @@ int main(int argc, char **argv) {
         if (down & WPAD_BUTTON_1) {
             if (creation_mode) {
                 console_target = console_target == 0 ? 1 : 0;
-                snprintf(wad_status, sizeof(wad_status), "Ready to export a %s banner project.",
+                snprintf(export_status, sizeof(export_status), "Ready to export a %s banner project.",
                          console_target ? "vWii" : "Wii");
             } else if (!detail_mode && !preview_active) {
                 switch_device();
@@ -1299,11 +1298,11 @@ int main(int argc, char **argv) {
             if ((down & WPAD_BUTTON_A) && wd && wd->ir.valid &&
                 wd->ir.x >= 346 && wd->ir.x <= 616 &&
                 wd->ir.y >= 284 && wd->ir.y <= 342) {
-                wcc_gui_keyboard_open(output_wad_path);
+                wcc_gui_keyboard_open(output_app_path);
             } else if (down & WPAD_BUTTON_A) {
                 const char *error = export_channel_project();
                 if (error)
-                    snprintf(wad_status, sizeof(wad_status), "Project export failed: %.150s", error);
+                    snprintf(export_status, sizeof(export_status), "Project export failed: %.150s", error);
             }
         } else if (detail_mode) {
             if (down & WPAD_BUTTON_A) {
