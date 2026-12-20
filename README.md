@@ -1,6 +1,6 @@
 # Wii Channel Creator
 
-A cross-platform desktop channel-asset builder and native Wii forwarder-channel creator.
+A cross-platform desktop channel-asset builder and native Wii channel-project exporter.
 
 ## Repository layout
 
