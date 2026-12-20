@@ -1,6 +1,6 @@
 # Wii Channel Creator — Wii homebrew app
 
-This is the graphical Wii-side channel-project exporter. The current interface is an original WiiXplorer-inspired design built with GRRLIB and a small host layer for selected WiiXplorer GUI classes. It is not a complete migration to WiiXplorer's original GUI renderer.
+This is the graphical Wii-side channel-project exporter. Its root frame, element lifecycle, input routing and text widgets use the imported WiiXplorer GUI classes. Panels, shapes and images now use a native GX drawing backend; GRRLIB remains for texture loading and the compatibility font rasterizer. The FreeTypeGX font system and every upstream widget are not yet fully ported.
 
 ## Select a Homebrew app
 
