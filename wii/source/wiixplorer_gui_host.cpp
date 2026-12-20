@@ -174,7 +174,13 @@ public:
     void Draw() {
         if (!IsVisible() || !text[0])
             return;
-        GRRLIB_PrintfSystemFont(GetLeft(), GetTop(), text, fontSize, color);
+        GuiText::SetPosition(GetLeft(), GetTop());
+        GuiText::SetFontSize((int)fontSize);
+        GuiText::SetColor((GXColor){(u8)((color >> 24) & 0xFF),
+                                    (u8)((color >> 16) & 0xFF),
+                                    (u8)((color >> 8) & 0xFF),
+                                    (u8)(color & 0xFF)});
+        GuiText::Draw();
         UpdateEffects();
     }
 };
@@ -332,6 +338,24 @@ void wcc_gui_shutdown(void)
     delete wccRootFrame;
     wccRootFrame = 0;
 }
+}
+
+
+void wcc_gui_draw_text(int x, int y, unsigned size, u32 rgba, const char *value)
+{
+    static GuiText *renderer = 0;
+    if (!renderer)
+        renderer = new GuiText("", (int)size, (GXColor){255, 255, 255, 255});
+    if (!renderer)
+        return;
+    renderer->SetText(value ? value : "");
+    renderer->SetFontSize((int)size);
+    renderer->SetColor((GXColor){(u8)((rgba >> 24) & 0xFF),
+                                 (u8)((rgba >> 16) & 0xFF),
+                                 (u8)((rgba >> 8) & 0xFF),
+                                 (u8)(rgba & 0xFF)});
+    renderer->SetPosition(x, y);
+    renderer->Draw();
 }
 
 /* The frame's dim-layer primitive is mapped to WCC's existing GX renderer. */
