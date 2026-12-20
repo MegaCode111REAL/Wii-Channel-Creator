@@ -1,6 +1,6 @@
 # Wii Channel Creator
 
-A desktop media-preparation tool and native Wii SD/USB project browser.
+A cross-platform desktop channel-asset builder and native Wii forwarder-channel creator.
 
 ## Repository layout
 
@@ -49,7 +49,7 @@ python3 desktop/wad_tools.py assemble --cert cert.bin --ticket ticket.bin --tmd 
 
 Install devkitPro's Wii toolchain, libogc, GRRLIB and GRRLIB's required Wii portlibs. See [wii/README.md](wii/README.md) for the exact dependency list and build commands. Run `make` inside `wii/`.
 
-The native app provides a graphical SD/USB browser with folder navigation, scrolling, PNG image preview, recognition of project folders (`project.json`) and Homebrew app folders (`boot.dol`), and an animated Wii hand pointer. The release workflow extracts eight frames from the repository's Windows ANI cursor (using the CUR file as a fallback) and embeds them into the Wii executable.
+The native app provides a graphical SD/USB browser with folder navigation, scrolling, PNG image preview, Homebrew target selection, `.app` banner selection, an editable WAD output path, and forwarder WAD creation. The selected IMET/U8 banner app is injected into the forwarder template; the content table, encrypted content and metadata are rebuilt for the new banner size. The app also includes the animated Wii hand pointer. The release workflow extracts eight frames from the repository's Windows ANI cursor (using the CUR file as a fallback) and embeds them into the Wii executable.
 
 ## Downloading the macOS desktop app
 
@@ -63,7 +63,7 @@ A release archive has one app directory at its root, named `WiiChannelCreator/`,
 
 ## Important implementation boundaries
 
-The desktop app now generates the channel's banner, icon and sound components from ordinary media and wraps them into `00000000.app`. It does **not** create a complete installable WAD: valid title metadata, ticket, certificates and encrypted content are separate inputs, and this project does not create signatures, tickets, title keys or encrypted content. It does not install channels or write to NAND.
+The desktop app generates the channel's banner, icon and sound components from ordinary media and wraps them into `00000000.app`. The Wii app can inject that banner-content file into its Wii/vWii forwarder template and rebuild the WAD content section. WAD generation is not the same as installation: the app does not install channels or write to NAND. Custom metadata signatures are generated for the modified package; compatibility depends on the target console's installed software and the WAD installer used.
 
 The Wii browser currently identifies Homebrew app folders but does not launch their DOL files. Wii game images are not treated as DOL executables and are not launched directly.
 
