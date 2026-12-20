@@ -15,6 +15,7 @@ static GuiElement *wccScreenElement = 0;
 static GuiElement *wccHomeMenuLayer = 0;
 static GuiElement *wccBrowseButton = 0;
 static GuiElement *wccAboutButton = 0;
+static GuiTrigger wccInputTrigger;
 static GuiElement *wccTitleLabel = 0;
 static GuiElement *wccSubtitleLabel = 0;
 static GuiElement *wccStatusLabel = 0;
@@ -39,10 +40,9 @@ public:
         SetState(active ? STATE_SELECTED : STATE_DEFAULT);
     }
     void Update(GuiTrigger *trigger) {
-        (void)trigger;
-        WPADData *remote = WPAD_Data(0);
-        const bool hovered = remote && remote->ir.valid &&
-                             IsInside((int)remote->ir.x, (int)remote->ir.y);
+        const bool hovered = trigger && trigger->wpad.ir.valid &&
+                             IsInside((int)trigger->wpad.ir.x,
+                                      (int)trigger->wpad.ir.y);
         SetScale(hovered ? 1.05f : 1.0f);
     }
     void Draw() {
@@ -276,8 +276,12 @@ void wcc_gui_set_footer(const char *status, const char *help)
 
 void wcc_gui_update(void)
 {
-    if (wccRootFrame)
-        wccRootFrame->Update(0);
+    if (wccRootFrame) {
+        WPADData *remote = WPAD_Data(0);
+        if (remote)
+            wccInputTrigger.wpad = *remote;
+        wccRootFrame->Update(&wccInputTrigger);
+    }
 }
 
 void wcc_gui_draw(void)
