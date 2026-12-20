@@ -1426,23 +1426,6 @@ static void draw_ui(void) {
     GRRLIB_Render();
 }
 
-static void pointer_action(float x, float y) {
-    int row;
-    if (creation_mode && x >= 346 && x <= 616 && y >= 284 && y <= 342) {
-        wcc_gui_keyboard_open(output_wad_path);
-        return;
-    }
-    if (y >= 18 && y <= 48 && x >= 430 && x <= 616) {
-        active_tab = (x >= 520) ? 1 : 0;
-        return;
-    }
-    if (active_tab == 1) return;
-    if (y >= LIST_TOP && y < LIST_BOTTOM) {
-        row = (int)((y - LIST_TOP) / ROW_H) + scroll_offset;
-        if (row >= 0 && row < entry_count) selected = row;
-    }
-}
-
 int main(int argc, char **argv) {
     if (GRRLIB_Init() < 0) return 1;
     wcc_gui_init();
