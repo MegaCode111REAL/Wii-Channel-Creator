@@ -30,6 +30,7 @@ static GuiElement *wccBrowserRows[9] = { 0 };
 extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
 extern "C" void wcc_draw_home_menu_button(int index);
+extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
 
 
 class WccNavigationButton : public GuiButton {
