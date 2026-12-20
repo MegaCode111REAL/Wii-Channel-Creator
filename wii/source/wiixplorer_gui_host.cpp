@@ -218,7 +218,7 @@ public:
         const KeyDef *keys = layout(count);
         GRRLIB_Rectangle(10, 55, 620, 365, RGBA(160,207,231,255), 1);
         GRRLIB_Rectangle(12, 57, 616, 361, RGBA(255,255,255,255), 1);
-        wcc_gui_draw_text(28, 68, 18, RGBA(0,75,125,255), "Save WAD as");
+        wcc_gui_draw_text(28, 68, 18, RGBA(0,75,125,255), "Export project to");
         char shown[128];
         size_t n = strlen(value);
         if (n > 76) snprintf(shown, sizeof(shown), "...%s", value + n - 73);
