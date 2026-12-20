@@ -381,16 +381,24 @@ static const char *export_channel_project(void) {
     if (!strcasecmp(selected_app_file, output))
         return "Choose a different export path so the source banner is preserved.";
     if (strlen(output) + 5 >= sizeof(manifest_path) ||
-        strlen(output) + 9 >= sizeof(temp_output))
+        strlen(output) + 13 >= sizeof(temp_output) ||
+        strlen(output) + 13 >= sizeof(temp_manifest))
         return "Export path is too long for temporary project files.";
     snprintf(manifest_path, sizeof(manifest_path), "%s.txt", output);
     snprintf(temp_output, sizeof(temp_output), "%s.wcc-tmp", output);
     snprintf(temp_manifest, sizeof(temp_manifest), "%s.wcc-tmp", manifest_path);
 
-    if (stat(output, &existing) == 0 || stat(manifest_path, &existing) == 0)
-        return "An export with that name already exists. Choose another filename.";
-    if (errno != ENOENT && (stat(output, &existing) != 0 || stat(manifest_path, &existing) != 0))
-        return "Could not safely check whether the export path is available.";
+    {
+        int output_result = stat(output, &existing);
+        int output_error = errno;
+        int manifest_result = stat(manifest_path, &existing);
+        int manifest_error = errno;
+        if (output_result == 0 || manifest_result == 0)
+            return "An export with that name already exists. Choose another filename.";
+        if ((output_result != 0 && output_error != ENOENT) ||
+            (manifest_result != 0 && manifest_error != ENOENT))
+            return "Could not safely check whether the export path is available.";
+    }
     if (!ensure_output_parent(output))
         return "Could not create the output folder on that device.";
 
@@ -404,8 +412,8 @@ static const char *export_channel_project(void) {
         return "Selected .app has an unsupported size or cannot be read.";
     }
 
-    remove(temp_output);
-    remove(temp_manifest);
+    if (stat(temp_output, &existing) == 0 || stat(temp_manifest, &existing) == 0)
+        return "Temporary export files already exist; remove them or choose another name.";
     app_output = fopen(temp_output, "wb");
     if (!app_output) {
         fclose(app_file);
@@ -436,7 +444,8 @@ static const char *export_channel_project(void) {
             "Note: this is banner content and target metadata, not an installable WAD.\n",
             console_target ? "Wii U vWii" : "Nintendo Wii",
             selected_target, selected_app_title, selected_app_file) >= 0;
-    if (ferror(manifest) || fclose(manifest) != 0) manifest_ok = false;
+    if (ferror(manifest)) manifest_ok = false;
+    if (fclose(manifest) != 0) manifest_ok = false;
     manifest = NULL;
     if (!manifest_ok) {
         remove(temp_output);
@@ -695,12 +704,12 @@ static void scan_directory(void) {
     struct dirent *de;
     struct stat st;
     entry_count = selected = scroll_offset = 0;
+    scan_truncated = false;
     dir = opendir(current_path);
     if (!dir) {
         snprintf(status_text, sizeof(status_text), "Cannot open %.100s", current_path);
         return;
     }
-    scan_truncated = false;
     while ((de = readdir(dir)) != NULL) {
         BrowserEntry *item;
         if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")) continue;
