@@ -101,6 +101,9 @@ static int wcc_pointer_position_known = 0;
 static f32 wcc_last_pointer_x = 0.0f;
 static f32 wcc_last_pointer_y = 0.0f;
 static int wcc_last_logged_selection = -1;
+static bool scrollbar_dragging = false;
+static int wcc_log_warning_count = 0;
+static int wcc_log_error_count = 0;
 
 static void wcc_log(const char *format, ...) {
     va_list args;
@@ -118,7 +121,55 @@ static void wcc_log_init(void) {
     if (wcc_log_file) {
         wcc_log("\n=== Wii Channel Creator session ===");
         wcc_log("Logging to removable storage; build %s", WCC_DEFAULT_VERSION);
+    } else {
+        fprintf(stderr, "[WCC][ERROR] Cannot open sd:/wcc.log or usb1:/wcc.log (errno=%d)\n", errno);
+        snprintf(status_text, sizeof(status_text), "WARNING: Could not create wcc.log on SD or USB.");
     }
+}
+
+static void wcc_log_warning(const char *format, ...) {
+    va_list args;
+    if (!format) return;
+    ++wcc_log_warning_count;
+    fprintf(stderr, "[WCC][WARN] ");
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fputc('\n', stderr);
+    if (wcc_log_file) {
+        fprintf(wcc_log_file, "[WARN] ");
+        va_start(args, format);
+        vfprintf(wcc_log_file, format, args);
+        va_end(args);
+        fputc('\n', wcc_log_file);
+        fflush(wcc_log_file);
+    }
+}
+
+static void wcc_log_error(const char *format, ...) {
+    va_list args;
+    if (!format) return;
+    ++wcc_log_error_count;
+    fprintf(stderr, "[WCC][ERROR] ");
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fputc('\n', stderr);
+    if (wcc_log_file) {
+        fprintf(wcc_log_file, "[ERROR] ");
+        va_start(args, format);
+        vfprintf(wcc_log_file, format, args);
+        va_end(args);
+        fputc('\n', wcc_log_file);
+        fflush(wcc_log_file);
+    }
+}
+
+void wcc_log_render_diagnostic(int severity, const char *message) {
+    if (!message) return;
+    if (severity >= 2) wcc_log_error("renderer: %s", message);
+    else if (severity == 1) wcc_log_warning("renderer: %s", message);
+    else wcc_log("renderer: %s", message);
 }
 
 static char export_status[192] = "Choose a Wii/vWii target and create a forwarder WAD from the selected banner .app.";
@@ -1353,13 +1404,16 @@ void wcc_draw_screen_content(void) {
         }
         if (entry_count > VISIBLE_ROWS) {
             const int track_height = VISIBLE_ROWS * ROW_H - 8;
-            const int thumb_height = track_height * VISIBLE_ROWS / entry_count;
+            int thumb_height = track_height * VISIBLE_ROWS / entry_count;
             const int max_scroll = entry_count - VISIBLE_ROWS;
+            if (thumb_height < 18) thumb_height = 18;
+            if (thumb_height > track_height) thumb_height = track_height;
             const int thumb_y = LIST_TOP + 4 +
                 (track_height - thumb_height) * scroll_offset / max_scroll;
             wcc_gui_draw_rect(615, LIST_TOP + 4, 3, track_height,
                               C_BORDER, 1);
             wcc_gui_draw_rect(613, thumb_y, 7, thumb_height, C_BLUE, 1);
+            wcc_gui_draw_rect(610, thumb_y, 2, thumb_height, RGBA(45, 115, 160, 255), 1);
         }
         wcc_gui_draw_rect(18, 434, 604, 28, RGBA(235, 244, 249, 255), 1);
         draw_text(28, 442, 10, C_MUTED, status_text);
@@ -1489,8 +1543,12 @@ int main(int argc, char **argv) {
         WPAD_ScanPads();
         PAD_ScanPads();
         u32 down = WPAD_ButtonsDown(0);
+        u32 held = WPAD_ButtonsHeld(0);
         const u16 pad_down = PAD_ButtonsDown(0);
+        const u16 pad_held = PAD_ButtonsHeld(0);
         WPADData *wd = WPAD_Data(0);
+        bool scrollbar_action_this_frame = false;
+        if (pad_held & PAD_BUTTON_A) held |= WPAD_BUTTON_A;
         bool pointer_moved_this_frame = false;
         if (wd && wd->ir.valid) {
             if (!wcc_pointer_was_valid)
@@ -1657,8 +1715,45 @@ int main(int argc, char **argv) {
                 begin_app_template_picker();
             }
         } else if (!preview_active && active_tab == 0) {
+            /* Drag the scrollbar thumb with A held; tapping its track jumps there. */
+            if (entry_count > VISIBLE_ROWS && wd && wd->ir.valid) {
+                const int track_top = LIST_TOP + 4;
+                const int track_height = VISIBLE_ROWS * ROW_H - 8;
+                const int max_scroll = entry_count - VISIBLE_ROWS;
+                int thumb_height = track_height * VISIBLE_ROWS / entry_count;
+                if (thumb_height < 18) thumb_height = 18;
+                if (thumb_height > track_height) thumb_height = track_height;
+                const int thumb_travel = track_height - thumb_height;
+                int thumb_y = track_top + (max_scroll > 0 ? thumb_travel * scroll_offset / max_scroll : 0);
+                const bool on_track = wd->ir.x >= 607 && wd->ir.x <= 626 &&
+                    wd->ir.y >= track_top && wd->ir.y < track_top + track_height;
+                if ((down & WPAD_BUTTON_A) && on_track) {
+                    scrollbar_dragging = true;
+                    scrollbar_action_this_frame = true;
+                    wcc_log("scrollbar drag start: y=%.1f offset=%d", wd->ir.y, scroll_offset);
+                    if (wd->ir.y < thumb_y || wd->ir.y >= thumb_y + thumb_height) {
+                        int desired = (int)wd->ir.y - track_top - thumb_height / 2;
+                        if (desired < 0) desired = 0;
+                        if (desired > thumb_travel) desired = thumb_travel;
+                        scroll_offset = thumb_travel > 0 ? desired * max_scroll / thumb_travel : 0;
+                    }
+                }
+                if (scrollbar_dragging && (held & WPAD_BUTTON_A)) {
+                    int desired = (int)wd->ir.y - track_top - thumb_height / 2;
+                    if (desired < 0) desired = 0;
+                    if (desired > thumb_travel) desired = thumb_travel;
+                    scroll_offset = thumb_travel > 0 ? desired * max_scroll / thumb_travel : 0;
+                    scrollbar_action_this_frame = true;
+                    selected = scroll_offset;
+                } else if (scrollbar_dragging && !(held & WPAD_BUTTON_A)) {
+                    scrollbar_dragging = false;
+                    wcc_log("scrollbar drag end: offset=%d", scroll_offset);
+                }
+            } else {
+                scrollbar_dragging = false;
+            }
             /* Pointer hover and D-pad operate on the same persistent selection. */
-            if (pointer_moved_this_frame && wd && wd->ir.valid &&
+            if (!scrollbar_dragging && pointer_moved_this_frame && wd && wd->ir.valid &&
                 wd->ir.x >= 28 && wd->ir.x < 612 &&
                 wd->ir.y >= LIST_TOP && wd->ir.y < LIST_BOTTOM) {
                 int hover_row = (int)((wd->ir.y - LIST_TOP) / ROW_H) + scroll_offset;
@@ -1678,7 +1773,7 @@ int main(int argc, char **argv) {
                 wcc_last_logged_selection = selected;
             }
 
-            if (down & WPAD_BUTTON_A) {
+            if ((down & WPAD_BUTTON_A) && !scrollbar_action_this_frame) {
                 /* A always activates the highlighted item, independent of IR position. */
                 enter_selected();
             }
@@ -1712,7 +1807,7 @@ int main(int argc, char **argv) {
     if (hm_battery) GRRLIB_FreeTexture(hm_battery);
     if (hm_battery_bar) GRRLIB_FreeTexture(hm_battery_bar);
     if (wii_cursor) GRRLIB_FreeTexture(wii_cursor);
-    wcc_log("shutdown: clean exit");
+    wcc_log("shutdown: clean exit warnings=%d errors=%d", wcc_log_warning_count, wcc_log_error_count);
     if (wcc_log_file) { fclose(wcc_log_file); wcc_log_file = NULL; }
     GRRLIB_Exit();
     return 0;
