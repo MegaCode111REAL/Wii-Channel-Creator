@@ -27,6 +27,7 @@ static GuiText *wccTransientTextRenderer = 0;
 static GuiElement *wccPreviewImage = 0;
 static GuiElement *wccBrowserRows[9] = { 0 };
 static GuiElement *wccScrollBar = 0;
+static GuiElement *wccBrowserPanel = 0;
 
 extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
@@ -133,6 +134,37 @@ public:
 };
 
 
+
+
+class WccBrowserPanel : public GuiElement {
+    char device[32];
+    char path[512];
+public:
+    WccBrowserPanel() {
+        device[0] = path[0] = 0;
+        SetPosition(22, 91);
+        SetSize(596, 324);
+        SetVisible(false);
+    }
+    void SetData(bool visible, const char *deviceName, const char *currentPath) {
+        snprintf(device, sizeof(device), "%s", deviceName ? deviceName : "");
+        snprintf(path, sizeof(path), "%s", currentPath ? currentPath : "");
+        SetVisible(visible);
+    }
+    void Draw() {
+        if (!IsVisible())
+            return;
+        GRRLIB_Rectangle(22, 91, 596, 48, RGBA(255, 255, 255, 255), 1);
+        GRRLIB_Rectangle(22, 91, 596, 48, RGBA(160, 207, 231, 255), 0);
+        wcc_gui_draw_text(36, 101, 13, RGBA(0, 75, 125, 255), device);
+        wcc_gui_draw_text(36, 119, 11, RGBA(91, 123, 142, 255), path);
+        wcc_gui_draw_text(470, 106, 12, RGBA(0, 139, 205, 255), "A  OPEN");
+        wcc_gui_draw_text(548, 106, 12, RGBA(0, 139, 205, 255), "B  BACK");
+        GRRLIB_Rectangle(22, 149, 596, 266, RGBA(160, 207, 231, 255), 1);
+        GRRLIB_Rectangle(24, 151, 592, 262, RGBA(255, 255, 255, 255), 1);
+        UpdateEffects();
+    }
+};
 
 class WccBrowserScrollBar : public GuiElement {
     int count;
@@ -319,6 +351,8 @@ void wcc_gui_init(void)
     wccRootFrame->Append(wccScreenElement);
     wccPreviewImage = new WccPreviewImage();
     wccRootFrame->Append(wccPreviewImage);
+    wccBrowserPanel = new WccBrowserPanel();
+    wccRootFrame->Append(wccBrowserPanel);
     for (int i = 0; i < 9; ++i) {
         wccBrowserRows[i] = new WccBrowserRow(i);
         wccRootFrame->Append(wccBrowserRows[i]);
@@ -376,6 +410,13 @@ void wcc_gui_set_active_tab(int tab)
         static_cast<WccNavigationButton *>(wccAboutButton)->SetActive(tab == 1);
 }
 
+void wcc_gui_set_browser_screen(int visible, const char *device, const char *path)
+{
+    if (wccBrowserPanel)
+        static_cast<WccBrowserPanel *>(wccBrowserPanel)->SetData(
+            visible != 0, device, path);
+}
+
 void wcc_gui_set_scrollbar(int count, int offset)
 {
     if (wccScrollBar)
@@ -428,6 +469,8 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    if (wccRootFrame && wccBrowserPanel)
+        wccRootFrame->Remove(wccBrowserPanel);
     if (wccRootFrame && wccScrollBar)
         wccRootFrame->Remove(wccScrollBar);
     if (wccRootFrame && wccPreviewImage)
@@ -463,6 +506,8 @@ void wcc_gui_shutdown(void)
     if (wccRootFrame && wccHelpLabel) wccRootFrame->Remove(wccHelpLabel);
     delete wccTransientTextRenderer;
     wccTransientTextRenderer = 0;
+    delete wccBrowserPanel;
+    wccBrowserPanel = 0;
     delete wccScrollBar;
     wccScrollBar = 0;
     delete wccPreviewImage;
