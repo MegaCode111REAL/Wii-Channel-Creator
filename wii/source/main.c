@@ -828,6 +828,7 @@ int main(int argc, char **argv) {
     if (GRRLIB_Init() < 0) return 1;
     wcc_gui_init();
     WPAD_Init();
+    PAD_Init();
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
 
@@ -862,6 +863,7 @@ int main(int argc, char **argv) {
 
     while (SYS_MainLoop()) {
         WPAD_ScanPads();
+        PAD_ScanPads();
         u32 down = WPAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
 
