@@ -768,7 +768,8 @@ static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
     for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
         const int index = scroll_offset + slot;
-        if (index < entry_count) {
+        if (index < entry_count && active_tab == 0 && !detail_mode &&
+            !creation_mode && !preview_active) {
             const int kind = entries[index].is_project ? 2 :
                              entries[index].is_homebrew ? 1 :
                              entries[index].is_dir ? 0 : 3;
