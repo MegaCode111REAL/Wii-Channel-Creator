@@ -45,7 +45,7 @@ class DesktopUiRegressionTests(unittest.TestCase):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
         self.assertIn("title_counter = tk.StringVar", source)
         self.assertIn("f\"{length}/42 characters\"", source)
-        self.assertIn('counter_label.configure(fg="#b04444" if length > 42 else MUTED)', source)
+        self.assertIn('counter_label.configure(fg=DANGER if length > 42 else MUTED)', source)
         self.assertIn('title_field.entry.bind("<<Paste>>", update_title_counter)', source)
         self.assertIn('title_field.entry.bind("<<Cut>>", update_title_counter)', source)
 
