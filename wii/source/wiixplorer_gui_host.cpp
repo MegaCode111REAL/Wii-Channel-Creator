@@ -127,11 +127,17 @@ void Menu_DrawImgCut(const u8 *img, int width, int height, int format,
 extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y,
                                      f32 scaleX, f32 scaleY, u8 alpha)
 {
-    if (!texture || !texture->data || !texture->tilew || !texture->tileh)
+    if (!texture || !texture->data || texture->w == 0 || texture->h == 0 ||
+        texture->tilew == 0 || texture->tileh == 0 ||
+        scaleX <= 0.0f || scaleY <= 0.0f || alpha == 0)
         return;
-    Menu_DrawImgCut((const u8 *)texture->data, texture->tilew, texture->tileh,
-                    GX_TF_RGBA8, x, y, 0, 0, scaleX, scaleY, alpha,
-                    0, texture->w, 0, texture->h);
+
+    /* Use GRRLIB's 2D renderer here. The old raw GX path configured a texture
+     * and emitted vertices without loading the 2D projection/model-view
+     * matrices, so the HOME artwork and Wii pointer could be clipped or
+     * rendered off-screen depending on the preceding GX state. */
+    GRRLIB_DrawImg(x, y, texture, 0.0f, scaleX, scaleY,
+                   RGBA(255, 255, 255, alpha));
 }
 
 extern "C" void wcc_gui_draw_rect(float x, float y, float width, float height,
