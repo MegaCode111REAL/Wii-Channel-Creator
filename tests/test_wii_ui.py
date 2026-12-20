@@ -116,6 +116,8 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("wcc_validate_output_wad_path(const char *path)", host)
         self.assertIn("Path format looks valid.", host)
         self.assertIn("Expected sd:/... or usb1:/... ending in .wad.", host)
+        self.assertIn("if (wcc_validate_output_wad_path(value))", host)
+        self.assertIn("Do not close the keyboard with a malformed destination.", host)
         self.assertIn("static const int yPositions[] = {153, 198, 243, 288};", host)
         self.assertIn("if (y >= 338 && y < 380)", host)
 
