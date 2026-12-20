@@ -1230,8 +1230,8 @@ void wcc_draw_screen_content(void) {
     draw_text(24, 20, 23, C_WHITE, "Wii Channel Creator");
     draw_text(440, 24, 12, C_WHITE, creation_mode ? "STEP 3/4" : app_picker_mode ? "STEP 2/4" : detail_mode ? "STEP 1/4" : active_tab == 0 ? "STEP 1/4" : "ABOUT");
     wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
-    if (app_picker_mode || creation_mode)
-        draw_workflow_stepper(creation_mode ? 3 : 2);
+    if (creation_mode)
+        draw_workflow_stepper(3);
     if (!detail_mode && !creation_mode && !preview_active) {
         wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
         draw_text(28, 86, 11, C_MUTED,
@@ -1316,7 +1316,6 @@ void wcc_draw_screen_content(void) {
             const int index = scroll_offset + row;
             const int y = LIST_TOP + row * ROW_H;
             char label[112];
-            const char *kind;
             if (index >= entry_count)
                 break;
             if (index == selected)
@@ -1325,15 +1324,6 @@ void wcc_draw_screen_content(void) {
             else if ((row & 1) == 1)
                 wcc_gui_draw_rect(28, y, 584, ROW_H - 1,
                                   RGBA(247, 251, 253, 255), 1);
-            if (entries[index].is_dir)
-                kind = entries[index].is_homebrew ? "[APP]" :
-                       entries[index].is_project ? "[PROJECT]" : "[DIR]";
-            else if (app_picker_mode && has_suffix(entries[index].name, ".app"))
-                kind = "[BANNER]";
-            else if (has_suffix(entries[index].name, ".png"))
-                kind = "[IMAGE]";
-            else
-                kind = "[FILE]";
             snprintf(label, sizeof(label), "%.88s", entries[index].name);
             draw_file_icon(38, y + 2, entries[index].is_dir ? 1 : (app_picker_mode && has_suffix(entries[index].name, ".app")) ? 2 : has_suffix(entries[index].name, ".png") ? 3 : 4, index == selected);
             draw_text(66, y + 6, 12,
