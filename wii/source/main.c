@@ -899,40 +899,40 @@ static void draw_home_menu_foreground(void) {
                                 120.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)alpha);
     } else {
-        wcc_gui_draw_rect(58, 134 + (int)(112.0f * (1.0f - t)),
-                          62, 112, RGBA(225, 238, 247, alpha), 1);
-        wcc_gui_draw_rect(77, 142 + (int)(112.0f * (1.0f - t)),
-                          24, 54, RGBA(35, 100, 145, alpha), 1);
+        wcc_gui_draw_rect(58, 382 + (int)(112.0f * (1.0f - t)),
+                          62, 98, RGBA(225, 238, 247, alpha), 1);
+        wcc_gui_draw_rect(77, 390 + (int)(112.0f * (1.0f - t)),
+                          24, 48, RGBA(35, 100, 145, alpha), 1);
     }
     for (i = 0; i < 4; ++i) {
-        int x = 168 + i * 108;
-        int battery_x = 204 + i * 108;
+        int x = 178 + i * 108;
+        int battery_x = 214 + i * 108;
         int level = 0;
         bool connected = WPAD_Probe(i, NULL) == WPAD_ERR_NONE;
         if (connected) {
             level = WPAD_BatteryLevel(i) * 4 / 100;
             if (level > 4) level = 4;
         }
-        draw_text(x, (int)(392 + 112.0f * (1.0f - t)), 28,
+        draw_text(x, (int)(376 + 112.0f * (1.0f - t)), 28,
                   RGBA(255, 255, 255, connected ? alpha : alpha / 2),
                   i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
         if (hm_battery_bar)
             draw_home_texture_alpha(hm_battery_bar, (f32)battery_x,
-                                    388.0f + 112.0f * (1.0f - t),
+                                    380.0f + 112.0f * (1.0f - t),
                                     1.0f, (u8)(connected ? alpha : alpha / 2));
         else
-            wcc_gui_draw_rect(battery_x, 392 + (int)(112.0f * (1.0f - t)),
+            wcc_gui_draw_rect(battery_x, 380 + (int)(112.0f * (1.0f - t)),
                               38, 10, RGBA(220, 240, 250, connected ? alpha : alpha / 2), 1);
         if (hm_battery)
             draw_home_texture_alpha(hm_battery, (f32)(battery_x + 2),
-                                    384.0f + 112.0f * (1.0f - t),
+                                    376.0f + 112.0f * (1.0f - t),
                                     1.0f, (u8)(connected ? alpha : alpha / 2));
         else
-            wcc_gui_draw_rect(battery_x + 2, 386 + (int)(112.0f * (1.0f - t)),
+            wcc_gui_draw_rect(battery_x + 2, 376 + (int)(112.0f * (1.0f - t)),
                               30, 20, RGBA(245, 250, 255, connected ? alpha : alpha / 2), 1);
         if (connected && level > 0) {
             wcc_gui_draw_rect(battery_x + 12,
-                             (int)(394 + 112.0f * (1.0f - t)),
+                             (int)(386 + 112.0f * (1.0f - t)),
                              level * 5, 5, RGBA(75, 210, 110, alpha), 1);
         }
     }
