@@ -39,6 +39,7 @@ void wcc_gui_shutdown(void);
 void wcc_gui_set_active_tab(int tab);
 void wcc_gui_set_footer(const char *status, const char *help);
 void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
+void wcc_gui_set_preview_texture(void *texture);
 void wcc_draw_screen_content(void);
 void wcc_draw_home_menu_overlay(void);
 #ifdef __cplusplus
@@ -716,17 +717,10 @@ void wcc_draw_screen_content(void) {
         draw_button(42, 382, 180, "CREATE WAD  (A)", true);
         draw_button(238, 382, 160, "SWITCH CONSOLE (1)", false);
     } else if (preview_active && preview_texture) {
-        f32 scale_x = 520.0f / preview_texture->w;
-        f32 scale_y = 265.0f / preview_texture->h;
-        f32 scale = scale_x < scale_y ? scale_x : scale_y;
-        f32 draw_w = preview_texture->w * scale;
-        f32 draw_h = preview_texture->h * scale;
         GRRLIB_Rectangle(22, 91, 596, 324, C_WHITE, 1);
         GRRLIB_Rectangle(22, 91, 596, 324, C_BORDER, 0);
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
-        GRRLIB_DrawImg((640.0f-draw_w)/2.0f, 150.0f+(265.0f-draw_h)/2.0f,
-                       preview_texture, 0, scale, scale, C_WHITE);
     } else if (active_tab == 1) {
         draw_panel(22, 94, 596, 300);
         draw_text(45, 119, 19, C_NAVY, "About this application");
@@ -770,6 +764,7 @@ static void draw_wii_pointer_overlay(void) {
 
 static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
+    wcc_gui_set_preview_texture(preview_texture);
     for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
         const int index = scroll_offset + slot;
         if (index < entry_count && active_tab == 0 && !detail_mode &&
