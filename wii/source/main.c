@@ -417,6 +417,8 @@ static void draw_round_rect(int x, int y, int w, int h, int radius, u32 color) {
     GRRLIB_Circle(x + w - radius, y + h - radius, radius, color, 1);
 }
 
+static void draw_panel(int x, int y, int w, int h);
+
 void wcc_draw_panel(int x, int y, int width, int height) {
     draw_panel(x, y, width, height);
 }
