@@ -217,6 +217,8 @@ static void load_installed_version(const char *argv0) {
     }
 }
 
+static bool has_suffix(const char *name, const char *suffix);
+
 static bool is_valid_channel_app(const char *path) {
     FILE *file;
     unsigned char header[0x1000];
@@ -258,6 +260,8 @@ static bool ensure_output_parent(const char *output_path) {
     slash = strrchr(parent, '/');
     if (!slash) return false;
     *slash = 0;
+    if (!strcmp(parent, "sd:") || !strcmp(parent, "usb1:"))
+        return true;
     device_end = strstr(parent, ":/");
     if (!device_end) return false;
     device_end += 2;
