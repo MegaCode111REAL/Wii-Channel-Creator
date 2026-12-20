@@ -97,6 +97,9 @@ static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
 
 static FILE *wcc_log_file = NULL;
 static int wcc_pointer_was_valid = 0;
+static int wcc_pointer_position_known = 0;
+static f32 wcc_last_pointer_x = 0.0f;
+static f32 wcc_last_pointer_y = 0.0f;
 static int wcc_last_logged_selection = -1;
 
 static void wcc_log(const char *format, ...) {
@@ -1504,13 +1507,23 @@ int main(int argc, char **argv) {
         u32 down = WPAD_ButtonsDown(0);
         const u16 pad_down = PAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
+        bool pointer_moved_this_frame = false;
         if (wd && wd->ir.valid) {
             if (!wcc_pointer_was_valid)
                 wcc_log("pointer IR active at %.1f,%.1f", wd->ir.x, wd->ir.y);
+            pointer_moved_this_frame = !wcc_pointer_position_known ||
+                wd->ir.x < wcc_last_pointer_x - 2.0f ||
+                wd->ir.x > wcc_last_pointer_x + 2.0f ||
+                wd->ir.y < wcc_last_pointer_y - 2.0f ||
+                wd->ir.y > wcc_last_pointer_y + 2.0f;
+            wcc_last_pointer_x = wd->ir.x;
+            wcc_last_pointer_y = wd->ir.y;
+            wcc_pointer_position_known = 1;
             wcc_pointer_was_valid = 1;
         } else if (wcc_pointer_was_valid) {
             wcc_log("pointer IR lost");
             wcc_pointer_was_valid = 0;
+            wcc_pointer_position_known = 0;
         }
         if (pad_down & PAD_BUTTON_A) down |= WPAD_BUTTON_A;
         if (pad_down & PAD_BUTTON_B) down |= WPAD_BUTTON_B;
@@ -1661,7 +1674,8 @@ int main(int argc, char **argv) {
             }
         } else if (!preview_active && active_tab == 0) {
             /* Pointer hover and D-pad operate on the same persistent selection. */
-            if (wd && wd->ir.valid && wd->ir.x >= 28 && wd->ir.x < 612 &&
+            if (pointer_moved_this_frame && wd && wd->ir.valid &&
+                wd->ir.x >= 28 && wd->ir.x < 612 &&
                 wd->ir.y >= LIST_TOP && wd->ir.y < LIST_BOTTOM) {
                 int hover_row = (int)((wd->ir.y - LIST_TOP) / ROW_H) + scroll_offset;
                 if (hover_row >= 0 && hover_row < entry_count) selected = hover_row;
