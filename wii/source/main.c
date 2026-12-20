@@ -39,6 +39,7 @@ void wcc_gui_shutdown(void);
 void wcc_gui_set_active_tab(int tab);
 void wcc_gui_set_footer(const char *status, const char *help);
 void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
+void wcc_gui_set_scrollbar(int count, int offset);
 void wcc_gui_set_preview_texture(void *texture);
 void wcc_gui_set_home_menu_state(int open, int selection);
 void wcc_gui_set_creation_mode(int visible);
@@ -748,12 +749,6 @@ void wcc_draw_screen_content(void) {
         draw_text(548, 106, 12, C_BLUE, "B  BACK");
 
         draw_panel(22, 149, 596, 266);
-        if (entry_count > VISIBLE_ROWS) {
-            int bar_h = 235 * VISIBLE_ROWS / entry_count;
-            int bar_y = 158 + (235-bar_h) * scroll_offset / (entry_count-VISIBLE_ROWS);
-            GRRLIB_Rectangle(610, 158, 3, 235, C_PALE, 1);
-            GRRLIB_Rectangle(609, bar_y, 5, bar_h, C_BLUE, 1);
-        }
     }
 
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
@@ -773,6 +768,7 @@ static void draw_wii_pointer_overlay(void) {
 
 static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
+    wcc_gui_set_scrollbar(entry_count, scroll_offset);
     wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
     wcc_gui_set_creation_mode(creation_mode);
     wcc_gui_set_preview_texture(preview_texture);
