@@ -414,42 +414,62 @@ static void draw_button(int x, int y, int w, const char *label, bool active) {
     draw_text(x + 12, y + 7, 14, ink, label);
 }
 
-static void draw_home_texture(GRRLIB_texImg *texture, f32 x, f32 y, f32 scale) {
+static int home_menu_anim = 0;       /* 0..50, matching WiiXplorer's effect duration */
+static bool home_menu_closing = false;
+
+#define HOME_ANIM_FRAMES 50
+#define HOME_TOP_H 112
+#define HOME_BUTTON_W 248
+#define HOME_BUTTON_H 112
+
+static void draw_home_texture_alpha(GRRLIB_texImg *texture, f32 x, f32 y,
+                                    f32 scale, u8 alpha) {
     if (texture)
-        GRRLIB_DrawImg(x, y, texture, 0, scale, scale, C_WHITE);
+        GRRLIB_DrawImg(x, y, texture, 0, scale, scale,
+                       RGBA(255, 255, 255, alpha));
 }
 
 static void draw_home_menu_overlay(void) {
-    const f32 panel_scale = 640.0f / 768.0f;
-    const f32 button_scale = 0.84f;
-    const int button_w = (int)(248.0f * button_scale);
-    const int button_h = (int)(112.0f * button_scale);
-    const int left_x = 72;
-    const int right_x = 568 - button_w;
-    const int button_y = 188;
-    const int close_x = 438;
-    const int close_y = 28;
+    const f32 t = (f32)home_menu_anim / (f32)HOME_ANIM_FRAMES;
+    const f32 top_y = -HOME_TOP_H + HOME_TOP_H * t;
+    const f32 bottom_y = 480.0f - HOME_TOP_H * t;
+    const int left_x = 56;       /* Original center alignment, then -140px */
+    const int right_x = 336;     /* Original center alignment, then +140px */
+    const int button_y = 184;    /* Vertically centered, native 248x112 size */
+    const int close_x = 436;     /* Right aligned, 20px inset */
+    const int close_y = 30;
+    const int alpha = (int)(255.0f * t);
     const char *left_label = "Menu";
     const char *right_label = "Shutdown";
     const char *heading = "Home Menu";
+    WPADData *pointer = WPAD_Data(0);
+    bool pointer_valid = pointer && pointer->ir.valid;
+    bool top_hover = pointer_valid && pointer->ir.x >= 0 &&
+                     pointer->ir.x < 640 && pointer->ir.y >= 0 &&
+                     pointer->ir.y < 112;
+    bool bottom_hover = pointer_valid && pointer->ir.x >= 0 &&
+                        pointer->ir.x < 640 && pointer->ir.y >= 368 &&
+                        pointer->ir.y < 480;
+    bool left_hover = pointer_valid && pointer->ir.x >= left_x &&
+                      pointer->ir.x < left_x + HOME_BUTTON_W &&
+                      pointer->ir.y >= button_y &&
+                      pointer->ir.y < button_y + HOME_BUTTON_H;
+    bool right_hover = pointer_valid && pointer->ir.x >= right_x &&
+                       pointer->ir.x < right_x + HOME_BUTTON_W &&
+                       pointer->ir.y >= button_y &&
+                       pointer->ir.y < button_y + HOME_BUTTON_H;
+    f32 left_scale = (home_menu_selection == 0 || left_hover) ? 1.04f : 1.0f;
+    f32 right_scale = (home_menu_selection == 1 || right_hover) ? 1.04f : 1.0f;
     int i;
-    u32 overlay = RGBA(0, 0, 0, 105);
 
-    /* WiiXplorer's original top and bottom strips, scaled to the 640px framebuffer. */
-    GRRLIB_Rectangle(0, 0, 640, 480, overlay, 1);
-    {
-        WPADData *pointer = WPAD_Data(0);
-        bool top_hover = pointer && pointer->ir.valid &&
-                         pointer->ir.x >= 0 && pointer->ir.x < 640 &&
-                         pointer->ir.y >= 0 && pointer->ir.y < 94;
-        bool bottom_hover = pointer && pointer->ir.valid &&
-                            pointer->ir.x >= 0 && pointer->ir.x < 640 &&
-                            pointer->ir.y >= 386 && pointer->ir.y < 480;
-        draw_home_texture(top_hover && hm_top_over ? hm_top_over : hm_top,
-                          -64.0f, 0.0f, panel_scale);
-        draw_home_texture(bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom,
-                          -64.0f, 386.0f, panel_scale);
-    }
+    /* WiiXplorer's panel textures are 768x112. Its original left alignment
+       places them at x=0 in the 640px Wii viewport, clipping 64px at right. */
+    GRRLIB_Rectangle(0, 0, 640, 480,
+                     RGBA(0, 0, 0, (u8)(105.0f * t)), 1);
+    draw_home_texture_alpha(top_hover && hm_top_over ? hm_top_over : hm_top,
+                            0.0f, top_y, 1.0f, (u8)alpha);
+    draw_home_texture_alpha(bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom,
+                            0.0f, bottom_y, 1.0f, (u8)alpha);
 
     if (home_menu_page == 1) {
         heading = "Return to";
@@ -461,59 +481,97 @@ static void draw_home_menu_overlay(void) {
         right_label = "Idle";
     }
 
-    draw_text(30, 38, 25, C_WHITE, heading);
+    draw_text(30, (int)(40 - 24 * (1.0f - t)), 40, 
+              RGBA(255, 255, 255, alpha), heading);
 
-    /* Close is a separate, deliberately generous hit target at the top-right. */
-    draw_home_texture(hm_close, (f32)close_x, (f32)close_y, 1.0f);
-    draw_text(close_x + 55, close_y + 17, 16, RGBA(35, 35, 35, 255), "Close");
+    /* Original close image is 184x56, right-aligned with a 20px inset. */
+    draw_home_texture_alpha(hm_close, (f32)close_x, top_y + close_y,
+                            1.0f, (u8)alpha);
+    draw_text(close_x + 55, (int)(top_y + close_y + 17), 28,
+              RGBA(35, 35, 35, alpha), "Close");
 
-    /* The two central buttons use WiiXplorer's exact shared button artwork. */
-    draw_home_texture(hm_button, (f32)left_x, (f32)button_y, button_scale);
-    draw_home_texture(hm_button, (f32)right_x, (f32)button_y, button_scale);
+    /* Original buttons are 248x112 and sit at x=56/336, y=184. */
+    draw_home_texture_alpha(hm_button,
+        left_x + HOME_BUTTON_W * (1.0f - left_scale) * 0.5f,
+        button_y + HOME_BUTTON_H * (1.0f - left_scale) * 0.5f,
+        left_scale, (u8)alpha);
+    draw_home_texture_alpha(hm_button,
+        right_x + HOME_BUTTON_W * (1.0f - right_scale) * 0.5f,
+        button_y + HOME_BUTTON_H * (1.0f - right_scale) * 0.5f,
+        right_scale, (u8)alpha);
 
-    if (home_menu_selection == 0)
-        GRRLIB_Rectangle(left_x + 5, button_y + button_h - 5, button_w - 10, 3,
-                         RGBA(0, 145, 220, 255), 1);
-    else if (home_menu_selection == 1)
-        GRRLIB_Rectangle(right_x + 5, button_y + button_h - 5, button_w - 10, 3,
-                         RGBA(0, 145, 220, 255), 1);
+    /* WiiXplorer's button labels are 28px and centered in each button. */
+    draw_text(left_x + (home_menu_page == 0 ? 83 : 45),
+              button_y + 42, 28, RGBA(35, 35, 35, alpha), left_label);
+    draw_text(right_x + (home_menu_page == 0 ? 63 : 42),
+              button_y + 42, 28, RGBA(35, 35, 35, alpha), right_label);
 
-    draw_text(left_x + 68, button_y + 38, 22, RGBA(35, 35, 35, 255), left_label);
-    draw_text(right_x + 57, button_y + 38, 22, RGBA(35, 35, 35, 255), right_label);
+    /* WiiXplorer places the remote graphic at (45,232), at native size. */
+    draw_home_texture_alpha(hm_wiimote, 45.0f,
+                            232.0f + 112.0f * (1.0f - t),
+                            1.0f, (u8)alpha);
 
-    if (home_menu_page == 0) {
-        draw_text(30, 423, 12, C_WHITE, "Choose Menu or Shutdown. Press B or HOME to close.");
-    } else {
-        draw_text(30, 423, 12, C_WHITE, "Choose an action, or press B to go back.");
-    }
+    /* Four controller slots, matching WiiXplorer's 108px spacing. */
+    for (i = 0; i < 4; ++i) {
+        int x = 178 + i * 108;
+        int battery_x = 214 + i * 108;
+        int level = 0;
+        bool connected = WPAD_Probe(i, NULL) == WPAD_ERR_NONE;
 
-    /* Original WiiXplorer controller and battery artwork. */
-    draw_home_texture(hm_wiimote, 28.0f, 272.0f, 0.42f);
-    draw_home_texture(hm_battery, 146.0f, 407.0f, 1.0f);
-    if (hm_battery_bar) {
-        int level = WPAD_BatteryLevel(0) * 4 / 100;
-        if (level > 4) level = 4;
-        for (i = 0; i < level; ++i)
-            GRRLIB_Rectangle(153 + i * 7, 410, 5, 6, RGBA(75, 210, 110, 255), 1);
-    }
-
-    /* Keep the Wii pointer visible above the artwork. */
-    {
-        WPADData *wd = WPAD_Data(0);
-        if (wd && wd->ir.valid) {
-            GRRLIB_Circle(wd->ir.x, wd->ir.y, 9, RGBA(255, 255, 255, 230), 1);
-            GRRLIB_Circle(wd->ir.x, wd->ir.y, 5, C_BLUE, 1);
+        if (connected) {
+            level = WPAD_BatteryLevel(i) * 4 / 100;
+            if (level > 4) level = 4;
         }
+
+        draw_text(x, (int)(404 + 112.0f * (1.0f - t)), 28,
+                  RGBA(255, 255, 255, connected ? alpha : alpha / 2),
+                  i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
+
+        draw_home_texture_alpha(hm_battery_bar, (f32)battery_x,
+                                400.0f + 112.0f * (1.0f - t),
+                                1.0f, (u8)(connected ? alpha : alpha / 2));
+        draw_home_texture_alpha(hm_battery, (f32)(battery_x + 2),
+                                396.0f + 112.0f * (1.0f - t),
+                                1.0f, (u8)(connected ? alpha : alpha / 2));
+
+        if (connected && level > 0) {
+            GRRLIB_Rectangle(battery_x + 12, (int)(406 + 112.0f * (1.0f - t)),
+                             level * 5, 5, RGBA(75, 210, 110, alpha), 1);
+        }
+    }
+
+    if (pointer_valid && alpha > 180) {
+        GRRLIB_Circle(pointer->ir.x, pointer->ir.y, 9,
+                      RGBA(255, 255, 255, 230), 1);
+        GRRLIB_Circle(pointer->ir.x, pointer->ir.y, 5, C_BLUE, 1);
     }
 }
 
 static void close_home_menu(void) {
-    home_menu_open = false;
-    home_menu_page = 0;
-    home_menu_selection = 0;
+    if (!home_menu_open || home_menu_closing) return;
+    home_menu_closing = true;
+}
+
+static void update_home_menu_animation(void) {
+    if (!home_menu_open) return;
+
+    if (home_menu_closing) {
+        if (home_menu_anim > 0) {
+            --home_menu_anim;
+        } else {
+            home_menu_open = false;
+            home_menu_closing = false;
+            home_menu_page = 0;
+            home_menu_selection = 0;
+        }
+    } else if (home_menu_anim < HOME_ANIM_FRAMES) {
+        ++home_menu_anim;
+    }
 }
 
 static void activate_home_menu_selection(void) {
+    if (home_menu_closing || home_menu_anim < HOME_ANIM_FRAMES) return;
+
     if (home_menu_page == 0) {
         home_menu_page = home_menu_selection == 0 ? 1 : 2;
         home_menu_selection = 0;
@@ -547,11 +605,11 @@ static void activate_home_menu_selection(void) {
 }
 
 static void handle_home_menu_input(u32 down, WPADData *wd) {
-    const int left_x = 72;
-    const int right_x = 568 - (int)(248.0f * 0.84f);
-    const int button_y = 188;
-    const int button_w = (int)(248.0f * 0.84f);
-    const int button_h = (int)(112.0f * 0.84f);
+    const int left_x = 56;
+    const int right_x = 336;
+    const int button_y = 184;
+
+    if (home_menu_closing || home_menu_anim < HOME_ANIM_FRAMES) return;
 
     if (down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B)) {
         if (home_menu_page != 0 && (down & WPAD_BUTTON_B)) {
@@ -570,18 +628,18 @@ static void handle_home_menu_input(u32 down, WPADData *wd) {
         float x = wd->ir.x;
         float y = wd->ir.y;
 
-        if (x >= 425 && x <= 630 && y >= 20 && y <= 100) {
+        if (x >= 436 && x <= 620 && y >= 30 && y <= 86) {
             close_home_menu();
             return;
         }
-        if ((y >= 0 && y < 112) || (y >= 386 && y < 480)) {
+        if ((y >= 0 && y < HOME_TOP_H) || (y >= 368 && y < 480)) {
             close_home_menu();
             return;
         }
-        if (y >= button_y && y <= button_y + button_h) {
-            if (x >= left_x && x <= left_x + button_w)
+        if (y >= button_y && y < button_y + HOME_BUTTON_H) {
+            if (x >= left_x && x < left_x + HOME_BUTTON_W)
                 home_menu_selection = 0;
-            else if (x >= right_x && x <= right_x + button_w)
+            else if (x >= right_x && x < right_x + HOME_BUTTON_W)
                 home_menu_selection = 1;
             else
                 return;
@@ -774,12 +832,15 @@ int main(int argc, char **argv) {
 
         if (home_menu_open) {
             handle_home_menu_input(down, wd);
+            update_home_menu_animation();
             draw_ui();
             continue;
         }
 
         if (down & WPAD_BUTTON_HOME) {
             home_menu_open = true;
+            home_menu_closing = false;
+            home_menu_anim = 0;
             home_menu_page = 0;
             home_menu_selection = 0;
             /* Let the normal frame renderer draw the overlay exactly once. */
