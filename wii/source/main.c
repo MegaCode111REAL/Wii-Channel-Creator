@@ -1740,7 +1740,7 @@ int main(int argc, char **argv) {
                 snprintf(export_status, sizeof(export_status),
                          "%s selected. WAD export is not available in this build.",
                          console_target ? "vWii" : "Wii");
-            } else if (!detail_mode && !preview_active && active_tab == 0) {
+            } else if (!detail_mode && !preview_active && !app_picker_mode) {
                 switch_device();
             }
         }
@@ -1883,8 +1883,15 @@ int main(int argc, char **argv) {
             if (down & WPAD_BUTTON_MINUS) {
                 switch_device();
             }
-        } else if (!preview_active && active_tab == 1 && (down & WPAD_BUTTON_A)) {
-            active_tab = 0;
+        } else if (!preview_active && active_tab == 1) {
+            if (down & WPAD_BUTTON_A)
+                active_tab = 0;
+            if (down & WPAD_BUTTON_PLUS) {
+                show_hidden = !show_hidden;
+                scan_directory();
+            }
+            if (down & WPAD_BUTTON_MINUS)
+                switch_device();
         }
 
         draw_ui();
