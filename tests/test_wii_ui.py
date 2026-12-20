@@ -20,10 +20,10 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertGreaterEqual(host.count(white), 2)
         self.assertLess(host.index(white), host.index("wcc_draw_screen_content();"))
 
-    def test_home_strips_are_centered_for_640_pixel_screen(self):
+    def test_home_strips_use_original_wiixplorer_left_alignment(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
-        self.assertIn("draw_home_texture_alpha(top, -64.0f, top_y", main)
-        self.assertIn("draw_home_texture_alpha(bottom, -64.0f, bottom_y", main)
+        self.assertIn("draw_home_texture_alpha(top, 0.0f, top_y", main)
+        self.assertIn("draw_home_texture_alpha(bottom, 0.0f, bottom_y", main)
 
     def test_wiimote_artwork_is_fully_inside_screen(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
