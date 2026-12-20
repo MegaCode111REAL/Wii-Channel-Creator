@@ -20,6 +20,19 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn('self.root.bind("<Control-Right>", self._shortcut_next)', source)
         self.assertIn('self.root.bind("<Escape>", self._shortcut_back)', source)
 
+    def test_file_picker_shows_live_selection_validation(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("def refresh_selection(_event=None):", source)
+        self.assertIn("File not found:", source)
+        self.assertIn("✓ Selected:", source)
+        self.assertIn("Optional · banner audio will be used when available.", source)
+
+    def test_title_field_has_live_wii_title_length_counter(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("title_counter = tk.StringVar", source)
+        self.assertIn("f\"{length}/42 characters\"", source)
+        self.assertIn('counter_label.configure(fg="#b04444" if length > 42 else MUTED)', source)
+
     def test_keyboard_navigation_cannot_bypass_validation_or_busy_state(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
         self.assertIn("self._next()", source)
