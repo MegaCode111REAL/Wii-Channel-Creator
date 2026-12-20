@@ -5,6 +5,13 @@ on:
     branches: [main, feature/wiixplorer-gui-migration]
     tags:
       - "v*"
+    paths:
+      - "wii/**"
+      - "apps-2/emptyslot/boot.dol"
+      - "scripts/extract_forwarder_templates.py"
+      - "scripts/make_hbb_icon.py"
+      - "scripts/package_hbb.py"
+      - "requirements.txt"
 permissions:
   contents: write
 jobs:

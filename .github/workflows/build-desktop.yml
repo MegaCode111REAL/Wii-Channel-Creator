@@ -5,7 +5,29 @@ on:
     branches: [main]
     tags:
       - "v*"
+    paths:
+      - "desktop/**"
+      - "tests/**"
+      - "devInit.py"
+      - "requirements.txt"
+      - "WiiChannelCreator.spec"
+      - "scripts/make_app_icons.py"
+      - "scripts/make_hbb_icon.py"
+      - "scripts/package_hbb.py"
+      - "scripts/extract_ani_cursor.py"
+      - "scripts/extract_forwarder_templates.py"
   pull_request:
+    paths:
+      - "desktop/**"
+      - "tests/**"
+      - "devInit.py"
+      - "requirements.txt"
+      - "WiiChannelCreator.spec"
+      - "scripts/make_app_icons.py"
+      - "scripts/make_hbb_icon.py"
+      - "scripts/package_hbb.py"
+      - "scripts/extract_ani_cursor.py"
+      - "scripts/extract_forwarder_templates.py"
 permissions:
   contents: read
 jobs:
