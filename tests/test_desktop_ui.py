@@ -22,6 +22,13 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn('text=label.upper()', source)
         self.assertIn('font=bold_font(9)', source)
 
+    def test_status_feedback_uses_semantic_state_colours(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn('self.status.trace_add("write", self._refresh_status_style)', source)
+        self.assertIn('("failed", "unavailable", "error")', source)
+        self.assertIn('("building", "preparing", "extracting", "encoding", "packaging", "writing")', source)
+        self.assertIn('self.status_label.configure(fg=color)', source)
+
     def test_completed_wizard_steps_are_clickable(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
         self.assertIn("reachable = index <= self.step and not self.busy", source)
