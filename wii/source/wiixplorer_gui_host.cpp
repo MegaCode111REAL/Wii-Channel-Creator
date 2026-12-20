@@ -196,7 +196,7 @@ public:
         refresh();
         SetVisible(true);
     }
-    bool active() const { return IsVisible() || result != 0; }
+    bool active() { return IsVisible() || result != 0; }
     int poll(char *out, size_t outSize) {
         if (result == 0) return 0;
         int completed = result;
