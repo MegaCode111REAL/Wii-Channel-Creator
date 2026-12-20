@@ -1014,8 +1014,11 @@ static void draw_home_menu_background(void) {
     {
         GRRLIB_texImg *top = top_hover && hm_top_over ? hm_top_over : hm_top;
         GRRLIB_texImg *bottom = bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom;
+        /* WiiXplorer's original HOME strips are 768px wide on a 640px
+         * framebuffer. Center them at -64px; drawing at x=0 crops the right
+         * side and makes the HOME artwork visibly misaligned. */
         if (top)
-            draw_home_texture_alpha(top, 0.0f, top_y, 1.0f, (u8)alpha);
+            draw_home_texture_alpha(top, -64.0f, top_y, 1.0f, (u8)alpha);
         else {
             wcc_gui_draw_rect(0, top_y, 640, HOME_TOP_H,
                               RGBA(20, 80, 125, alpha), 1);
@@ -1023,7 +1026,7 @@ static void draw_home_menu_background(void) {
                               RGBA(235, 248, 255, alpha), 1);
         }
         if (bottom)
-            draw_home_texture_alpha(bottom, 0.0f, bottom_y, 1.0f, (u8)alpha);
+            draw_home_texture_alpha(bottom, -64.0f, bottom_y, 1.0f, (u8)alpha);
         else {
             wcc_gui_draw_rect(0, bottom_y, 640, HOME_TOP_H,
                               RGBA(20, 80, 125, alpha), 1);
@@ -1041,13 +1044,16 @@ static void draw_home_menu_foreground(void) {
     const int alpha = (int)(255.0f * t);
     int i;
     if (hm_wiimote) {
+        /* The original Wii remote artwork is 88x344. Center it vertically
+         * in the 480px view instead of starting at y=232 (which clipped its
+         * lower 96px off-screen). */
         draw_home_texture_alpha(hm_wiimote, 45.0f,
-                                232.0f + 112.0f * (1.0f - t),
+                                120.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)alpha);
     } else {
-        wcc_gui_draw_rect(58, 246 + (int)(112.0f * (1.0f - t)),
+        wcc_gui_draw_rect(58, 134 + (int)(112.0f * (1.0f - t)),
                           62, 112, RGBA(225, 238, 247, alpha), 1);
-        wcc_gui_draw_rect(77, 254 + (int)(112.0f * (1.0f - t)),
+        wcc_gui_draw_rect(77, 142 + (int)(112.0f * (1.0f - t)),
                           24, 54, RGBA(35, 100, 145, alpha), 1);
     }
     for (i = 0; i < 4; ++i) {
