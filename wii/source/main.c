@@ -499,6 +499,11 @@ static void read_app_title(const char *path, char *out, size_t out_size) {
 }
 
 static void select_app_template(const char *path) {
+    if (!is_valid_channel_app(path)) {
+        snprintf(status_text, sizeof(status_text),
+                 "Invalid .app: expected IMET metadata and a U8 banner archive.");
+        return;
+    }
     snprintf(selected_app_file, sizeof(selected_app_file), "%s", path);
     read_app_title(path, selected_app_title, sizeof(selected_app_title));
     snprintf(output_wad_path, sizeof(output_wad_path), "%swads/%s.wad",
