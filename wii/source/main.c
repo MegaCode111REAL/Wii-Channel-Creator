@@ -173,7 +173,7 @@ void wcc_log_render_diagnostic(int severity, const char *message) {
     else wcc_log("renderer: %s", message);
 }
 
-static char export_status[192] = "Choose a Wii/vWii target and create a forwarder WAD from the selected banner .app.";
+static char export_status[192] = "Choose a Wii/vWii target and banner content. WAD export is not available in this build.";
 static char preview_path[PATH_SIZE] = "";
 static int detail_mode = 0; /* 1 = Homebrew app, 2 = prepared project */
 static char detail_path[PATH_SIZE] = "";
