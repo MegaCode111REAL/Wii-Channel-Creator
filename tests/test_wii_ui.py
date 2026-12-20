@@ -25,10 +25,10 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("draw_home_texture_alpha(top, 0.0f, top_y", main)
         self.assertIn("draw_home_texture_alpha(bottom, 0.0f, bottom_y", main)
 
-    def test_wiimote_artwork_is_fully_inside_screen(self):
+    def test_wiimote_uses_original_wiixplorer_bottom_alignment(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
-        self.assertIn("120.0f + 112.0f * (1.0f - t)", main)
-        self.assertNotIn("232.0f + 112.0f * (1.0f - t)", main)
+        self.assertIn("368.0f + 112.0f * (1.0f - t)", main)
+        self.assertNotIn("120.0f + 112.0f * (1.0f - t)", main)
         self.assertEqual(png_dimensions(ROOT / "wii" / "data" / "wiixplorer" / "wiimote.png"), (88, 344))
 
     def test_home_strip_assets_match_original_768_by_112_layout(self):
