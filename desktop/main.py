@@ -431,6 +431,8 @@ class Creator:
                     output_status.configure(text="This folder path is invalid.", fg="#b04444")
             output_field.entry.bind("<KeyRelease>", refresh_output_status)
             output_field.entry.bind("<FocusOut>", refresh_output_status)
+            output_field.entry.bind("<<Paste>>", refresh_output_status)
+            output_field.entry.bind("<<Cut>>", refresh_output_status)
             def choose_output_and_refresh():
                 self._pick_output()
                 refresh_output_status()
@@ -522,6 +524,8 @@ class Creator:
 
         path_field.entry.bind("<KeyRelease>", refresh_selection)
         path_field.entry.bind("<FocusOut>", refresh_selection)
+        path_field.entry.bind("<<Paste>>", refresh_selection)
+        path_field.entry.bind("<<Cut>>", refresh_selection)
         original_callback = callback
         def choose_and_refresh():
             original_callback()
