@@ -758,8 +758,9 @@ static void scan_directory(void) {
     }
     closedir(dir);
     qsort(entries, entry_count, sizeof(BrowserEntry), compare_entries);
-    snprintf(status_text, sizeof(status_text), "%d items%s", entry_count,
-             scan_truncated ? " (more items not shown)" : "");
+    snprintf(status_text, sizeof(status_text), "%d items%s%s", entry_count,
+             scan_truncated ? " (list limited)" : "",
+             show_hidden ? " - hidden shown" : "");
     wcc_log("scan complete: path=%s entries=%d truncated=%d", current_path, entry_count, scan_truncated ? 1 : 0);
 }
 
