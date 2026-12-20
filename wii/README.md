@@ -1,53 +1,44 @@
 # Wii Channel Creator — Wii homebrew app
 
-This is the graphical Wii-side channel-project exporter. Its root frame, element lifecycle, input routing and text widgets use the imported WiiXplorer GUI classes. Panels, shapes and images now use a native GX drawing backend; GRRLIB remains for texture loading and the compatibility font rasterizer. The FreeTypeGX font system and every upstream widget are not yet fully ported.
+The Wii-side application is intended to turn the desktop-generated channel banner-content file into a forwarder WAD. The desktop `00000000.app` is the INPUT; the Wii app's intended OUTPUT is a `.wad`. It must never copy an `.app` to another `.app` and call that a channel export.
 
-## Select a Homebrew app
+## Intended workflow
 
-- Starts at the root of sd:/ so the complete device filesystem can be browsed.
-- Press **1** or **−** to switch between sd:/ and usb1:/.
-- If the SD root is empty at startup, the app tries the USB root.
-- Folders containing boot.dol or boot.elf, together with meta.xml and icon.png, are recognised as Homebrew apps.
-- Open an app folder to inspect its meta.xml details, then press **A** to use its executable as the forwarder target.
+1. Use the desktop app to generate `00000000.app` (IMET/U8 banner content containing the channel title, banner, icon and sound).
+2. Put that `.app` on the Wii's SD card or USB device.
+3. Browse to a Homebrew app folder and select its `boot.dol` or `boot.elf` as the forwarder target.
+4. Select the desktop-generated `.app` as the banner-content input.
+5. Choose Wii or vWii and an output path ending in `.wad`.
+6. The Wii app must combine the selected banner content with the matching forwarder-channel template and write the final WAD.
 
-## Choose a banner file and output path
+## Current implementation status
 
-- After choosing the Homebrew target, browse the device filesystem and select a .app file.
-- The app checks for IMET metadata and a U8 archive, reads the English IMET title when available, and uses that title to suggest an output filename.
-- The default output path is <device root>/projects/<channel title>.app.
-- Select the output-path field to edit it with the on-screen Wii keyboard. The app creates missing parent folders before writing.
-- The app detects an original Wii or Wii U vWii. Press **1** on the creation screen to switch the target manually.
-- Press **A** to export the banner app and its forwarder-target manifest.
+- SD/USB browsing and Homebrew executable selection are implemented.
+- The desktop-generated `.app` is validated for IMET metadata and a U8 archive.
+- The English IMET title is read when available and used to suggest `<device>/wads/<title>.wad`.
+- The output-path field accepts a `.wad` path.
+- **WAD generation is not yet implemented.** The repository currently has no bundled Wii/vWii forwarder WAD templates, and the Wii-side retarget/signing implementation is not available. Pressing A reports this limitation and does not write a duplicate `.app` or a misleading `.wad`.
+- The source `.app` remains unchanged.
 
-**Project export:** the selected `.app` is validated as IMET/U8 banner content and copied to the chosen `.app` output path. A companion `.app.txt` manifest records the selected Wii/vWii target and Homebrew executable path. This is a reusable channel project export, not an installable WAD.
-
-The Wii app does not forge title signatures, retarget signed WADs, install channels, or write to NAND. The desktop WAD tools can inspect WAD section layouts and assemble exact user-supplied sections without changing signatures. A modified installable WAD requires a legitimate signing process and authorized signing credentials.
+A modified installable WAD requires the correct forwarder content and valid title metadata, ticket, certificates, encrypted content and signatures. Merely writing the outer WAD container does not establish installability.
 
 ## HOME menu
 
-Press **HOME** to open the HOME overlay. It provides a close action, return to the Homebrew Channel or Wii Menu, standby/idle power actions, and controller/battery indicators.
-
-The HOME artwork is included under data/wiixplorer/ and embedded into the executable at build time. The current GRRLIB renderer reproduces the original HomeMenu layout and button placement; it does not link WiiXplorer's complete libwiigui framework.
-
-**Attribution:** WiiXplorer by Dimok and contributors. Original HomeMenu implementation: source/Prompts/HomeMenu.cpp; original artwork: data/images/. WiiXplorer's HomeMenu source is GPL-3.0-or-later. This adapted implementation and its imported assets are distributed under compatible GPL terms; retain this attribution when redistributing.
+Press **HOME** to open the WiiXplorer-inspired HOME overlay. The top and bottom artwork files are 768×112 pixels and are centered at x=-64 on the 640×480 Wii framebuffer. The 88×344 Wii Remote artwork is positioned at y=120 so it remains fully visible. The normal Wii pointer is drawn above the overlay.
 
 ## Build
-
-The release workflow builds GRRLIB and the application with the devkitPPC Wii toolchain.
-
-For a local build, run:
 
 ```sh
 make -C wii clean all
 ```
 
-Output: wii/boot.dol.
+Output: `wii/boot.dol`.
 
 ## Controls
 
 - D-pad Up/Down: select entries
-- A: open a folder / inspect an app / select the project target / choose a .app / export the project
+- A: open a folder / inspect an app / select the Homebrew target / choose banner `.app` / request WAD creation
 - B: go up one folder or return to the previous screen
-- 1 or −: switch SD/USB in the browser; switch Wii/vWii on the creation screen with **1**
+- 1: switch SD/USB in the browser; switch Wii/vWii on the WAD screen
 - +: toggle hidden files
 - HOME: open the HOME menu overlay
