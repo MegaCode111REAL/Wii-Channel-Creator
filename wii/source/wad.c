@@ -2,6 +2,7 @@
 // Adapted from Empty Slot Creator by cmyksoda:
 // https://github.com/cmyksoda/empty-slot-creator
 #include <stdlib.h>
+#include <stdbool.h>
 #include <string.h>
 #include <malloc.h>
 #include "crypto.h"
@@ -204,7 +205,6 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
         return CRYPTO_FAILED;
 
     int banner_index = -1;
-    uint32_t old_content_offset = 0;
     uint32_t offset = 0;
     for (uint16_t i = 0; i < count; ++i) {
         uint8_t *record = old.tmd + 0x1E4 + (uint32_t)i * CONTENT_RECORD;
@@ -223,7 +223,6 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
         free(clear);
         if (is_banner) {
             banner_index = (int)i;
-            old_content_offset = offset;
             break;
         }
         if (stride > old.contents_size - offset) return "WAD content is truncated";
@@ -233,7 +232,6 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
         return "forwarder template has no IMET/U8 banner content";
 
     uint8_t *banner_record = old.tmd + 0x1E4 + (uint32_t)banner_index * CONTENT_RECORD;
-    uint32_t old_plain = get32(banner_record + 12);
     uint32_t new_stored = align_to(app_size, BLOCK);
     uint32_t new_stride = align_to(new_stored, WAD_ALIGN);
 
@@ -281,7 +279,6 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
         uint32_t old_plain_size = get32(old.tmd + 0x1E4 + (uint32_t)i * CONTENT_RECORD + 12);
         uint32_t old_stored = align_to(old_plain_size, BLOCK);
         uint32_t old_stride = align_to(old_stored, WAD_ALIGN);
-        uint32_t write_stored = old_stored;
         uint32_t write_stride = old_stride;
 
         if (i == (uint16_t)banner_index) {
@@ -298,7 +295,6 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
                 free(clear); free(rebuilt); return CRYPTO_FAILED;
             }
             free(clear);
-            write_stored = new_stored;
             write_stride = new_stride;
         } else {
             if (old_stored > old.contents_size - offset) {
@@ -329,7 +325,5 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
     free(old_wad);
     *wad_ptr = rebuilt;
     *wad_size = final_size;
-    (void)old_plain;
-    (void)old_content_offset;
     return NULL;
 }
