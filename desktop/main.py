@@ -589,16 +589,17 @@ class Creator:
             ("Channel title", self.title.get().strip()),
             ("Output folder", self.output.get().strip()),
         ]
-        for label, value in rows:
-            line = tk.Frame(self.card, bg=WHITE)
-            line.pack(fill="x", pady=6)
+        for index, (label, value) in enumerate(rows):
+            row_bg = "#f4f9fc" if index % 2 == 0 else WHITE
+            line = tk.Frame(self.card, bg=row_bg, padx=12, pady=9)
+            line.pack(fill="x", pady=(0, 2))
             tk.Label(
-                line, text=label, bg=WHITE, fg=MUTED, width=16,
-                anchor="w", font=(FONT, 11, "bold"),
+                line, text=label.upper(), bg=row_bg, fg=MUTED, width=17,
+                anchor="w", font=bold_font(9),
             ).pack(side="left")
             tk.Label(
-                line, text=value, bg=WHITE, fg=TEXT, anchor="w",
-                wraplength=550, justify="left", font=(FONT, 11),
+                line, text=value, bg=row_bg, fg=TEXT, anchor="w",
+                wraplength=550, justify="left", font=(FONT, 10),
             ).pack(side="left", fill="x", expand=True)
         self._info(
             "Important Wii format note",
