@@ -34,6 +34,13 @@ make -C wii clean all
 
 Output: `wii/boot.dol`.
 
+## Diagnostics and navigation
+
+- The Wii app appends diagnostics to `sd:/wcc.log`, falling back to `usb1:/wcc.log` when the SD log cannot be opened. It records directory scans, selected entries, pointer IR availability, HOME texture load details, and shutdown.
+- In the browser, moving the Wii pointer over a visible row highlights it; D-pad navigation updates that same highlight. Pressing **A** activates the highlighted row even when the pointer is elsewhere or outside the visible list.
+- D-pad Up from the first entry wraps to the last entry; Down from the last wraps to the first.
+- The workflow stepper identifies target selection, banner selection, output path, and creation. File types have distinct icons.
+
 ## Controls
 
 - D-pad Up/Down: select entries
