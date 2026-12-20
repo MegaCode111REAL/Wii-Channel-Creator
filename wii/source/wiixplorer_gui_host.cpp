@@ -28,6 +28,13 @@ public:
     void SetActive(bool active) {
         SetState(active ? STATE_SELECTED : STATE_DEFAULT);
     }
+    void Update(GuiTrigger *trigger) {
+        (void)trigger;
+        WPADData *remote = WPAD_Data(0);
+        const bool hovered = remote && remote->ir.valid &&
+                             IsInside((int)remote->ir.x, (int)remote->ir.y);
+        SetScale(hovered ? 1.05f : 1.0f);
+    }
     void Draw() {
         if (!IsVisible())
             return;
