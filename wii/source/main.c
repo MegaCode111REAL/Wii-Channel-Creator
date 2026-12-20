@@ -447,7 +447,7 @@ static void draw_panel(int x, int y, int w, int h) {
 static int home_menu_anim = 0;       /* 0..50, matching WiiXplorer's effect duration */
 static bool home_menu_closing = false;
 
-#define HOME_ANIM_FRAMES 50
+#define HOME_ANIM_FRAMES 20
 #define HOME_TOP_H 112
 #define HOME_BUTTON_W 248
 #define HOME_BUTTON_H 112
@@ -498,26 +498,26 @@ static void draw_home_menu_foreground(void) {
                             232.0f + 112.0f * (1.0f - t),
                             1.0f, (u8)alpha);
     for (i = 0; i < 4; ++i) {
-        int x = 178 + i * 108;
-        int battery_x = 214 + i * 108;
+        int x = 168 + i * 108;
+        int battery_x = 204 + i * 108;
         int level = 0;
         bool connected = WPAD_Probe(i, NULL) == WPAD_ERR_NONE;
         if (connected) {
             level = WPAD_BatteryLevel(i) * 4 / 100;
             if (level > 4) level = 4;
         }
-        draw_text(x, (int)(404 + 112.0f * (1.0f - t)), 28,
+        draw_text(x, (int)(392 + 112.0f * (1.0f - t)), 28,
                   RGBA(255, 255, 255, connected ? alpha : alpha / 2),
                   i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
         draw_home_texture_alpha(hm_battery_bar, (f32)battery_x,
-                                400.0f + 112.0f * (1.0f - t),
+                                388.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)(connected ? alpha : alpha / 2));
         draw_home_texture_alpha(hm_battery, (f32)(battery_x + 2),
-                                396.0f + 112.0f * (1.0f - t),
+                                384.0f + 112.0f * (1.0f - t),
                                 1.0f, (u8)(connected ? alpha : alpha / 2));
         if (connected && level > 0) {
             GRRLIB_Rectangle(battery_x + 12,
-                             (int)(406 + 112.0f * (1.0f - t)),
+                             (int)(394 + 112.0f * (1.0f - t)),
                              level * 5, 5, RGBA(75, 210, 110, alpha), 1);
         }
     }
