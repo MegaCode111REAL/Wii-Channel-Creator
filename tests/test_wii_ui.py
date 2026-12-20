@@ -93,7 +93,7 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("2 ABOUT", main)
         self.assertIn("Return to file browser", main)
         self.assertIn("WAD still requires a supported template", main)
-        self.assertIn("2 Return to file browser", main)
+        self.assertIn("2 Toggle About", main)
         self.assertIn("else if (!preview_active && active_tab == 1)", main)
         self.assertIn("if (down & WPAD_BUTTON_PLUS)", main)
         self.assertIn("if (down & WPAD_BUTTON_MINUS)", main)
