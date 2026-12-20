@@ -1302,7 +1302,7 @@ void wcc_draw_screen_content(void) {
     /* Persistent application chrome: render independently of the active view. */
     wcc_gui_draw_rect(0, 70, 640, 1, C_BORDER, 1);
     draw_text(24, 20, 23, C_WHITE, "Wii Channel Creator");
-    draw_text(440, 24, 12, C_WHITE, creation_mode ? (output_path_confirmed ? "STEP 4/4" : "STEP 3/4") : app_picker_mode ? "STEP 2/4" : detail_mode ? "STEP 1/4" : active_tab == 0 ? "STEP 1/4" : "ABOUT");
+    draw_text(440, 24, 12, C_WHITE, creation_mode ? (output_path_confirmed ? "STEP 4/4" : "STEP 3/4") : app_picker_mode ? "STEP 2/4" : detail_mode ? "STEP 1/4" : active_tab == 0 ? "STEP 1/4  2 ABOUT" : "ABOUT");
     wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
     if (creation_mode)
         draw_workflow_stepper(output_path_confirmed ? 4 : 3);
@@ -1375,12 +1375,15 @@ void wcc_draw_screen_content(void) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
     } else if (active_tab == 1) {
-        draw_text(45, 168, 19, C_NAVY, "About this application");
+        draw_text(45, 168, 19, C_NAVY, "About Wii Channel Creator");
         draw_text(45, 208, 13, C_TEXT, "Browse SD and USB storage for Homebrew applications.");
-        draw_text(45, 236, 13, C_TEXT, "Folders containing boot.dol or boot.elf are selectable.");
-        draw_text(45, 264, 13, C_TEXT, "Select the desktop-generated .app as banner content for a forwarder WAD.");
-        draw_text(45, 292, 13, C_TEXT, "USB storage is addressed as usb1:/.");
-        draw_text(45, 344, 11, C_MUTED,
+        draw_text(45, 236, 13, C_TEXT, "Folders with boot.dol / boot.elf, meta.xml and icon.png are recognised.");
+        draw_text(45, 264, 13, C_TEXT, "Choose a desktop-generated .app as banner content.");
+        draw_text(45, 292, 13, C_TEXT, "A valid forwarder WAD still requires a supported template and authorised signing inputs.");
+        draw_text(45, 330, 12, C_MUTED, "CONTROLS");
+        draw_text(45, 354, 11, C_TEXT, "A Open / select    B Back    1 or - Switch device    + Show hidden files");
+        draw_text(45, 382, 11, C_TEXT, "HOME Open system menu    2 Return to file browser");
+        draw_text(45, 424, 10, C_MUTED,
                   target_selected ? selected_target : "No Homebrew target selected.");
     } else if (!detail_mode && !creation_mode && !preview_active) {
         int row;
@@ -1658,6 +1661,11 @@ int main(int argc, char **argv) {
             home_menu_selection = 0;
             /* Let the normal frame renderer draw the overlay exactly once. */
             continue;
+        }
+
+        if ((down & WPAD_BUTTON_2) && !creation_mode &&
+            !app_picker_mode && !detail_mode && !preview_active) {
+            active_tab = active_tab == 0 ? 1 : 0;
         }
 
         if (down & WPAD_BUTTON_1) {
