@@ -1420,8 +1420,8 @@ void wcc_draw_screen_content(void) {
                           "A valid forwarder WAD still requires a supported template and authorised signing inputs.",
                           76, 2);
         draw_text(45, 334, 12, C_MUTED, "CONTROLS");
-        draw_text(45, 358, 11, C_TEXT, "A Open / select    B Back    1 or - Switch device    + Show hidden files");
-        draw_text(45, 386, 11, C_TEXT, "HOME System menu    2 Return to file browser");
+        draw_text(45, 358, 11, C_TEXT, "A / B Return to browser    1 or - Switch device    + Show hidden files");
+        draw_text(45, 386, 11, C_TEXT, "HOME System menu    2 Toggle About");
         draw_text(45, 416, 10, C_MUTED, device_name);
         draw_text(180, 416, 10, C_MUTED, "Version " WCC_DEFAULT_VERSION);
         draw_text(45, 438, 10, C_MUTED,
