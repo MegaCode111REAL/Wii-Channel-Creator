@@ -274,7 +274,8 @@ def make_u8(tree: dict) -> bytes:
     walk(tree, 0)
     nodes[0][3] = len(nodes)
     header_size = 12 * len(nodes) + len(names)
-    data_offset = (0x20 + header_size + 0x1F) & ~0x1F
+    # U8 archive data starts on a 0x40-byte boundary (not merely 0x20).
+    data_offset = (0x20 + header_size + 0x3F) & ~0x3F
     node_data, data_region = bytearray(), bytearray()
     for kind, name_offset, aux, size in nodes:
         if kind == 0:
