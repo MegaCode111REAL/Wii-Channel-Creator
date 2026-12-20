@@ -1350,6 +1350,7 @@ void wcc_draw_screen_content(void) {
             draw_wrapped_text(42, 332, 11, C_TEXT, detail_line4, 82, 2);
             draw_text(42, 375, 11, C_GREEN, has_file(detail_path, "boot.dol") ? "boot.dol detected" : "boot.elf detected");
             draw_text(42, 393, 11, C_BLUE, "A  Use as forwarder target");
+            draw_text(42, 413, 10, C_MUTED, "B  Back to file browser");
         } else {
             draw_text(42, 187, 12, C_MUTED, "Project name");
             draw_text(170, 187, 13, C_TEXT, detail_line1);
@@ -1358,6 +1359,7 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 250, 12, C_MUTED, "Preparation status");
             draw_wrapped_text(42, 274, 12, C_TEXT, detail_line3, 78, 2);
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
+            draw_text(42, 393, 10, C_MUTED, "B  Back to file browser");
         }
     } else if (creation_mode) {
         draw_text(42, 111, 20, C_NAVY, "Create forwarder WAD");
@@ -1389,7 +1391,20 @@ void wcc_draw_screen_content(void) {
         draw_wrapped_text(42, 410, 10, C_MUTED, export_status, 92, 1);
     } else if (preview_active && preview_texture) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
-        draw_text(38, 126, 10, C_MUTED, preview_path);
+        draw_wrapped_text(38, 126, 9, C_MUTED, preview_path, 96, 1);
+        draw_panel(38, 150, 564, 276);
+        if (preview_texture->w > 0 && preview_texture->h > 0) {
+            f32 scale_x = 536.0f / (f32)preview_texture->w;
+            f32 scale_y = 248.0f / (f32)preview_texture->h;
+            f32 scale = scale_x < scale_y ? scale_x : scale_y;
+            f32 image_width = (f32)preview_texture->w * scale;
+            f32 image_height = (f32)preview_texture->h * scale;
+            wcc_gui_draw_texture(preview_texture,
+                                 (640.0f - image_width) * 0.5f,
+                                 164.0f + (248.0f - image_height) * 0.5f,
+                                 scale, scale, 255);
+        }
+        draw_text(500, 442, 10, C_BLUE, "B BACK");
     } else if (active_tab == 1) {
         draw_text(45, 168, 19, C_NAVY, "About Wii Channel Creator");
         draw_text(45, 208, 13, C_TEXT, "Browse SD and USB storage for Homebrew applications.");
