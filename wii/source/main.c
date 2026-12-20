@@ -923,8 +923,15 @@ static bool exit_requested = false;
 
 static void draw_home_texture_alpha(GRRLIB_texImg *texture, f32 x, f32 y,
                                     f32 scale, u8 alpha) {
-    if (texture)
+    if (texture && texture->data) {
         wcc_gui_draw_texture(texture, x, y, scale, scale, alpha);
+    } else {
+        /* Missing embedded art must not make HOME controls disappear. */
+        wcc_gui_draw_rect(x, y, 180.0f * scale, 48.0f * scale,
+                          RGBA(235, 245, 252, alpha), 1);
+        wcc_gui_draw_rect(x, y, 180.0f * scale, 2.0f * scale,
+                          RGBA(0, 115, 180, alpha), 1);
+    }
 }
 
 static void draw_home_menu_background(void) {
@@ -1035,17 +1042,31 @@ static void draw_home_menu_button(int index) {
     right_scale = (home_menu_selection == 1 || right_hover) ? 1.04f : 1.0f;
 
     if (index == 0) {
-        draw_home_texture_alpha(hm_button,
-            left_x + HOME_BUTTON_W * (1.0f - left_scale) * 0.5f,
-            button_y + HOME_BUTTON_H * (1.0f - left_scale) * 0.5f,
-            left_scale, (u8)alpha);
+        if (hm_button) {
+            draw_home_texture_alpha(hm_button,
+                left_x + HOME_BUTTON_W * (1.0f - left_scale) * 0.5f,
+                button_y + HOME_BUTTON_H * (1.0f - left_scale) * 0.5f,
+                left_scale, (u8)alpha);
+        } else {
+            wcc_gui_draw_rect(left_x, button_y, HOME_BUTTON_W, HOME_BUTTON_H,
+                              RGBA(245, 250, 255, alpha), 1);
+            wcc_gui_draw_rect(left_x, button_y, HOME_BUTTON_W, 4,
+                              RGBA(0, 125, 195, alpha), 1);
+        }
         draw_text(left_x + (home_menu_page == 0 ? 83 : 45),
                   button_y + 42, 28, RGBA(35, 35, 35, alpha), left_label);
     } else if (index == 1) {
-        draw_home_texture_alpha(hm_button,
-            right_x + HOME_BUTTON_W * (1.0f - right_scale) * 0.5f,
-            button_y + HOME_BUTTON_H * (1.0f - right_scale) * 0.5f,
-            right_scale, (u8)alpha);
+        if (hm_button) {
+            draw_home_texture_alpha(hm_button,
+                right_x + HOME_BUTTON_W * (1.0f - right_scale) * 0.5f,
+                button_y + HOME_BUTTON_H * (1.0f - right_scale) * 0.5f,
+                right_scale, (u8)alpha);
+        } else {
+            wcc_gui_draw_rect(right_x, button_y, HOME_BUTTON_W, HOME_BUTTON_H,
+                              RGBA(245, 250, 255, alpha), 1);
+            wcc_gui_draw_rect(right_x, button_y, HOME_BUTTON_W, 4,
+                              RGBA(0, 125, 195, alpha), 1);
+        }
         draw_text(right_x + (home_menu_page == 0 ? 63 : 42),
                   button_y + 42, 28, RGBA(35, 35, 35, alpha), right_label);
     }
@@ -1306,9 +1327,17 @@ void wcc_draw_screen_content(void) {
 /* Kept outside the GUI tree so the pointer is always the topmost layer. */
 static void draw_wii_pointer_overlay(void) {
     WPADData *wd = WPAD_Data(0);
-    if (wii_cursor && wd && wd->ir.valid) {
-        wcc_gui_draw_texture(wii_cursor, wd->ir.x - 12.0f, wd->ir.y - 10.0f,
-                             0.5f, 0.5f, 255);
+    if (wd && wd->ir.valid) {
+        if (wii_cursor && wii_cursor->data) {
+            wcc_gui_draw_texture(wii_cursor, wd->ir.x - 12.0f, wd->ir.y - 10.0f,
+                                 0.5f, 0.5f, 255);
+        } else {
+            const int x = (int)wd->ir.x;
+            const int y = (int)wd->ir.y;
+            wcc_gui_draw_rect(x - 1, y - 10, 3, 21, RGBA(255, 255, 255, 255), 1);
+            wcc_gui_draw_rect(x - 10, y - 1, 21, 3, RGBA(255, 255, 255, 255), 1);
+            wcc_gui_draw_rect(x, y, 1, 1, RGBA(0, 55, 95, 255), 1);
+        }
     }
 }
 
@@ -1424,7 +1453,17 @@ int main(int argc, char **argv) {
         WPAD_ScanPads();
         PAD_ScanPads();
         u32 down = WPAD_ButtonsDown(0);
+        const u16 pad_down = PAD_ButtonsDown(0);
         WPADData *wd = WPAD_Data(0);
+        if (pad_down & PAD_BUTTON_A) down |= WPAD_BUTTON_A;
+        if (pad_down & PAD_BUTTON_B) down |= WPAD_BUTTON_B;
+        if (pad_down & PAD_BUTTON_UP) down |= WPAD_BUTTON_UP;
+        if (pad_down & PAD_BUTTON_DOWN) down |= WPAD_BUTTON_DOWN;
+        if (pad_down & PAD_BUTTON_LEFT) down |= WPAD_BUTTON_LEFT;
+        if (pad_down & PAD_BUTTON_RIGHT) down |= WPAD_BUTTON_RIGHT;
+        if (pad_down & PAD_BUTTON_START) down |= WPAD_BUTTON_HOME;
+        if (pad_down & PAD_BUTTON_X) down |= WPAD_BUTTON_PLUS;
+        if (pad_down & PAD_BUTTON_Y) down |= WPAD_BUTTON_MINUS;
 
         if (updater_started) {
             int popup_state = WIIUPDATE_Popup(down, &update_popup);
