@@ -416,13 +416,16 @@ class Creator:
                 if not value:
                     output_status.configure(text="Choose where to save the project.", fg="#b04444")
                     return
-                folder = Path(value).expanduser()
-                if folder.exists() and not folder.is_dir():
-                    output_status.configure(text="This path exists but is not a folder.", fg="#b04444")
-                elif folder.is_dir():
-                    output_status.configure(text="✓ Existing output folder selected.", fg="#23845b")
-                else:
-                    output_status.configure(text="New output folder will be created when you build.", fg=BLUE)
+                try:
+                    folder = Path(value).expanduser()
+                    if folder.exists() and not folder.is_dir():
+                        output_status.configure(text="This path exists but is not a folder.", fg="#b04444")
+                    elif folder.is_dir():
+                        output_status.configure(text="✓ Existing output folder selected.", fg="#23845b")
+                    else:
+                        output_status.configure(text="New output folder will be created when you build.", fg=BLUE)
+                except (OSError, ValueError):
+                    output_status.configure(text="This folder path is invalid.", fg="#b04444")
             output_field.entry.bind("<KeyRelease>", refresh_output_status)
             output_field.entry.bind("<FocusOut>", refresh_output_status)
             def choose_output_and_refresh():
@@ -689,6 +692,10 @@ class Creator:
             return
         if not self.output.get().strip():
             messagebox.showerror("Output folder", "Choose a project output folder.")
+            return
+        output_folder = Path(self.output.get().strip()).expanduser()
+        if output_folder.exists() and not output_folder.is_dir():
+            messagebox.showerror("Output folder", "The selected output path is a file, not a folder.")
             return
         self.busy = True
         self.build_button.configure(state="disabled")
