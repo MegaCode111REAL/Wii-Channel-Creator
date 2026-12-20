@@ -59,11 +59,13 @@ static void wcc_draw_raw_texture(const u8 *image, int texWidth, int texHeight,
     if (y2 > texHeight) y2 = texHeight;
     if (x2 <= x1 || y2 <= y1) return;
 
+    if (format == GX_TF_RGBA8)
+        DCFlushRange((void *)image, (u32)texWidth * (u32)texHeight * 4u);
+    GX_InvalidateTexAll();
     GXTexObj tex;
     GX_InitTexObj(&tex, (void *)image, texWidth, texHeight,
                   (GXTexFmt)format, GX_CLAMP, GX_CLAMP, GX_FALSE);
     GX_LoadTexObj(&tex, GX_TEXMAP0);
-    GX_InvalidateTexAll();
     GX_SetNumChans(1);
     GX_SetNumTexGens(1);
     GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
