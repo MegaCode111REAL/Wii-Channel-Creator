@@ -187,6 +187,13 @@ static const char *create_forwarder_wad(void) {
         banner_data = read_file_alloc(custom_banner_path, &banner_size);
         if (!banner_data)
             return "Could not read the selected project's 00000000.app.";
+        if (banner_size < 0x644 ||
+            memcmp(banner_data + 0x80, "IMET", 4) != 0 ||
+            banner_data[0x640] != 0x55 || banner_data[0x641] != 0xAA ||
+            banner_data[0x642] != 0x38 || banner_data[0x643] != 0x2D) {
+            free(banner_data);
+            return "The selected 00000000.app is not a valid WCC banner container.";
+        }
         if (banner_size > 0xFFFFFFFFu - template_size - 0x10000u) {
             free(banner_data);
             return "Custom banner is too large for the available WAD address space.";
