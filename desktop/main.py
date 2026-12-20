@@ -402,10 +402,11 @@ class Creator:
                 relief="solid", bd=1,
             )
             output_field.pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
-            ttk.Button(
+            output_browse = ttk.Button(
                 row, text="Browse…", style="Wii.TButton",
                 command=self._pick_output,
-            ).pack(side="right")
+            )
+            output_browse.pack(side="right")
             output_status = tk.Label(
                 self.card, text="", bg=WHITE, fg=MUTED, font=(FONT, 9),
             )
@@ -424,6 +425,10 @@ class Creator:
                     output_status.configure(text="New output folder will be created when you build.", fg=BLUE)
             output_field.entry.bind("<KeyRelease>", refresh_output_status)
             output_field.entry.bind("<FocusOut>", refresh_output_status)
+            def choose_output_and_refresh():
+                self._pick_output()
+                refresh_output_status()
+            output_browse.configure(command=choose_output_and_refresh)
             refresh_output_status()
             self._info(
                 "What gets created",
