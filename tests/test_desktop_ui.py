@@ -16,6 +16,12 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn('highlightbackground="#d6e8f0"', source)
         self.assertNotIn("def _animate_scanlines", source)
 
+    def test_build_review_uses_aligned_scan_friendly_rows(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn('row_bg = "#f4f9fc" if index % 2 == 0 else WHITE', source)
+        self.assertIn('text=label.upper()', source)
+        self.assertIn('font=bold_font(9)', source)
+
     def test_completed_wizard_steps_are_clickable(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
         self.assertIn("reachable = index <= self.step and not self.busy", source)
