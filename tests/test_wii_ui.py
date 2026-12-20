@@ -53,10 +53,23 @@ class WiiUiRegressionTests(unittest.TestCase):
 
     def test_workflow_stepper_and_file_icons_are_rendered(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
-        self.assertIn("draw_workflow_stepper(3);", main)
+        self.assertIn("draw_workflow_stepper(output_path_confirmed ? 4 : 3);", main)
         self.assertIn("static void draw_file_icon(", main)
         self.assertIn("draw_file_icon(38, y + 2", main)
         self.assertIn("Solid frame accents are intentional", main)
+
+    def test_about_screen_is_reachable_and_explains_controls(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        self.assertIn("down & WPAD_BUTTON_2", main)
+        self.assertIn("2 ABOUT", main)
+        self.assertIn("Return to file browser", main)
+        self.assertIn("WAD still requires a supported template", main)
+
+    def test_export_ui_does_not_promise_unavailable_wad_creation(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        self.assertIn("WAD EXPORT NOT AVAILABLE YET", main)
+        self.assertIn("No file will be written", main)
+        self.assertNotIn("Press A to create the forwarder WAD.", main)
 
     def test_home_strips_use_original_wiixplorer_left_alignment(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
