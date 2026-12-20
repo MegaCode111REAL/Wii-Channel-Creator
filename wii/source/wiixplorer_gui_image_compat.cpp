@@ -24,6 +24,12 @@ GuiImage::~GuiImage()
 {
 }
 
+void GuiImage::SetSize(int w, int h)
+{
+    width = w;
+    height = h;
+}
+
 void GuiImage::Draw()
 {
     if (IsVisible())
