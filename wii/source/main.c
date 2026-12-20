@@ -666,7 +666,6 @@ static void handle_home_menu_input(u32 down, WPADData *wd) {
 }
 
 void wcc_draw_screen_content(void) {
-    int i, end;
     GRRLIB_FillScreen(C_BG);
 
     /* Glossy blue header, rounded navigation buttons and Wii Menu palette. */
