@@ -45,6 +45,9 @@ void wcc_gui_set_preview_texture(void *texture);
 void wcc_gui_set_home_menu_state(int open, int selection);
 void wcc_gui_set_creation_mode(int visible);
 void wcc_gui_set_content_panel(int mode);
+void wcc_gui_keyboard_open(const char *initial);
+int wcc_gui_keyboard_active(void);
+int wcc_gui_keyboard_poll(char *out, unsigned size);
 void wcc_draw_panel(int x, int y, int width, int height);
 void wcc_draw_header_background(void);
 void wcc_draw_screen_content(void);
@@ -375,6 +378,7 @@ static void select_app_template(const char *path) {
     snprintf(wad_status, sizeof(wad_status),
              "Template: %.70s. Output path is ready; custom banner injection is not yet connected.",
              selected_app_title);
+    wcc_gui_keyboard_open(output_wad_path);
 }
 
 static int compare_entries(const void *aa, const void *bb) {
@@ -997,6 +1001,22 @@ int main(int argc, char **argv) {
         if (home_menu_open) {
             handle_home_menu_input(down, wd);
             update_home_menu_animation();
+            draw_ui();
+            continue;
+        }
+
+        if (wcc_gui_keyboard_active()) {
+            int keyboard_result = wcc_gui_keyboard_poll(output_wad_path,
+                                                        sizeof(output_wad_path));
+            if (keyboard_result > 0) {
+                creation_mode = true;
+                snprintf(wad_status, sizeof(wad_status),
+                         "Output: %.110s. Banner asset injection is not connected yet.",
+                         output_wad_path);
+            } else if (keyboard_result < 0) {
+                app_picker_mode = true;
+                creation_mode = false;
+            }
             draw_ui();
             continue;
         }

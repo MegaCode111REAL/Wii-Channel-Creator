@@ -33,6 +33,7 @@ static GuiElement *wccBrowserRows[9] = { 0 };
 static GuiElement *wccScrollBar = 0;
 static GuiElement *wccBrowserPanel = 0;
 static GuiElement *wccContentPanel = 0;
+static WccPathKeyboard *wccPathKeyboard = 0;
 
 extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
@@ -42,6 +43,175 @@ extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const 
 extern "C" void wcc_draw_panel(int x, int y, int width, int height);
 extern "C" void wcc_draw_header_background(void);
 
+
+
+/*
+ * WCC's path-entry port of WiiXplorer's GuiKeyboard layout.
+ * It uses the imported WiiXplorer GuiFrame/GuiButton/GuiText widgets and
+ * the same four-row QWERTY arrangement, shift, backspace and space actions.
+ */
+class WccKeyboardKeyImage : public GuiImage {
+    u32 fill;
+public:
+    WccKeyboardKeyImage(int w, int h, u32 color) : fill(color) {
+        SetSize(w, h);
+    }
+    void Draw() {
+        if (!IsVisible()) return;
+        const int x = GetLeft(), y = GetTop();
+        GRRLIB_Rectangle(x, y + 1, GetWidth(), GetHeight(),
+                         RGBA(135, 184, 211, 255), 1);
+        GRRLIB_Rectangle(x + 1, y, GetWidth() - 2, GetHeight() - 1,
+                         fill, 1);
+        UpdateEffects();
+    }
+};
+
+class WccPathKeyboard : public GuiFrame, public sigslot::has_slots<> {
+    struct Key {
+        GuiButton *button;
+        GuiText *label;
+        WccKeyboardKeyImage *normal;
+        WccKeyboardKeyImage *over;
+        char value;
+        int action;
+    };
+    Key keys[64];
+    int keyCount;
+    GuiTrigger *trigger;
+    GuiText *heading;
+    GuiText *pathText;
+    char value[512];
+    int result;
+    bool shifted;
+
+    void addKey(int x, int y, int w, int h, const char *caption,
+                char character, int action) {
+        if (keyCount >= 64) return;
+        Key &key = keys[keyCount++];
+        key.normal = new WccKeyboardKeyImage(w, h, RGBA(247, 253, 255, 255));
+        key.over = new WccKeyboardKeyImage(w, h, RGBA(205, 235, 250, 255));
+        key.label = new GuiText(caption, 14, (GXColor){0, 75, 125, 255});
+        key.label->SetAlignment(ALIGN_CENTERED);
+        key.button = new GuiButton(w, h);
+        key.button->SetPosition(x, y);
+        key.button->SetImage(key.normal);
+        key.button->SetImageOver(key.over);
+        key.button->SetLabel(key.label);
+        key.button->SetTrigger(trigger);
+        key.button->Clicked.connect(this, &WccPathKeyboard::onKey);
+        key.value = character;
+        key.action = action;
+        Append(key.button);
+    }
+    void refresh() {
+        char visible[128];
+        size_t n = strlen(value);
+        if (n > 76) {
+            snprintf(visible, sizeof(visible), "...%s", value + n - 73);
+        } else {
+            snprintf(visible, sizeof(visible), "%s", value);
+        }
+        pathText->SetText(visible);
+    }
+    void onKey(GuiButton *sender, int, const POINT &) {
+        for (int i = 0; i < keyCount; ++i) {
+            if (keys[i].button != sender) continue;
+            Key &key = keys[i];
+            size_t n = strlen(value);
+            if (key.action == 1) { // backspace
+                if (n) value[n - 1] = 0;
+            } else if (key.action == 2) { // shift
+                shifted = !shifted;
+            } else if (key.action == 3) { // clear
+                value[0] = 0;
+            } else if (key.action == 4) { // space
+                if (n + 1 < sizeof(value)) { value[n] = ' '; value[n+1] = 0; }
+            } else if (key.action == 5) { // accept
+                result = 1;
+                SetVisible(false);
+            } else if (key.action == 6) { // cancel
+                result = -1;
+                SetVisible(false);
+            } else if (key.value && n + 1 < sizeof(value)) {
+                char ch = key.value;
+                if (shifted && ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
+                value[n] = ch;
+                value[n+1] = 0;
+                if (shifted) shifted = false;
+            }
+            refresh();
+            return;
+        }
+    }
+public:
+    WccPathKeyboard() : GuiFrame(620, 365), keyCount(0), trigger(0),
+                        heading(0), pathText(0), result(0), shifted(false) {
+        memset(keys, 0, sizeof(keys));
+        value[0] = 0;
+        SetPosition(10, 55);
+        trigger = new GuiTrigger();
+        trigger->SetSimpleTrigger(-1, WPAD_BUTTON_A, PAD_BUTTON_A);
+        heading = new GuiText("Save WAD as", 18, (GXColor){0, 75, 125, 255});
+        heading->SetPosition(18, 12);
+        Append(heading);
+        pathText = new GuiText("", 13, (GXColor){34, 67, 88, 255});
+        pathText->SetPosition(18, 42);
+        Append(pathText);
+        const char *rows[4] = {"1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"};
+        const int starts[4] = {30, 30, 52, 74};
+        for (int row = 0; row < 4; ++row) {
+            int x = starts[row];
+            for (int col = 0; rows[row][col]; ++col) {
+                char caption[2] = {rows[row][col], 0};
+                addKey(x, 88 + row * 43, 38, 36, caption, rows[row][col], 0);
+                x += 41;
+            }
+        }
+        addKey(520, 88, 82, 36, "Backspace", 0, 1);
+        addKey(14, 217, 58, 36, "Shift", 0, 2);
+        addKey(14, 260, 58, 36, "Clear", 0, 3);
+        addKey(80, 260, 350, 36, "Space", 0, 4);
+        addKey(438, 260, 82, 36, "Cancel", 0, 6);
+        addKey(528, 260, 78, 36, "OK", 0, 5);
+        SetVisible(false);
+    }
+    ~WccPathKeyboard() {
+        for (int i = 0; i < keyCount; ++i) {
+            delete keys[i].button;
+            delete keys[i].label;
+            delete keys[i].normal;
+            delete keys[i].over;
+        }
+        delete heading;
+        delete pathText;
+        delete trigger;
+    }
+    void open(const char *initial) {
+        snprintf(value, sizeof(value), "%s", initial ? initial : "");
+        result = 0;
+        shifted = false;
+        refresh();
+        SetVisible(true);
+    }
+    bool active() const { return IsVisible(); }
+    int poll(char *out, size_t outSize) {
+        if (result == 0) return 0;
+        int completed = result;
+        if (completed > 0 && out && outSize)
+            snprintf(out, outSize, "%s", value);
+        result = 0;
+        return completed;
+    }
+    void Draw() {
+        if (!IsVisible()) return;
+        GRRLIB_Rectangle(GetLeft(), GetTop(), GetWidth(), GetHeight(),
+                         RGBA(160, 207, 231, 255), 1);
+        GRRLIB_Rectangle(GetLeft()+2, GetTop()+2, GetWidth()-4, GetHeight()-4,
+                         RGBA(255, 255, 255, 255), 1);
+        GuiFrame::Draw();
+    }
+};
 
 class WccNavigationButton : public GuiButton {
     const char *label;
@@ -451,6 +621,8 @@ void wcc_gui_init(void)
     if (wccRootFrame)
         return;
     wccRootFrame = new GuiFrame(screenwidth, screenheight);
+    wccPathKeyboard = new WccPathKeyboard();
+    wccRootFrame->Append(wccPathKeyboard);
     wccRootFrame->SetPosition(0, 0);
     wccBaseBackground = new WccBaseBackground();
     wccRootFrame->Append(wccBaseBackground);
@@ -496,6 +668,19 @@ void wcc_gui_init(void)
     }
     wccHomeMenuForeground = new WccHomeMenuForeground();
     wccRootFrame->Append(wccHomeMenuForeground);
+}
+
+void wcc_gui_keyboard_open(const char *initial)
+{
+    if (wccPathKeyboard) wccPathKeyboard->open(initial);
+}
+int wcc_gui_keyboard_active(void)
+{
+    return wccPathKeyboard && wccPathKeyboard->active();
+}
+int wcc_gui_keyboard_poll(char *out, unsigned size)
+{
+    return wccPathKeyboard ? wccPathKeyboard->poll(out, size) : -1;
 }
 
 void wcc_gui_set_creation_mode(int visible)
@@ -591,6 +776,10 @@ void wcc_gui_draw(void)
 
 void wcc_gui_shutdown(void)
 {
+    if (wccRootFrame && wccPathKeyboard)
+        wccRootFrame->Remove(wccPathKeyboard);
+    delete wccPathKeyboard;
+    wccPathKeyboard = 0;
     if (wccRootFrame && wccBaseBackground)
         wccRootFrame->Remove(wccBaseBackground);
     if (wccRootFrame && wccHeaderBackground)
