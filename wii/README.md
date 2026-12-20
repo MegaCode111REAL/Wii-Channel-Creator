@@ -39,6 +39,8 @@ Output: `wii/boot.dol`.
 - The Wii app appends diagnostics to `sd:/wcc.log`, falling back to `usb1:/wcc.log` when the SD log cannot be opened. It records directory scans, selected entries, pointer IR availability, HOME texture load details, and shutdown.
 - In the browser, moving the Wii pointer over a visible row highlights it; D-pad navigation updates that same highlight. Pressing **A** activates the highlighted row even when the pointer is elsewhere or outside the visible list.
 - D-pad Up from the first entry wraps to the last entry; Down from the last wraps to the first.
+- Hold **A** while pointing at the scrollbar thumb to drag it. Pressing **A** on the scrollbar track jumps the list to that position without opening a file.
+- `wcc.log` includes `[WARN]` and `[ERROR]` entries for renderer validation failures, plus texture dimensions, tile dimensions, formats, and first draw coordinates. The shutdown line includes warning/error totals.
 - The workflow stepper identifies target selection, banner selection, output path, and creation. File types have distinct icons.
 
 ## Controls
