@@ -628,7 +628,6 @@ void wcc_gui_init(void)
         return;
     wccRootFrame = new GuiFrame(screenwidth, screenheight);
     wccPathKeyboard = new WccPathKeyboard();
-    wccRootFrame->Append(wccPathKeyboard);
     wccRootFrame->SetPosition(0, 0);
     wccBaseBackground = new WccBaseBackground();
     wccRootFrame->Append(wccBaseBackground);
@@ -674,6 +673,10 @@ void wcc_gui_init(void)
     }
     wccHomeMenuForeground = new WccHomeMenuForeground();
     wccRootFrame->Append(wccHomeMenuForeground);
+
+    /* Keep modal input UI last: GuiFrame draws and updates children in order,
+       so the keyboard must sit above every normal screen and menu element. */
+    wccRootFrame->Append(wccPathKeyboard);
 }
 
 void wcc_gui_keyboard_open(const char *initial)
