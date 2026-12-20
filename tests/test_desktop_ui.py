@@ -60,6 +60,8 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn("def refresh_output_status(_event=None):", source)
         self.assertIn("New output folder will be created when you build.", source)
         self.assertIn("This path exists but is not a folder.", source)
+        self.assertIn('output_field.entry.bind("<<Paste>>", refresh_output_status)', source)
+        self.assertIn('path_field.entry.bind("<<Paste>>", refresh_selection)', source)
         self.assertIn("The selected output path is a file, not a folder.", source)
         self.assertIn("output_browse.configure(command=choose_output_and_refresh)", source)
 
