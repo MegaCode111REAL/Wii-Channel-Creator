@@ -8,6 +8,22 @@
 #include "GUI/VideoOperations/video.h"
 
 static GuiFrame *wccRootFrame = 0;
+static GuiElement *wccScreenElement = 0;
+
+extern "C" void wcc_draw_screen_content(void);
+
+class WccScreenElement : public GuiElement {
+public:
+    WccScreenElement() {
+        SetSize(640, 480);
+        SetPosition(0, 0);
+    }
+    void Draw() {
+        if (IsVisible())
+            wcc_draw_screen_content();
+        UpdateEffects();
+    }
+};
 
 int screenwidth = 640;
 int screenheight = 480;
@@ -22,6 +38,8 @@ void wcc_gui_init(void)
         return;
     wccRootFrame = new GuiFrame(screenwidth, screenheight);
     wccRootFrame->SetPosition(0, 0);
+    wccScreenElement = new WccScreenElement();
+    wccRootFrame->Append(wccScreenElement);
 }
 
 void wcc_gui_update(void)
@@ -40,6 +58,10 @@ void wcc_gui_draw(void)
 
 void wcc_gui_shutdown(void)
 {
+    if (wccRootFrame && wccScreenElement)
+        wccRootFrame->Remove(wccScreenElement);
+    delete wccScreenElement;
+    wccScreenElement = 0;
     delete wccRootFrame;
     wccRootFrame = 0;
 }
