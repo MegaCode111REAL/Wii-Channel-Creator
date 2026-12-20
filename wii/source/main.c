@@ -421,6 +421,8 @@ void wcc_draw_panel(int x, int y, int width, int height) {
     draw_panel(x, y, width, height);
 }
 
+static void draw_gradient_header(void);
+
 void wcc_draw_header_background(void) {
     draw_gradient_header();
 }
