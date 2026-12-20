@@ -1209,7 +1209,7 @@ void wcc_draw_screen_content(void) {
         draw_text(45, 168, 19, C_NAVY, "About this application");
         draw_text(45, 208, 13, C_TEXT, "Browse SD and USB storage for Homebrew applications.");
         draw_text(45, 236, 13, C_TEXT, "Folders containing boot.dol or boot.elf are selectable.");
-        draw_text(45, 264, 13, C_TEXT, "Choose a banner-content .app to export a project.");
+        draw_text(45, 264, 13, C_TEXT, "Select the desktop-generated .app as banner content for a forwarder WAD.");
         draw_text(45, 292, 13, C_TEXT, "USB storage is addressed as usb1:/.");
         draw_text(45, 344, 11, C_MUTED,
                   target_selected ? selected_target : "No Homebrew target selected.");
@@ -1469,7 +1469,7 @@ int main(int argc, char **argv) {
         if (down & WPAD_BUTTON_1) {
             if (creation_mode) {
                 console_target = console_target == 0 ? 1 : 0;
-                snprintf(export_status, sizeof(export_status), "Ready to export a %s banner project.",
+                snprintf(export_status, sizeof(export_status), "Ready to create a %s forwarder WAD.",
                          console_target ? "vWii" : "Wii");
             } else if (!detail_mode && !preview_active) {
                 switch_device();
@@ -1483,7 +1483,7 @@ int main(int argc, char **argv) {
                 snprintf(current_path, sizeof(current_path), "%s",
                          device_root_for_path(selected_app_file));
                 scan_directory();
-                snprintf(status_text, sizeof(status_text), "Choose a different .app template.");
+                snprintf(status_text, sizeof(status_text), "Choose a different banner-content .app.");
             } else if (app_picker_mode) {
                 app_picker_mode = false;
                 target_selected = false;
