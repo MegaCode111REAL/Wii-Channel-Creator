@@ -83,6 +83,8 @@ class WiiUiRegressionTests(unittest.TestCase):
         preview_end = main.index("} else if (active_tab == 1)", preview_start)
         preview = main[preview_start:preview_end]
         self.assertIn("wcc_gui_draw_texture(preview_texture", preview)
+        self.assertIn("preview_texture->data && preview_texture->w > 0", preview)
+        self.assertIn("Preview could not be rendered.", preview)
         self.assertIn("scale_x", preview)
         self.assertIn("scale_y", preview)
         self.assertIn('"B BACK"', preview)
