@@ -50,6 +50,7 @@ void wcc_draw_header_background(void);
 void wcc_draw_screen_content(void);
 void wcc_draw_home_menu_overlay(void);
 void wcc_draw_home_menu_button(int index);
+void wcc_draw_home_menu_foreground(void);
 void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
 #ifdef __cplusplus
 }
@@ -489,21 +490,24 @@ static void draw_home_menu_background(void) {
     draw_text(30, (int)(40 - 24 * (1.0f - t)), 40,
               RGBA(255, 255, 255, alpha), heading);
 
+}
+
+static void draw_home_menu_foreground(void) {
+    const f32 t = (f32)home_menu_anim / (f32)HOME_ANIM_FRAMES;
+    const int alpha = (int)(255.0f * t);
+    int i;
     draw_home_texture_alpha(hm_wiimote, 45.0f,
                             232.0f + 112.0f * (1.0f - t),
                             1.0f, (u8)alpha);
-
     for (i = 0; i < 4; ++i) {
         int x = 178 + i * 108;
         int battery_x = 214 + i * 108;
         int level = 0;
         bool connected = WPAD_Probe(i, NULL) == WPAD_ERR_NONE;
-
         if (connected) {
             level = WPAD_BatteryLevel(i) * 4 / 100;
             if (level > 4) level = 4;
         }
-
         draw_text(x, (int)(404 + 112.0f * (1.0f - t)), 28,
                   RGBA(255, 255, 255, connected ? alpha : alpha / 2),
                   i == 0 ? "P1" : i == 1 ? "P2" : i == 2 ? "P3" : "P4");
@@ -584,6 +588,11 @@ static void draw_home_menu_button(int index) {
 void wcc_draw_home_menu_overlay(void) {
     if (home_menu_open)
         draw_home_menu_background();
+}
+
+void wcc_draw_home_menu_foreground(void) {
+    if (home_menu_open)
+        draw_home_menu_foreground();
 }
 
 void wcc_draw_home_menu_button(int index) {
