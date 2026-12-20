@@ -18,9 +18,12 @@
 #define GUI_BUTTON_H_
 
 #include "gui_element.h"
-#include "gui_tooltip.h"
 #include "gui_trigger.h"
 #include "gui_sound.h"
+
+class GuiImage;
+class GuiText;
+class GuiTooltip;
 
 //!Display, manage, and manipulate buttons in the GUI. Buttons can have images, icons, text, and sound set (all of which are optional)
 class GuiButton : public GuiElement
