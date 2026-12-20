@@ -735,7 +735,7 @@ void wcc_draw_screen_content(void) {
         draw_text(42, 151, 12, C_MUTED, "Selected Homebrew application");
         draw_wrapped_text(42, 174, 13, C_TEXT, selected_target, 72, 2);
         draw_text(42, 226, 12, C_MUTED, "Channel target");
-        draw_text(190, 226, 14, C_TEXT, console_target < 0 ? "Not detected — press 1 to choose" :
+        draw_text(190, 226, 14, C_TEXT, console_target < 0 ? "Not detected - press 1 to choose" :
                   (console_target ? "Wii U (vWii)" : "Nintendo Wii"));
         draw_text(42, 260, 12, C_MUTED, "Generated title ID");
         draw_text(190, 260, 15, C_BLUE, generated_title_id[0] ? generated_title_id : "----");
