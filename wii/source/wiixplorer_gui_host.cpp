@@ -11,6 +11,10 @@ static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
 static GuiElement *wccBrowseButton = 0;
 static GuiElement *wccAboutButton = 0;
+static GuiElement *wccTitleLabel = 0;
+static GuiElement *wccSubtitleLabel = 0;
+static GuiElement *wccStatusLabel = 0;
+static GuiElement *wccHelpLabel = 0;
 
 extern "C" void wcc_draw_screen_content(void);
 
@@ -55,6 +59,31 @@ public:
     }
 };
 
+
+class WccTextElement : public GuiElement {
+    char text[256];
+    u32 color;
+    unsigned fontSize;
+public:
+    WccTextElement(int x, int y, unsigned size, u32 ink, const char *initial)
+        : color(ink), fontSize(size) {
+        SetPosition(x, y);
+        SetSize(600, (int)size + 4);
+        SetSelectable(false);
+        SetClickable(false);
+        SetText(initial);
+    }
+    void SetText(const char *value) {
+        snprintf(text, sizeof(text), "%s", value ? value : "");
+    }
+    void Draw() {
+        if (!IsVisible() || !text[0])
+            return;
+        GRRLIB_PrintfSystemFont(GetLeft(), GetTop(), text, fontSize, color);
+        UpdateEffects();
+    }
+};
+
 class WccScreenElement : public GuiElement {
 public:
     WccScreenElement() {
@@ -87,6 +116,14 @@ void wcc_gui_init(void)
     wccAboutButton = new WccNavigationButton(520, 18, 96, "ABOUT");
     wccRootFrame->Append(wccBrowseButton);
     wccRootFrame->Append(wccAboutButton);
+    wccTitleLabel = new WccTextElement(24, 14, 23, RGBA(255, 255, 255, 255), "Wii Channel Creator");
+    wccSubtitleLabel = new WccTextElement(25, 43, 11, RGBA(224, 246, 255, 255), "FORWARDER TARGET SELECT");
+    wccStatusLabel = new WccTextElement(24, 444, 12, RGBA(91, 123, 142, 255), "");
+    wccHelpLabel = new WccTextElement(24, 463, 10, RGBA(91, 123, 142, 255), "");
+    wccRootFrame->Append(wccTitleLabel);
+    wccRootFrame->Append(wccSubtitleLabel);
+    wccRootFrame->Append(wccStatusLabel);
+    wccRootFrame->Append(wccHelpLabel);
 }
 
 void wcc_gui_set_active_tab(int tab)
@@ -95,6 +132,14 @@ void wcc_gui_set_active_tab(int tab)
         static_cast<WccNavigationButton *>(wccBrowseButton)->SetActive(tab == 0);
     if (wccAboutButton)
         static_cast<WccNavigationButton *>(wccAboutButton)->SetActive(tab == 1);
+}
+
+void wcc_gui_set_footer(const char *status, const char *help)
+{
+    if (wccStatusLabel)
+        static_cast<WccTextElement *>(wccStatusLabel)->SetText(status);
+    if (wccHelpLabel)
+        static_cast<WccTextElement *>(wccHelpLabel)->SetText(help);
 }
 
 void wcc_gui_update(void)
@@ -119,6 +164,15 @@ void wcc_gui_shutdown(void)
         wccRootFrame->Remove(wccBrowseButton);
     if (wccRootFrame && wccAboutButton)
         wccRootFrame->Remove(wccAboutButton);
+    if (wccRootFrame && wccTitleLabel) wccRootFrame->Remove(wccTitleLabel);
+    if (wccRootFrame && wccSubtitleLabel) wccRootFrame->Remove(wccSubtitleLabel);
+    if (wccRootFrame && wccStatusLabel) wccRootFrame->Remove(wccStatusLabel);
+    if (wccRootFrame && wccHelpLabel) wccRootFrame->Remove(wccHelpLabel);
+    delete wccTitleLabel;
+    delete wccSubtitleLabel;
+    delete wccStatusLabel;
+    delete wccHelpLabel;
+    wccTitleLabel = wccSubtitleLabel = wccStatusLabel = wccHelpLabel = 0;
     delete wccBrowseButton;
     delete wccAboutButton;
     wccBrowseButton = 0;
