@@ -19,7 +19,9 @@ This is the graphical Wii-side forwarder-channel creator. The current interface 
 - The app detects an original Wii or Wii U vWii. Press **1** on the creation screen to switch the target manually.
 - Press **A** to create the selected console's forwarder WAD.
 
-**Important current limitation:** the selected .app is currently validated and used to suggest the output filename, but it is **not injected into the WAD**. WAD generation still retargets the embedded Wii/vWii forwarder template. The resulting WAD therefore does not contain custom banner, icon or sound assets from the selected .app or the desktop-generated banner.bin, icon.bin and sound.bin files. The app displays this limitation in its creation status; do not treat the output as a custom-banner channel.
+**Custom banner integration:** the selected `.app` file is read and validated as IMET/U8 banner content. During WAD creation, the Wii app locates the template's banner-content entry, replaces it with the selected file, updates its content size and SHA-1 record, rebuilds the encrypted content section and updates the TMD metadata signature. The forwarder executable and other template content are preserved. The output filename is based on the selected banner's English IMET title when available.
+
+The WAD uses modified channel metadata signatures. Whether a particular console/installer accepts the resulting package depends on that environment; the app does not install the WAD or modify NAND.
 
 The WAD is not installed by this app. The app does not write to NAND. Use appropriate care and only install WADs you trust.
 
