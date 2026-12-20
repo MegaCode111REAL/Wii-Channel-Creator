@@ -863,11 +863,10 @@ static void draw_home_menu_background(void) {
     {
         GRRLIB_texImg *top = top_hover && hm_top_over ? hm_top_over : hm_top;
         GRRLIB_texImg *bottom = bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom;
-        /* WiiXplorer's original HOME strips are 768px wide on a 640px
-         * framebuffer. Center them at -64px; drawing at x=0 crops the right
-         * side and makes the HOME artwork visibly misaligned. */
+        /* Match WiiXplorer's original ALIGN_LEFT placement: x=0. The
+         * 768px assets intentionally extend beyond the 640px viewport. */
         if (top)
-            draw_home_texture_alpha(top, -64.0f, top_y, 1.0f, (u8)alpha);
+            draw_home_texture_alpha(top, 0.0f, top_y, 1.0f, (u8)alpha);
         else {
             wcc_gui_draw_rect(0, top_y, 640, HOME_TOP_H,
                               RGBA(20, 80, 125, alpha), 1);
@@ -875,7 +874,7 @@ static void draw_home_menu_background(void) {
                               RGBA(235, 248, 255, alpha), 1);
         }
         if (bottom)
-            draw_home_texture_alpha(bottom, -64.0f, bottom_y, 1.0f, (u8)alpha);
+            draw_home_texture_alpha(bottom, 0.0f, bottom_y, 1.0f, (u8)alpha);
         else {
             wcc_gui_draw_rect(0, bottom_y, 640, HOME_TOP_H,
                               RGBA(20, 80, 125, alpha), 1);
