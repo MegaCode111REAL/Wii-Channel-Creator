@@ -19,6 +19,10 @@
 #include <string>
 #include <vector>
 #include <new>
+
+#ifndef UNUSED
+#define UNUSED __attribute__((unused))
+#endif
 #include "sigslot.h"
 extern u32 frameCount;
 extern int screenwidth;
