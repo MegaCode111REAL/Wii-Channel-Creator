@@ -787,6 +787,7 @@ void wcc_draw_screen_content(void) {
             draw_wrapped_text(42, 274, 12, C_TEXT, detail_line3, 78, 2);
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
             draw_text(42, 356, 12, C_BLUE, "A  Use this project as the custom channel banner");
+            draw_text(42, 380, 11, C_MUTED, "Includes its generated banner.bin, icon.bin and sound.bin.");
         }
     } else if (creation_mode) {
         draw_text(42, 111, 20, C_NAVY, "Create forwarder channel");
@@ -809,6 +810,7 @@ void wcc_draw_screen_content(void) {
         draw_text(45, 210, 13, C_TEXT, "Folders with boot.dol or boot.elf are selectable.");
         draw_text(45, 252, 13, C_TEXT, "Open an app folder, then press A to select it.");
         draw_text(45, 278, 13, C_TEXT, "The executable becomes the forwarder target.");
+        draw_text(45, 304, 12, C_BLUE, "Optional: choose a prepared project first to customise channel art.");
         draw_text(45, 336, 12, C_MUTED, target_selected ? selected_target : "No forwarder target selected.");
     }
 
