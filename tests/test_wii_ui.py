@@ -69,7 +69,7 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("has_suffix(entries[index].name, \".dol\")", main)
         self.assertIn("entries[index].is_homebrew ? 6", main)
         self.assertIn("entries[index].is_project ? 7", main)
-        self.assertIn("hidden shown", main)
+        self.assertIn(" +hidden", main)
         self.assertIn('snprintf(label, sizeof(label), "%.69s...", entries[index].name);', main)
         self.assertIn("if (hm_button && hm_button->data)", main)
         self.assertIn("if (hm_wiimote && hm_wiimote->data)", main)
