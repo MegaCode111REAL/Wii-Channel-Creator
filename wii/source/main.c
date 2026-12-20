@@ -38,6 +38,7 @@ void wcc_gui_draw(void);
 void wcc_gui_shutdown(void);
 void wcc_gui_set_active_tab(int tab);
 void wcc_gui_set_footer(const char *status, const char *help);
+void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
 void wcc_draw_screen_content(void);
 #ifdef __cplusplus
 }
@@ -739,26 +740,6 @@ void wcc_draw_screen_content(void) {
         draw_text(548, 106, 12, C_BLUE, "B  BACK");
 
         draw_panel(22, 149, 596, 266);
-        end = scroll_offset + VISIBLE_ROWS;
-        if (end > entry_count) end = entry_count;
-        for (i = scroll_offset; i < end; i++) {
-            int y = LIST_TOP + (i-scroll_offset)*ROW_H;
-            if (i == selected) {
-                GRRLIB_Rectangle(27, y, 586, ROW_H-1, C_SELECT, 1);
-                GRRLIB_Rectangle(27, y, 4, ROW_H-1, C_BLUE, 1);
-            }
-            if (entries[i].is_dir) {
-                GRRLIB_Rectangle(43, y+7, 17, 12, RGBA(241,190,78,255), 1);
-                GRRLIB_Rectangle(43, y+5, 9, 4, RGBA(241,190,78,255), 1);
-            } else {
-                GRRLIB_Rectangle(45, y+5, 13, 17, C_PALE, 1);
-                GRRLIB_Rectangle(45, y+5, 13, 17, C_BORDER, 0);
-            }
-            draw_text(70, y+6, 13, C_TEXT, entries[i].name);
-            if (entries[i].is_project) draw_text(492, y+7, 10, C_GREEN, "PROJECT");
-            else if (entries[i].is_homebrew) draw_text(500, y+7, 10, C_BLUE, "APP");
-        }
-        if (entry_count == 0) draw_text(45, 174, 14, C_MUTED, "This folder is empty or unavailable.");
         if (entry_count > VISIBLE_ROWS) {
             int bar_h = 235 * VISIBLE_ROWS / entry_count;
             int bar_y = 158 + (235-bar_h) * scroll_offset / (entry_count-VISIBLE_ROWS);
@@ -785,6 +766,22 @@ static void draw_wii_pointer_overlay(void) {
 
 static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
+    for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
+        const int index = scroll_offset + slot;
+        if (index < entry_count) {
+            const int kind = entries[index].is_project ? 2 :
+                             entries[index].is_homebrew ? 1 :
+                             entries[index].is_dir ? 0 : 3;
+            wcc_gui_set_browser_row(slot, entries[index].name, kind,
+                                    index == selected, 1);
+        } else if (entry_count == 0 && slot == 0 && active_tab == 0 &&
+                   !detail_mode && !creation_mode && !preview_active) {
+            wcc_gui_set_browser_row(slot, "This folder is empty or unavailable.",
+                                    4, 0, 1);
+        } else {
+            wcc_gui_set_browser_row(slot, "", 0, 0, 0);
+        }
+    }
     wcc_gui_set_footer(
         creation_mode ? wad_status : target_selected ? selected_target_name : status_text,
         creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" :
