@@ -57,7 +57,10 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("static void draw_file_icon(", main)
         self.assertIn("draw_file_icon(38, y + 2, icon_kind", main)
         self.assertIn("has_suffix(entries[index].name, \".dol\")", main)
+        self.assertIn("entries[index].is_homebrew ? 6", main)
+        self.assertIn("entries[index].is_project ? 7", main)
         self.assertIn("hidden shown", main)
+        self.assertIn('snprintf(label, sizeof(label), "%.69s...", entries[index].name);', main)
         self.assertIn("Solid frame accents are intentional", main)
 
     def test_about_screen_is_reachable_and_explains_controls(self):
