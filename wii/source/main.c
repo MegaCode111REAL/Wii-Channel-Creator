@@ -613,8 +613,12 @@ static void open_folder_details(const BrowserEntry *entry) {
 static void scan_directory(void);
 
 static const char *forwarder_relative_path(const char *full_path) {
-    if (!strncmp(full_path, "sd:/", 4)) return full_path + 3;
-    if (!strncmp(full_path, "usb1:/", 6)) return full_path + 5;
+    if (!full_path)
+        return "";
+    if (!strncmp(full_path, "sd:/", 4))
+        return full_path + 4;
+    if (!strncmp(full_path, "usb1:/", 6))
+        return full_path + 6;
     return full_path;
 }
 
