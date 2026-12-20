@@ -1325,11 +1325,12 @@ void wcc_draw_screen_content(void) {
               detail_mode ? "STEP 1/4" :
               active_tab == 0 ? "STEP 1/4  2 ABOUT" : "ABOUT");
     wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
+    if (!detail_mode && !creation_mode && !preview_active && active_tab == 0)
+        wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
     if (!preview_active && active_tab == 0)
         draw_workflow_stepper(creation_mode ? (output_path_confirmed ? 4 : 3) :
                               app_picker_mode ? 2 : 1);
     if (!detail_mode && !creation_mode && !preview_active && active_tab == 0) {
-        wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
         draw_text(28, 111, 17, C_NAVY,
                   app_picker_mode ? "Choose a banner .app" :
                   (!strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE"));
