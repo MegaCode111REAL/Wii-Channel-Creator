@@ -330,10 +330,11 @@ static const char *export_channel_project(void) {
             "Format: WCC-PROJECT-1\n"
             "Console target: %s\n"
             "Forwarder target: %s\n"
+            "Channel title: %s\n"
             "Banner app: %s\n"
             "Note: this is banner content and target metadata, not an installable WAD.\n",
             console_target ? "Wii U vWii" : "Nintendo Wii",
-            selected_target, selected_app_file);
+            selected_target, selected_app_title, selected_app_file);
     bool manifest_ok = ferror(manifest) == 0;
     if (fclose(manifest) != 0) manifest_ok = false;
     if (!manifest_ok) {
@@ -560,7 +561,7 @@ static void select_app_template(const char *path) {
     }
     snprintf(selected_app_file, sizeof(selected_app_file), "%s", path);
     read_app_title(path, selected_app_title, sizeof(selected_app_title));
-    snprintf(output_app_path, sizeof(output_app_path), "%swads/%s.app",
+    snprintf(output_app_path, sizeof(output_app_path), "%sprojects/%s.app",
              device_root_for_path(path), selected_app_title);
     app_picker_mode = false;
     creation_mode = true;
