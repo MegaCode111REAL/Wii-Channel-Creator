@@ -776,7 +776,10 @@ void wcc_draw_screen_content(void) {
 
     if (home_menu_open) draw_home_menu_overlay();
 
-    /* WiiXplorer's normal Wii Remote pointer is the final UI layer. */
+}
+
+/* Kept outside the GUI tree so the pointer is always the topmost layer. */
+static void draw_wii_pointer_overlay(void) {
     WPADData *wd = WPAD_Data(0);
     if (wii_cursor && wd && wd->ir.valid) {
         GRRLIB_DrawImg(wd->ir.x - 12.0f, wd->ir.y - 10.0f,
@@ -787,6 +790,7 @@ void wcc_draw_screen_content(void) {
 static void draw_ui(void) {
     wcc_gui_update();
     wcc_gui_draw();
+    draw_wii_pointer_overlay();
     GRRLIB_Render();
 }
 
