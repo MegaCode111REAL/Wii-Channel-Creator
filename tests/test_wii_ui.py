@@ -55,7 +55,9 @@ class WiiUiRegressionTests(unittest.TestCase):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn("draw_workflow_stepper(output_path_confirmed ? 4 : 3);", main)
         self.assertIn("static void draw_file_icon(", main)
-        self.assertIn("draw_file_icon(38, y + 2", main)
+        self.assertIn("draw_file_icon(38, y + 2, icon_kind", main)
+        self.assertIn("has_suffix(entries[index].name, \".dol\")", main)
+        self.assertIn("hidden shown", main)
         self.assertIn("Solid frame accents are intentional", main)
 
     def test_about_screen_is_reachable_and_explains_controls(self):
@@ -64,6 +66,7 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("2 ABOUT", main)
         self.assertIn("Return to file browser", main)
         self.assertIn("WAD still requires a supported template", main)
+        self.assertIn("2 Return to file browser", main)
 
     def test_export_ui_does_not_promise_unavailable_wad_creation(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
