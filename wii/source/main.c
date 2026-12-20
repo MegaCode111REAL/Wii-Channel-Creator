@@ -1,5 +1,5 @@
 /*
- * Wii Channel Creator - graphical forwarder target selector.
+ * Wii Channel Creator - graphical channel project exporter.
  * Browses sd:/apps/ and usb1:/apps/ for boot.dol / boot.elf targets.
  */
 #include <grrlib.h>
