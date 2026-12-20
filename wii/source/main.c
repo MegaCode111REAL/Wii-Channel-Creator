@@ -109,7 +109,6 @@ static GRRLIB_texImg *hm_button = NULL, *hm_close = NULL, *hm_wiimote = NULL;
 static GRRLIB_texImg *hm_battery = NULL, *hm_battery_bar = NULL;
 static GRRLIB_texImg *wii_cursor = NULL;
 
-static const u32 C_BG       = RGBA(218, 239, 250, 255);
 static const u32 C_NAVY     = RGBA(0, 75, 125, 255);
 static const u32 C_BLUE     = RGBA(0, 139, 205, 255);
 static const u32 C_WHITE    = RGBA(255, 255, 255, 255);
@@ -705,7 +704,6 @@ static void handle_home_menu_input(u32 down, WPADData *wd) {
 }
 
 void wcc_draw_screen_content(void) {
-    GRRLIB_FillScreen(C_BG);
 
     /* Glossy blue header, rounded navigation buttons and Wii Menu palette. */
 
