@@ -41,6 +41,7 @@ void wcc_gui_set_footer(const char *status, const char *help);
 void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
 void wcc_gui_set_preview_texture(void *texture);
 void wcc_gui_set_home_menu_state(int open, int selection);
+void wcc_gui_set_creation_mode(int visible);
 void wcc_draw_screen_content(void);
 void wcc_draw_home_menu_overlay(void);
 void wcc_draw_home_menu_button(int index);
@@ -428,15 +429,6 @@ static void draw_panel(int x, int y, int w, int h) {
     draw_round_rect(x + 2, y + 2, w - 4, h - 4, 10, C_WHITE);
 }
 
-static void draw_button(int x, int y, int w, const char *label, bool active) {
-    u32 fill = active ? RGBA(0, 119, 184, 255) : RGBA(247, 253, 255, 255);
-    u32 ink = active ? C_WHITE : C_NAVY;
-    draw_round_rect(x, y + 1, w, 30, 9, C_BORDER);
-    draw_round_rect(x + 1, y, w - 2, 27, 8, fill);
-    if (!active) GRRLIB_Rectangle(x + 10, y + 3, w - 20, 1, RGBA(255, 255, 255, 220), 1);
-    draw_text(x + 12, y + 7, 14, ink, label);
-}
-
 static int home_menu_anim = 0;       /* 0..50, matching WiiXplorer's effect duration */
 static bool home_menu_closing = false;
 
@@ -782,6 +774,7 @@ static void draw_wii_pointer_overlay(void) {
 static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
     wcc_gui_set_home_menu_state(home_menu_open, home_menu_selection);
+    wcc_gui_set_creation_mode(creation_mode);
     wcc_gui_set_preview_texture(preview_texture);
     for (int slot = 0; slot < VISIBLE_ROWS; ++slot) {
         const int index = scroll_offset + slot;
