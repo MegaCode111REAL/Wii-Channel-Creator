@@ -57,7 +57,26 @@ s8 GuiTrigger::WPAD_Stick(u8 right, int axis)
     return 0;
 }
 
-bool GuiTrigger::Left() { return false; }
-bool GuiTrigger::Right() { return false; }
-bool GuiTrigger::Up() { return false; }
-bool GuiTrigger::Down() { return false; }
+bool GuiTrigger::Left()
+{
+    return (wpad.btns_d & WPAD_BUTTON_LEFT) ||
+           (pad.btns_d & PAD_BUTTON_LEFT);
+}
+
+bool GuiTrigger::Right()
+{
+    return (wpad.btns_d & WPAD_BUTTON_RIGHT) ||
+           (pad.btns_d & PAD_BUTTON_RIGHT);
+}
+
+bool GuiTrigger::Up()
+{
+    return (wpad.btns_d & WPAD_BUTTON_UP) ||
+           (pad.btns_d & PAD_BUTTON_UP);
+}
+
+bool GuiTrigger::Down()
+{
+    return (wpad.btns_d & WPAD_BUTTON_DOWN) ||
+           (pad.btns_d & PAD_BUTTON_DOWN);
+}
