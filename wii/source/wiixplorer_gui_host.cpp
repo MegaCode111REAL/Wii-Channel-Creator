@@ -100,7 +100,6 @@ public:
 int screenwidth = 640;
 int screenheight = 480;
 u32 frameCount = 0;
-Mtx GXmodelView2D;
 FreeTypeGX *fontSystem = 0;
 
 extern "C" {
