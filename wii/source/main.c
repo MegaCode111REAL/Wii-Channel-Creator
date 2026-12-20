@@ -91,10 +91,10 @@ static bool creation_mode = false;
 static bool app_picker_mode = false;
 static char selected_app_file[PATH_SIZE] = "";
 static char selected_app_title[128] = "";
-static char output_app_path[PATH_SIZE] = "";
+static char output_wad_path[PATH_SIZE] = "";
 static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
 
-static char export_status[192] = "Choose a console target, then export the banner project.";
+static char export_status[192] = "Choose a Wii/vWii target and create a forwarder WAD from the selected banner .app.";
 static char preview_path[PATH_SIZE] = "";
 static int detail_mode = 0; /* 1 = Homebrew app, 2 = prepared project */
 static char detail_path[PATH_SIZE] = "";
@@ -134,23 +134,6 @@ static int detect_console_target(void) {
     if (*(vu32 *)0xCD800064 != 0xFFFFFFFF) return -1;
     return ((*(vu32 *)0xCD8005A0 >> 16) == 0xCAFE) ? 1 : 0;
 }
-
-static bool copy_stream_exact(FILE *source, FILE *destination, unsigned long expected_size) {
-    u8 buffer[8192];
-    unsigned long copied = 0;
-    while (copied < expected_size) {
-        unsigned long remaining = expected_size - copied;
-        size_t request = remaining < sizeof(buffer) ? (size_t)remaining : sizeof(buffer);
-        size_t count = fread(buffer, 1, request, source);
-        if (count == 0 || fwrite(buffer, 1, count, destination) != count)
-            return false;
-        copied += (unsigned long)count;
-    }
-    if (ferror(source) || ferror(destination) || fgetc(source) != EOF || ferror(source))
-        return false;
-    return fflush(destination) == 0;
-}
-
 
 static bool normalize_boot_path(const char *argument, char *out, size_t out_size) {
     const char *relative;
@@ -362,44 +345,6 @@ static bool is_valid_channel_app(const char *path) {
     return has_u8;
 }
 
-static bool make_directory_if_needed(const char *path) {
-    struct stat st;
-    if (mkdir(path, 0777) == 0) return true;
-    if (errno == EEXIST && stat(path, &st) == 0 && S_ISDIR(st.st_mode))
-        return true;
-    return false;
-}
-
-static bool ensure_output_parent(const char *output_path) {
-    char parent[PATH_SIZE];
-    char *device_end;
-    char *slash;
-    if (!output_path || strlen(output_path) >= sizeof(parent))
-        return false;
-    if (strncmp(output_path, "sd:/", 4) && strncmp(output_path, "usb1:/", 6))
-        return false;
-    snprintf(parent, sizeof(parent), "%s", output_path);
-    slash = strrchr(parent, '/');
-    if (!slash) return false;
-    *slash = 0;
-    if (!strcmp(parent, "sd:") || !strcmp(parent, "usb1:"))
-        return true;
-    device_end = strstr(parent, ":/");
-    if (!device_end) return false;
-    device_end += 2;
-    for (char *p = device_end; *p; ++p) {
-        if (*p == '/') {
-            *p = 0;
-            if (!make_directory_if_needed(parent)) {
-                *p = '/';
-                return false;
-            }
-            *p = '/';
-        }
-    }
-    return make_directory_if_needed(parent);
-}
-
 static bool valid_export_path(const char *path) {
     const char *relative;
     size_t length;
@@ -437,124 +382,28 @@ static bool valid_export_path(const char *path) {
     return true;
 }
 
-static const char *export_channel_project(void) {
-    char output[PATH_SIZE], manifest_path[PATH_SIZE];
-    char temp_output[PATH_SIZE], temp_manifest[PATH_SIZE];
-    FILE *app_file = NULL, *app_output = NULL, *manifest = NULL;
-    bool copied = false, manifest_ok = false;
-    struct stat existing;
-    long app_length;
-
+static const char *create_forwarder_wad(void) {
     if (!target_selected || !selected_target[0])
-        return "Select a Homebrew app first.";
+        return "Select a Homebrew executable first.";
     if (console_target < 0)
-        return "Console type is unknown. Press 1 to choose Wii or vWii.";
-    if (!selected_app_file[0] || !output_app_path[0])
-        return "Choose a banner .app file and export path first.";
+        return "Choose Wii or vWii first (press 1).";
+    if (!selected_app_file[0] || !output_wad_path[0])
+        return "Select the desktop-generated banner .app and a .wad output path.";
     if (!is_valid_channel_app(selected_app_file))
-        return "Selected .app is not a valid IMET/U8 channel banner file.";
-    if (!has_suffix(output_app_path, ".app") || !valid_export_path(output_app_path))
-        return "Use a valid sd:/ or usb1:/ path ending in .app.";
-    snprintf(output, sizeof(output), "%s", output_app_path);
-    if (!strcasecmp(selected_app_file, output))
-        return "Choose a different export path so the source banner is preserved.";
-    {
-        const size_t output_length = strlen(output);
-        const size_t manifest_suffix_length = sizeof(".txt") - 1;
-        const size_t temporary_suffix_length = sizeof(".wcc-tmp") - 1;
-        if (output_length > sizeof(manifest_path) - manifest_suffix_length - 1 ||
-            output_length > sizeof(temp_output) - temporary_suffix_length - 1 ||
-            output_length + manifest_suffix_length >
-                sizeof(temp_manifest) - temporary_suffix_length - 1)
-            return "Export path is too long for temporary project files.";
-        memcpy(manifest_path, output, output_length);
-        memcpy(manifest_path + output_length, ".txt", manifest_suffix_length + 1);
-        memcpy(temp_output, output, output_length);
-        memcpy(temp_output + output_length, ".wcc-tmp", temporary_suffix_length + 1);
-        memcpy(temp_manifest, manifest_path, output_length + manifest_suffix_length);
-        memcpy(temp_manifest + output_length + manifest_suffix_length,
-               ".wcc-tmp", temporary_suffix_length + 1);
-    }
+        return "The selected banner input is not a valid IMET/U8 .app.";
+    if (!has_suffix(output_wad_path, ".wad") || !valid_export_path(output_wad_path))
+        return "Choose a valid sd:/ or usb1:/ output path ending in .wad.";
 
-    {
-        int output_result = stat(output, &existing);
-        int output_error = errno;
-        int manifest_result = stat(manifest_path, &existing);
-        int manifest_error = errno;
-        if (output_result == 0 || manifest_result == 0)
-            return "An export with that name already exists. Choose another filename.";
-        if ((output_result != 0 && output_error != ENOENT) ||
-            (manifest_result != 0 && manifest_error != ENOENT))
-            return "Could not safely check whether the export path is available.";
-    }
-    if (!ensure_output_parent(output))
-        return "Could not create the output folder on that device.";
-
-    app_file = fopen(selected_app_file, "rb");
-    if (!app_file)
-        return "Could not open the selected banner .app.";
-    if (fseek(app_file, 0, SEEK_END) != 0 ||
-        (app_length = ftell(app_file)) < 0x644 ||
-        fseek(app_file, 0, SEEK_SET) != 0) {
-        fclose(app_file);
-        return "Selected .app has an unsupported size or cannot be read.";
-    }
-
-    if (stat(temp_output, &existing) == 0 || stat(temp_manifest, &existing) == 0)
-        return "Temporary export files already exist; remove them or choose another name.";
-    app_output = fopen(temp_output, "wb");
-    if (!app_output) {
-        fclose(app_file);
-        return "Could not create a temporary banner export.";
-    }
-    copied = copy_stream_exact(app_file, app_output, (unsigned long)app_length);
-    if (fclose(app_file) != 0) copied = false;
-    app_file = NULL;
-    if (fclose(app_output) != 0) copied = false;
-    app_output = NULL;
-    if (!copied) {
-        remove(temp_output);
-        return "Could not export and verify the complete banner .app.";
-    }
-
-    manifest = fopen(temp_manifest, "w");
-    if (!manifest) {
-        remove(temp_output);
-        return "Could not create a temporary channel project manifest.";
-    }
-    manifest_ok = fprintf(manifest,
-            "Wii Channel Creator project export\n"
-            "Format: WCC-PROJECT-1\n"
-            "Console target: %s\n"
-            "Forwarder target: %s\n"
-            "Channel title: %s\n"
-            "Banner app: %s\n"
-            "Note: this is banner content and target metadata, not an installable WAD.\n",
-            console_target ? "Wii U vWii" : "Nintendo Wii",
-            selected_target, selected_app_title, selected_app_file) >= 0;
-    if (ferror(manifest)) manifest_ok = false;
-    if (fclose(manifest) != 0) manifest_ok = false;
-    manifest = NULL;
-    if (!manifest_ok) {
-        remove(temp_output);
-        remove(temp_manifest);
-        return "Could not finish writing the channel project manifest.";
-    }
-
-    if (rename(temp_output, output) != 0) {
-        remove(temp_output);
-        remove(temp_manifest);
-        return "Could not move the completed banner into its final location.";
-    }
-    if (rename(temp_manifest, manifest_path) != 0) {
-        remove(output);
-        remove(temp_manifest);
-        return "Could not move the completed project manifest into its final location.";
-    }
-
-    snprintf(export_status, sizeof(export_status),
-             "Exported banner app and target manifest: %.72s", output);
-    return NULL;
+    /*
+     * The desktop-generated 00000000.app is the banner-content INPUT.
+     * WCC must combine it with a matching Wii/vWii forwarder WAD template,
+     * update encrypted content metadata, and produce the final .wad here.
+     *
+     * This repository currently contains no forwarder WAD templates and its
+     * signing/retarget implementation is intentionally not available. Never
+     * copy the input .app to a second .app or write a misleading .wad file.
+     */
+    return "WAD creation is not yet available: the matching Wii/vWii forwarder template and authorised signing inputs are missing. The source .app was not changed.";
 }
 
 static bool has_suffix(const char *name, const char *suffix) {
@@ -710,14 +559,14 @@ static void begin_app_template_picker(void) {
     preview_active = false;
     selected_app_file[0] = 0;
     selected_app_title[0] = 0;
-    output_app_path[0] = 0;
+    output_wad_path[0] = 0;
     snprintf(current_path, sizeof(current_path), "%s",
              selected_target_device);
     snprintf(device_name, sizeof(device_name), "%s",
              !strncmp(current_path, "sd:/", 4) ? "SD CARD" : "USB DEVICE");
     scan_directory();
     snprintf(status_text, sizeof(status_text),
-             "Choose a .app banner file to export.");
+             "Choose the desktop-generated 00000000.app banner content.");
 }
 
 /* Read the English IMET title from a channel .app. Fall back to its filename. */
@@ -774,14 +623,14 @@ static void select_app_template(const char *path) {
     }
     snprintf(selected_app_file, sizeof(selected_app_file), "%s", path);
     read_app_title(path, selected_app_title, sizeof(selected_app_title));
-    snprintf(output_app_path, sizeof(output_app_path), "%sprojects/%s.app",
+    snprintf(output_wad_path, sizeof(output_wad_path), "%swads/%s.wad",
              device_root_for_path(path), selected_app_title);
     app_picker_mode = false;
     creation_mode = true;
     snprintf(export_status, sizeof(export_status),
-             "Banner: %.70s. Choose an export path, then export the project.",
+             "Banner .app: %.70s. Choose where to save the forwarder WAD.",
              selected_app_title);
-    wcc_gui_keyboard_open(output_app_path);
+    wcc_gui_keyboard_open(output_wad_path);
 }
 
 static int compare_entries(const void *aa, const void *bb) {
@@ -1333,7 +1182,7 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
         }
     } else if (creation_mode) {
-        draw_text(42, 111, 20, C_NAVY, "Export channel project");
+        draw_text(42, 111, 20, C_NAVY, "Create forwarder WAD");
         draw_text(42, 151, 12, C_MUTED, "Selected Homebrew application");
         draw_wrapped_text(42, 174, 13, C_TEXT, selected_target, 72, 2);
         draw_text(42, 226, 12, C_MUTED, "Channel target");
@@ -1345,12 +1194,12 @@ void wcc_draw_screen_content(void) {
         draw_wrapped_text(42, 320, 11, C_TEXT,
                           selected_app_file[0] ? selected_app_file : "No .app selected",
                           82, 2);
-        draw_text(350, 266, 12, C_MUTED, "OUTPUT .APP PATH - SELECT TO EDIT");
+        draw_text(350, 266, 12, C_MUTED, "OUTPUT .WAD PATH - SELECT TO EDIT");
         /* Clearly outlined editable field in the right column. */
         wcc_gui_draw_rect(346, 284, 270, 58, C_BORDER, 1);
         wcc_gui_draw_rect(349, 287, 264, 52, C_WHITE, 1);
         draw_wrapped_text(358, 300, 11, C_BLUE,
-                          output_app_path[0] ? output_app_path : "Tap here to choose a save path",
+                          output_wad_path[0] ? output_wad_path : "Tap here to choose a .wad output path",
                           43, 2);
         draw_wrapped_text(42, 410, 10, C_MUTED, export_status, 92, 1);
     } else if (preview_active && preview_texture) {
@@ -1480,7 +1329,7 @@ static void draw_ui(void) {
 static void pointer_action(float x, float y) {
     int row;
     if (creation_mode && x >= 346 && x <= 616 && y >= 284 && y <= 342) {
-        wcc_gui_keyboard_open(output_app_path);
+        wcc_gui_keyboard_open(output_wad_path);
         return;
     }
     if (y >= 18 && y <= 48 && x >= 430 && x <= 616) {
@@ -1592,13 +1441,13 @@ int main(int argc, char **argv) {
         }
 
         if (wcc_gui_keyboard_active()) {
-            int keyboard_result = wcc_gui_keyboard_poll(output_app_path,
-                                                        sizeof(output_app_path));
+            int keyboard_result = wcc_gui_keyboard_poll(output_wad_path,
+                                                        sizeof(output_wad_path));
             if (keyboard_result > 0) {
                 creation_mode = true;
                 snprintf(export_status, sizeof(export_status),
-                         "Export path: %.110s. Press A to export the banner project.",
-                         output_app_path);
+                         "WAD output: %.110s. Press A to create the forwarder WAD.",
+                         output_wad_path);
             } else if (keyboard_result < 0) {
                 app_picker_mode = true;
                 creation_mode = false;
@@ -1666,11 +1515,11 @@ int main(int argc, char **argv) {
             if ((down & WPAD_BUTTON_A) && wd && wd->ir.valid &&
                 wd->ir.x >= 346 && wd->ir.x <= 616 &&
                 wd->ir.y >= 284 && wd->ir.y <= 342) {
-                wcc_gui_keyboard_open(output_app_path);
+                wcc_gui_keyboard_open(output_wad_path);
             } else if (down & WPAD_BUTTON_A) {
-                const char *error = export_channel_project();
+                const char *error = create_forwarder_wad();
                 if (error)
-                    snprintf(export_status, sizeof(export_status), "Project export failed: %.150s", error);
+                    snprintf(export_status, sizeof(export_status), "WAD creation unavailable: %.150s", error);
             }
         } else if (detail_mode) {
             if (down & WPAD_BUTTON_A) {
