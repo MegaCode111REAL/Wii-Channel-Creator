@@ -825,6 +825,50 @@ static void draw_round_rect(int x, int y, int w, int h, int radius, u32 color) {
 
 static void draw_panel(int x, int y, int w, int h);
 
+static void draw_workflow_stepper(int current) {
+    static const char *const labels[] = {"TARGET", "BANNER", "OUTPUT", "CREATE"};
+    const int centers[] = {92, 244, 396, 548};
+    const int y = 91;
+    for (int i = 0; i < 3; ++i)
+        wcc_gui_draw_rect(centers[i] + 13, y - 2, centers[i + 1] - centers[i] - 26,
+                          3, i + 1 < current ? C_GREEN : C_BORDER, 1);
+    for (int i = 0; i < 4; ++i) {
+        const bool active = i + 1 == current;
+        const bool complete = i + 1 < current;
+        const u32 fill = active ? C_BLUE : complete ? C_GREEN : RGBA(225, 237, 244, 255);
+        const u32 ink = (active || complete) ? C_WHITE : C_MUTED;
+        wcc_gui_draw_circle(centers[i], y, active ? 13 : 10, fill);
+        char number[2] = {(char)('1' + i), 0};
+        draw_text(centers[i] - 4, y - 6, 11, ink, number);
+        draw_text(centers[i] - 29, 111, 9,
+                  active ? C_NAVY : C_MUTED, labels[i]);
+    }
+    wcc_gui_draw_rect(24, 126, 592, 2, RGBA(220, 234, 242, 255), 1);
+}
+
+static void draw_file_icon(int x, int y, int kind, bool selected_row) {
+    const u32 ink = selected_row ? C_BLUE : C_MUTED;
+    if (kind == 1) { /* folder */
+        wcc_gui_draw_rect(x + 1, y + 5, 21, 14, RGBA(255, 207, 92, 255), 1);
+        wcc_gui_draw_rect(x + 3, y + 2, 9, 5, RGBA(255, 207, 92, 255), 1);
+        wcc_gui_draw_rect(x + 2, y + 7, 19, 2, RGBA(255, 232, 170, 255), 1);
+    } else if (kind == 2) { /* banner / app */
+        wcc_gui_draw_rect(x + 2, y + 1, 17, 20, RGBA(90, 175, 220, 255), 1);
+        wcc_gui_draw_rect(x + 5, y + 5, 11, 2, C_WHITE, 1);
+        wcc_gui_draw_rect(x + 5, y + 10, 8, 2, C_WHITE, 1);
+        wcc_gui_draw_rect(x + 5, y + 15, 10, 2, C_WHITE, 1);
+    } else if (kind == 3) { /* image */
+        wcc_gui_draw_rect(x + 1, y + 2, 21, 17, RGBA(92, 177, 145, 255), 1);
+        wcc_gui_draw_circle(x + 7, y + 7, 2, C_WHITE);
+        wcc_gui_draw_rect(x + 4, y + 13, 14, 4, C_WHITE, 1);
+    } else {
+        wcc_gui_draw_rect(x + 3, y + 1, 16, 20, RGBA(232, 240, 245, 255), 1);
+        wcc_gui_draw_rect(x + 6, y + 6, 10, 2, ink, 1);
+        wcc_gui_draw_rect(x + 6, y + 11, 10, 2, ink, 1);
+        wcc_gui_draw_rect(x + 6, y + 16, 7, 2, ink, 1);
+    }
+}
+
 void wcc_draw_panel(int x, int y, int width, int height) {
     draw_panel(x, y, width, height);
 }
@@ -887,6 +931,13 @@ static void draw_home_menu_background(void) {
 
     wcc_gui_draw_rect(0, 0, 640, 480,
                      RGBA(0, 0, 0, (u8)(105.0f * t)), 1);
+    /* Solid frame accents are intentional: the original textures remain the
+       artwork layer, while these guarantee clear geometry if texture drawing
+       is unavailable on a particular GX state. */
+    wcc_gui_draw_rect(0, (int)top_y, 640, HOME_TOP_H, RGBA(12, 69, 111, (u8)alpha), 1);
+    wcc_gui_draw_rect(0, (int)top_y + HOME_TOP_H - 4, 640, 4, RGBA(84, 190, 235, (u8)alpha), 1);
+    wcc_gui_draw_rect(0, (int)bottom_y, 640, HOME_TOP_H, RGBA(12, 69, 111, (u8)alpha), 1);
+    wcc_gui_draw_rect(0, (int)bottom_y, 640, 4, RGBA(84, 190, 235, (u8)alpha), 1);
     {
         GRRLIB_texImg *top = top_hover && hm_top_over ? hm_top_over : hm_top;
         GRRLIB_texImg *bottom = bottom_hover && hm_bottom_over ? hm_bottom_over : hm_bottom;
@@ -1023,6 +1074,12 @@ static void draw_home_menu_button(int index) {
             wcc_gui_draw_rect(left_x, button_y, HOME_BUTTON_W, 4,
                               RGBA(0, 125, 195, alpha), 1);
         }
+        wcc_gui_draw_rect(left_x, button_y, HOME_BUTTON_W, HOME_BUTTON_H, RGBA(250, 253, 255, alpha), 1);
+        wcc_gui_draw_rect(left_x, button_y, HOME_BUTTON_W, 5, RGBA(0, 139, 205, alpha), 1);
+        wcc_gui_draw_circle(left_x + 45, button_y + 56, 23, RGBA(0, 139, 205, alpha));
+        wcc_gui_draw_rect(left_x + 34, button_y + 45, 22, 22, RGBA(255, 255, 255, alpha), 1);
+        wcc_gui_draw_rect(left_x + 39, button_y + 50, 12, 3, RGBA(0, 90, 145, alpha), 1);
+        wcc_gui_draw_rect(left_x + 39, button_y + 57, 12, 3, RGBA(0, 90, 145, alpha), 1);
         draw_text(left_x + (home_menu_page == 0 ? 83 : 45),
                   button_y + 42, 28, RGBA(35, 35, 35, alpha), left_label);
     } else if (index == 1) {
@@ -1037,6 +1094,12 @@ static void draw_home_menu_button(int index) {
             wcc_gui_draw_rect(right_x, button_y, HOME_BUTTON_W, 4,
                               RGBA(0, 125, 195, alpha), 1);
         }
+        wcc_gui_draw_rect(right_x, button_y, HOME_BUTTON_W, HOME_BUTTON_H, RGBA(250, 253, 255, alpha), 1);
+        wcc_gui_draw_rect(right_x, button_y, HOME_BUTTON_W, 5, RGBA(0, 139, 205, alpha), 1);
+        wcc_gui_draw_circle(right_x + 45, button_y + 56, 23, RGBA(0, 139, 205, alpha));
+        wcc_gui_draw_rect(right_x + 34, button_y + 45, 22, 22, RGBA(255, 255, 255, alpha), 1);
+        wcc_gui_draw_rect(right_x + 39, button_y + 50, 12, 3, RGBA(0, 90, 145, alpha), 1);
+        wcc_gui_draw_rect(right_x + 39, button_y + 57, 12, 3, RGBA(0, 90, 145, alpha), 1);
         draw_text(right_x + (home_menu_page == 0 ? 63 : 42),
                   button_y + 42, 28, RGBA(35, 35, 35, alpha), right_label);
     }
@@ -1167,8 +1230,10 @@ void wcc_draw_screen_content(void) {
     /* Persistent application chrome: render independently of the active view. */
     wcc_gui_draw_rect(0, 70, 640, 1, C_BORDER, 1);
     draw_text(24, 20, 23, C_WHITE, "Wii Channel Creator");
-    draw_text(440, 24, 12, C_WHITE, active_tab == 0 ? "BROWSER" : "ABOUT");
+    draw_text(440, 24, 12, C_WHITE, creation_mode ? "STEP 3/4" : app_picker_mode ? "STEP 2/4" : detail_mode ? "STEP 1/4" : active_tab == 0 ? "STEP 1/4" : "ABOUT");
     wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
+    if (app_picker_mode || creation_mode)
+        draw_workflow_stepper(creation_mode ? 3 : 2);
     if (!detail_mode && !creation_mode && !preview_active) {
         wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
         draw_text(28, 86, 11, C_MUTED,
@@ -1271,8 +1336,9 @@ void wcc_draw_screen_content(void) {
                 kind = "[IMAGE]";
             else
                 kind = "[FILE]";
-            snprintf(label, sizeof(label), "%s  %.88s", kind, entries[index].name);
-            draw_text(40, y + 6, 12,
+            snprintf(label, sizeof(label), "%.88s", entries[index].name);
+            draw_file_icon(38, y + 2, entries[index].is_dir ? 1 : (app_picker_mode && has_suffix(entries[index].name, ".app")) ? 2 : has_suffix(entries[index].name, ".png") ? 3 : 4, index == selected);
+            draw_text(66, y + 6, 12,
                       index == selected ? C_NAVY : C_TEXT, label);
             if (index == selected)
                 wcc_gui_draw_rect(602, y + 5, 3, ROW_H - 11, C_BLUE, 1);
