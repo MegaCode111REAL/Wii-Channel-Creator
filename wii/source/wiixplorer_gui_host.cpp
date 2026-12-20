@@ -454,16 +454,16 @@ void wcc_gui_init(void)
     wccRootFrame->SetPosition(0, 0);
     wccBaseBackground = new WccBaseBackground();
     wccRootFrame->Append(wccBaseBackground);
-    wccScreenElement = new WccScreenElement();
-    wccRootFrame->Append(wccScreenElement);
     wccHeaderBackground = new WccHeaderBackground();
     wccRootFrame->Append(wccHeaderBackground);
-    wccPreviewImage = new WccPreviewImage();
-    wccRootFrame->Append(wccPreviewImage);
     wccContentPanel = new WccContentPanel();
     wccRootFrame->Append(wccContentPanel);
     wccBrowserPanel = new WccBrowserPanel();
     wccRootFrame->Append(wccBrowserPanel);
+    wccScreenElement = new WccScreenElement();
+    wccRootFrame->Append(wccScreenElement);
+    wccPreviewImage = new WccPreviewImage();
+    wccRootFrame->Append(wccPreviewImage);
     for (int i = 0; i < 9; ++i) {
         wccBrowserRows[i] = new WccBrowserRow(i);
         wccRootFrame->Append(wccBrowserRows[i]);
