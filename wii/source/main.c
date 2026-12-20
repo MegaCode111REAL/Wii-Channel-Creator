@@ -759,8 +759,8 @@ static void scan_directory(void) {
     closedir(dir);
     qsort(entries, entry_count, sizeof(BrowserEntry), compare_entries);
     snprintf(status_text, sizeof(status_text), "%d items%s%s", entry_count,
-             scan_truncated ? " (list limited)" : "",
-             show_hidden ? " - hidden shown" : "");
+             scan_truncated ? " +more" : "",
+             show_hidden ? " +hidden" : "");
     wcc_log("scan complete: path=%s entries=%d truncated=%d", current_path, entry_count, scan_truncated ? 1 : 0);
 }
 
@@ -1484,7 +1484,14 @@ void wcc_draw_screen_content(void) {
             wcc_gui_draw_rect(610, thumb_y, 2, thumb_height, RGBA(45, 115, 160, 255), 1);
         }
         wcc_gui_draw_rect(18, 434, 604, 28, RGBA(235, 244, 249, 255), 1);
-        draw_text(28, 442, 10, C_MUTED, status_text);
+        {
+            char compact_status[32];
+            if (strlen(status_text) > 24)
+                snprintf(compact_status, sizeof(compact_status), "%.21s...", status_text);
+            else
+                snprintf(compact_status, sizeof(compact_status), "%s", status_text);
+            draw_text(28, 442, 9, C_MUTED, compact_status);
+        }
         if (entry_count > 0 && selected >= 0 && selected < entry_count) {
             char selected_label[64];
             snprintf(selected_label, sizeof(selected_label), "Selected: %.25s",
