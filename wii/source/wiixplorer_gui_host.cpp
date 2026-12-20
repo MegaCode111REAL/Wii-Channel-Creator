@@ -141,6 +141,14 @@ class WccPathKeyboard {
         } else if (key.character && n + 1 < sizeof(value)) {
             char ch = key.character;
             if (shifted && ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
+            else if (shifted && ch == '-') ch = '_';
+            else if (shifted && ch == '[') ch = '{';
+            else if (shifted && ch == ']') ch = '}';
+            else if (shifted && ch == ';') ch = ':';
+            else if (shifted && ch == '\'') ch = '"';
+            else if (shifted && ch == ',') ch = '<';
+            else if (shifted && ch == '.') ch = '>';
+            else if (shifted && ch == '/') ch = '?';
             value[n] = ch;
             value[n + 1] = 0;
             if (shifted) shifted = false;
