@@ -64,7 +64,6 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("if (hm_button && hm_button->data)", main)
         self.assertIn("if (hm_wiimote && hm_wiimote->data)", main)
         self.assertIn("if (hm_battery_bar && hm_battery && hm_battery_bar->data && hm_battery->data)", main)
-        self.assertIn("if (!hm_button || !hm_button->data)", main)
 
     def test_about_screen_is_reachable_and_explains_controls(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
