@@ -10,11 +10,20 @@ from desktop.channel_assets import (
     build_banner_bin,
     build_sound_bin_from_pcm,
     build_static_icon_bin,
+    make_u8,
     verify_asset,
 )
 
 
 class ChannelAssetTests(unittest.TestCase):
+
+    def test_u8_archive_data_section_is_0x40_aligned(self):
+        archive = make_u8({"meta": {"sample.bin": b"channel-data"}})
+        self.assertEqual(archive[:4], b"\\x55\\xAA\\x38\\x2D")
+        data_offset = struct.unpack_from(">I", archive, 12)[0]
+        self.assertEqual(data_offset % 0x40, 0)
+        self.assertLessEqual(data_offset, len(archive))
+
     def test_builds_real_banner_icon_sound_and_channel_app(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
