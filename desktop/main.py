@@ -374,10 +374,22 @@ class Creator:
             )
         elif self.step == 3:
             self._field_label("Channel title")
-            RoundedEntry(
+            title_field = RoundedEntry(
                 self.card, textvariable=self.title, font=(FONT, 13),
                 relief="solid", bd=1,
-            ).pack(fill="x", ipady=8, pady=(0, 18))
+            )
+            title_field.pack(fill="x", ipady=8, pady=(0, 4))
+            title_counter = tk.StringVar(value=f"{len(self.title.get())}/42 characters")
+            counter_label = tk.Label(
+                self.card, textvariable=title_counter, bg=WHITE, fg=MUTED,
+                font=(FONT, 9),
+            )
+            counter_label.pack(anchor="e", pady=(0, 12))
+            def update_title_counter(_event=None):
+                length = len(self.title.get())
+                title_counter.set(f"{length}/42 characters")
+                counter_label.configure(fg="#b04444" if length > 42 else MUTED)
+            title_field.entry.bind("<KeyRelease>", update_title_counter)
             self._field_label("Save finished project in")
             row = tk.Frame(self.card, bg=WHITE)
             row.pack(fill="x")
@@ -426,10 +438,11 @@ class Creator:
         self._field_label(label)
         row = tk.Frame(self.card, bg=WHITE)
         row.pack(fill="x")
-        RoundedEntry(
+        path_field = RoundedEntry(
             row, textvariable=variable, font=(FONT, 11),
             relief="solid", bd=1,
-        ).pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
+        )
+        path_field.pack(side="left", fill="x", expand=True, ipady=8, padx=(0, 8))
         ttk.Button(
             row, text="Choose file…", style="Wii.TButton", command=callback,
         ).pack(side="right")
@@ -437,6 +450,43 @@ class Creator:
             self.card, text=detail, bg=WHITE, fg=MUTED,
             font=(FONT, 11),
         ).pack(anchor="w", pady=(6, 0))
+        selection_status = tk.Label(
+            self.card, text="", bg=WHITE, fg=MUTED, font=(FONT, 9),
+        )
+        selection_status.pack(anchor="w", pady=(4, 0))
+
+        def refresh_selection(_event=None):
+            value = variable.get().strip()
+            if not value:
+                if variable is self.audio:
+                    selection_status.configure(
+                        text="Optional · banner audio will be used when available.",
+                        fg=MUTED,
+                    )
+                else:
+                    selection_status.configure(text="No file selected yet.", fg=MUTED)
+                return
+            selected = Path(value).expanduser()
+            if selected.is_file():
+                selection_status.configure(
+                    text=f"✓ Selected: {selected.name}", fg="#23845b",
+                )
+            else:
+                selection_status.configure(
+                    text=f"File not found: {selected.name}", fg="#b04444",
+                )
+
+        path_field.entry.bind("<KeyRelease>", refresh_selection)
+        path_field.entry.bind("<FocusOut>", refresh_selection)
+        original_callback = callback
+        def choose_and_refresh():
+            original_callback()
+            refresh_selection()
+        # Keep the file dialog and the inline status in sync.
+        for child in row.winfo_children():
+            if isinstance(child, ttk.Button):
+                child.configure(command=choose_and_refresh)
+        refresh_selection()
 
     def _info(self, title: str, body: str):
         box = tk.Frame(self.card, bg=PALE, padx=16, pady=13,
