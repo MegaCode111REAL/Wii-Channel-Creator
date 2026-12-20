@@ -87,7 +87,7 @@ static char selected_target_device[8] = "sd:/";
 static char selected_target_name[128] = "";
 static bool target_selected = false;
 static bool creation_mode = false;
-/* 0 = choose Homebrew target, 1 = choose the .app banner template. */
+/* 0 = choose Homebrew target, 1 = choose desktop-generated .app banner content. */
 static bool app_picker_mode = false;
 static char selected_app_file[PATH_SIZE] = "";
 static char selected_app_title[128] = "";
@@ -1170,7 +1170,7 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 310, 12, C_MUTED, "Description");
             draw_wrapped_text(42, 332, 11, C_TEXT, detail_line4, 82, 2);
             draw_text(42, 375, 11, C_GREEN, has_file(detail_path, "boot.dol") ? "boot.dol detected" : "boot.elf detected");
-            draw_text(42, 393, 11, C_BLUE, "A  Select as project target");
+            draw_text(42, 393, 11, C_BLUE, "A  Use as forwarder target");
         } else {
             draw_text(42, 187, 12, C_MUTED, "Project name");
             draw_text(170, 187, 13, C_TEXT, detail_line1);
