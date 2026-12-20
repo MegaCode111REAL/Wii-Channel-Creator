@@ -33,7 +33,10 @@ PALE = "#eff8fc"
 TEXT = "#23465b"
 MUTED = "#638397"
 WHITE = "#ffffff"
-BORDER = BLUE
+BORDER = "#b8d1df"
+FOCUS = "#168fca"
+SUCCESS = "#23845b"
+DANGER = "#b04444"
 FONT = "Avenir Next" if platform.system() == "Darwin" else "Segoe UI"
 BOLD_FONT = FONT
 
@@ -113,32 +116,27 @@ class RoundedEntry(tk.Frame):
 
 
 class RoundedCard(tk.Frame):
-    """White rounded card with a sharp, offset shadow and blue outline."""
+    """Quiet white workspace panel with a fine neutral outline."""
     def __init__(self, master):
         super().__init__(master, bg=master.cget("bg"), bd=0, highlightthickness=0)
         self.canvas = tk.Canvas(self, bg=master.cget("bg"), bd=0, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True)
-        self.content = tk.Frame(self.canvas, bg=WHITE, padx=28, pady=25)
-        self.window = self.canvas.create_window(7, 7, anchor="nw", window=self.content)
+        self.content = tk.Frame(self.canvas, bg=WHITE, padx=34, pady=30)
+        self.window = self.canvas.create_window(1, 1, anchor="nw", window=self.content)
         self.canvas.bind("<Configure>", self._redraw)
 
     def _redraw(self, event):
         width, height = max(1, event.width), max(1, event.height)
         self.canvas.delete("card-shape")
         self.canvas.create_polygon(
-            *_rounded_points(4, 4, width - 1, height - 1, 5),
-            smooth=True, splinesteps=12, fill="#a9bdc8", outline="",
-            tags="card-shape",
-        )
-        self.canvas.create_polygon(
-            *_rounded_points(1, 1, width - 6, height - 6, 5),
-            smooth=True, splinesteps=12, fill=WHITE, outline=BLUE,
-            width=2, tags="card-shape",
+            *_rounded_points(1, 1, width - 2, height - 2, 8),
+            smooth=True, splinesteps=16, fill=WHITE, outline=BORDER,
+            width=1, tags="card-shape",
         )
         self.canvas.tag_lower("card-shape")
-        self.canvas.coords(self.window, 7, 7)
+        self.canvas.coords(self.window, 1, 1)
         self.canvas.itemconfigure(
-            self.window, width=max(1, width - 15), height=max(1, height - 15),
+            self.window, width=max(1, width - 2), height=max(1, height - 2),
         )
 
 def safe_folder_name(value: str) -> str:
@@ -162,8 +160,6 @@ class Creator:
                 root.iconphoto(True, self._app_icon)
             except tk.TclError:
                 self._app_icon = None
-        self.scan_phase = 0
-
         self.banner = tk.StringVar()
         self.icon = tk.StringVar()
         self.audio = tk.StringVar()
@@ -212,7 +208,7 @@ class Creator:
         )
         style.configure(
             "Wii.Horizontal.TProgressbar",
-            troughcolor="#c9e2ef", background=BLUE, thickness=9,
+            troughcolor="#d7e7ef", background=BLUE, thickness=7,
         )
 
     def _build_shell(self):
@@ -228,7 +224,7 @@ class Creator:
             29, 78, text="Create real Wii Menu banner content from your own media",
             anchor="w", fill="#d9f2ff", font=(FONT, 13), tags="header-text",
         )
-        self._animate_scanlines()
+        self.header.create_line(28, 101, 196, 101, fill="#55c4ef", width=3)
 
         self.step_bar = tk.Frame(self.root, bg=BG, padx=28, pady=18)
         self.step_bar.pack(fill="x")
@@ -273,30 +269,59 @@ class Creator:
         for child in self.step_bar.winfo_children():
             child.destroy()
         self.step_items = []
+
+        summary = tk.Frame(self.step_bar, bg=BG)
+        summary.pack(fill="x", pady=(0, 10))
+        tk.Label(
+            summary, text=f"STEP {self.step + 1} OF {len(STEP_NAMES)}",
+            bg=BG, fg=BLUE, font=bold_font(9),
+        ).pack(side="left")
+        tk.Label(
+            summary, text=STEP_NAMES[self.step].upper(),
+            bg=BG, fg=NAVY, font=bold_font(9),
+        ).pack(side="right")
+
+        track = tk.Frame(self.step_bar, bg=BG)
+        track.pack(fill="x")
         for index, name in enumerate(STEP_NAMES):
             active = index == self.step
             complete = index < self.step
             reachable = index <= self.step and not self.busy
-            color = BLUE if active else ("#72b9d9" if complete else "#b7d5e4")
-            item = tk.Frame(self.step_bar, bg=BG, cursor="hand2" if reachable else "")
+            item = tk.Frame(track, bg=BG, cursor="hand2" if reachable else "")
             item.pack(side="left", expand=True, fill="x")
-            dot = tk.Canvas(item, width=32, height=32, bg=BG, highlightthickness=0,
-                            cursor="hand2" if reachable else "")
+            line = tk.Frame(item, bg=BLUE if complete or active else "#c5dce7", height=3)
+            line.pack(fill="x", pady=(0, 9))
+            dot_row = tk.Frame(item, bg=BG)
+            dot_row.pack()
+            dot = tk.Canvas(
+                dot_row, width=26, height=26, bg=BG, highlightthickness=0,
+                cursor="hand2" if reachable else "",
+            )
             dot.pack()
-            dot.create_oval(2, 2, 30, 30, fill=color, outline="")
-            dot.create_text(16, 16, text="✓" if complete else str(index + 1),
-                            fill=WHITE, font=(FONT, 11, "bold"))
+            dot.create_oval(
+                2, 2, 24, 24,
+                fill=BLUE if active else (NAVY if complete else "#d3e3eb"),
+                outline="",
+            )
+            dot.create_text(
+                13, 13, text="✓" if complete else str(index + 1),
+                fill=WHITE if active or complete else MUTED,
+                font=bold_font(9),
+            )
             label = tk.Label(
                 item, text=name, bg=BG,
                 fg=NAVY if active else (BLUE if complete else MUTED),
-                font=bold_font(11) if active else (FONT, 11),
+                font=bold_font(10) if active else (FONT, 10),
                 cursor="hand2" if reachable else "",
             )
-            label.pack(pady=(3, 0))
+            label.pack(pady=(5, 0))
             self.step_items.append((item, dot, label))
             if reachable:
                 for widget in (item, dot, label):
-                    widget.bind("<Button-1>", lambda _event, target=index: self._jump_to_step(target))
+                    widget.bind(
+                        "<Button-1>",
+                        lambda _event, target=index: self._jump_to_step(target),
+                    )
 
     def _jump_to_step(self, target: int):
         """Allow returning to completed steps without bypassing validation."""
@@ -339,7 +364,7 @@ class Creator:
         heading, subtitle = headings[self.step]
         tk.Label(
             self.card, text=heading, bg=WHITE, fg=NAVY,
-            font=bold_font(23),
+            font=bold_font(21),
         ).pack(anchor="w")
         tk.Label(
             self.card, text=subtitle, bg=WHITE, fg=TEXT,
@@ -392,7 +417,7 @@ class Creator:
             def update_title_counter(_event=None):
                 length = len(self.title.get().strip())
                 title_counter.set(f"{length}/42 characters")
-                counter_label.configure(fg="#b04444" if length > 42 else MUTED)
+                counter_label.configure(fg=DANGER if length > 42 else MUTED)
             title_field.entry.bind("<KeyRelease>", update_title_counter)
             title_field.entry.bind("<FocusOut>", update_title_counter)
             title_field.entry.bind("<<Paste>>", update_title_counter)
@@ -424,7 +449,7 @@ class Creator:
                     if folder.exists() and not folder.is_dir():
                         output_status.configure(text="This path exists but is not a folder.", fg="#b04444")
                     elif folder.is_dir():
-                        output_status.configure(text="✓ Existing output folder selected.", fg="#23845b")
+                        output_status.configure(text="✓ Existing output folder selected.", fg=SUCCESS)
                     else:
                         output_status.configure(text="New output folder will be created when you build.", fg=BLUE)
                 except (OSError, ValueError):
@@ -541,8 +566,10 @@ class Creator:
         refresh_selection()
 
     def _info(self, title: str, body: str):
-        box = tk.Frame(self.card, bg=PALE, padx=16, pady=13,
-                       highlightbackground=BLUE, highlightthickness=2)
+        box = tk.Frame(
+            self.card, bg=PALE, padx=18, pady=15,
+            highlightbackground="#d6e8f0", highlightthickness=1,
+        )
         box.pack(fill="x", pady=(26, 0))
         tk.Label(
             box, text=title, bg=PALE, fg=NAVY,
