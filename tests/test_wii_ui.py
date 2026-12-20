@@ -105,6 +105,16 @@ class WiiUiRegressionTests(unittest.TestCase):
         stepper = main.index("draw_workflow_stepper(creation_mode")
         self.assertLess(background, stepper)
 
+    def test_wii_output_keyboard_shows_live_path_validation(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        host = (ROOT / "wii" / "source" / "wiixplorer_gui_host.cpp").read_text(encoding="utf-8")
+        self.assertIn("int wcc_validate_output_wad_path(const char *path)", main)
+        self.assertIn("wcc_validate_output_wad_path(const char *path)", host)
+        self.assertIn("Path format looks valid.", host)
+        self.assertIn("Expected sd:/... or usb1:/... ending in .wad.", host)
+        self.assertIn("static const int yPositions[] = {153, 198, 243, 288};", host)
+        self.assertIn("if (y >= 338 && y < 380)", host)
+
     def test_browser_header_matches_the_active_screen(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn('preview_active ? "PREVIEW"', main)
