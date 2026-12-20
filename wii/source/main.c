@@ -46,6 +46,7 @@ void wcc_gui_set_home_menu_state(int open, int selection);
 void wcc_gui_set_creation_mode(int visible);
 void wcc_gui_set_content_panel(int mode);
 void wcc_draw_panel(int x, int y, int width, int height);
+void wcc_draw_header_background(void);
 void wcc_draw_screen_content(void);
 void wcc_draw_home_menu_overlay(void);
 void wcc_draw_home_menu_button(int index);
@@ -420,6 +421,10 @@ void wcc_draw_panel(int x, int y, int width, int height) {
     draw_panel(x, y, width, height);
 }
 
+void wcc_draw_header_background(void) {
+    draw_gradient_header();
+}
+
 static void draw_gradient_header(void) {
     int y;
     for (y = 0; y < 70; y++) {
@@ -691,7 +696,6 @@ void wcc_draw_screen_content(void) {
     GRRLIB_FillScreen(C_BG);
 
     /* Glossy blue header, rounded navigation buttons and Wii Menu palette. */
-    draw_gradient_header();
 
     if (detail_mode != 0) {
         draw_text(42, 111, 20, C_NAVY, detail_mode == 1 ? "Homebrew application" : "Prepared media project");
