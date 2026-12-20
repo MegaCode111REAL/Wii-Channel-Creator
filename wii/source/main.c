@@ -717,7 +717,6 @@ void wcc_draw_screen_content(void) {
             draw_text(42, 332, 12, C_GREEN, "project.json detected");
         }
     } else if (creation_mode) {
-        draw_panel(22, 91, 596, 324);
         draw_text(42, 111, 20, C_NAVY, "Create forwarder channel");
         draw_text(42, 151, 12, C_MUTED, "Selected Homebrew application");
         draw_wrapped_text(42, 174, 13, C_TEXT, selected_target, 72, 2);
