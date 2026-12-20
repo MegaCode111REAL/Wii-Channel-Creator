@@ -69,152 +69,168 @@ public:
     }
 };
 
-class WccPathKeyboard : public GuiFrame, public sigslot::has_slots<> {
-    struct Key {
-        GuiButton *button;
-        GuiText *label;
-        WccKeyboardKeyImage *normal;
-        WccKeyboardKeyImage *over;
-        char value;
-        int action;
-    };
-    Key keys[64];
-    int keyCount;
-    GuiTrigger *trigger;
-    GuiText *heading;
-    GuiText *pathText;
+class WccPathKeyboard {
     char value[512];
     int result;
+    bool visible;
     bool shifted;
+    int focus;
 
-    void addKey(int x, int y, int w, int h, const char *caption,
-                char character, int action) {
-        if (keyCount >= 64) return;
-        Key &key = keys[keyCount++];
-        key.normal = new WccKeyboardKeyImage(w, h, RGBA(247, 253, 255, 255));
-        key.over = new WccKeyboardKeyImage(w, h, RGBA(205, 235, 250, 255));
-        key.label = new GuiText(caption, 14, (GXColor){0, 75, 125, 255});
-        key.label->SetAlignment(ALIGN_CENTERED);
-        key.button = new GuiButton(w, h);
-        key.button->SetPosition(x, y);
-        key.button->SetImage(key.normal);
-        key.button->SetImageOver(key.over);
-        key.button->SetLabel(key.label);
-        key.button->SetTrigger(trigger);
-        key.button->Clicked.connect(this, &WccPathKeyboard::onKey);
-        key.value = character;
-        key.action = action;
-        Append(key.button);
+    struct KeyDef {
+        int x, y, w, h;
+        const char *caption;
+        char character;
+        int action;
+    };
+
+    static const KeyDef *layout(int &count) {
+        static const KeyDef keys[] = {
+            {30,88,38,36,"1",'1',0},{71,88,38,36,"2",'2',0},{112,88,38,36,"3",'3',0},
+            {153,88,38,36,"4",'4',0},{194,88,38,36,"5",'5',0},{235,88,38,36,"6",'6',0},
+            {276,88,38,36,"7",'7',0},{317,88,38,36,"8",'8',0},{358,88,38,36,"9",'9',0},
+            {399,88,38,36,"0",'0',0},{440,88,38,36,"- ",'-',0},{481,88,38,36,"=",'=',0},
+            {30,131,38,36,"q",'q',0},{71,131,38,36,"w",'w',0},{112,131,38,36,"e",'e',0},
+            {153,131,38,36,"r",'r',0},{194,131,38,36,"t",'t',0},{235,131,38,36,"y",'y',0},
+            {276,131,38,36,"u",'u',0},{317,131,38,36,"i",'i',0},{358,131,38,36,"o",'o',0},
+            {399,131,38,36,"p",'p',0},{440,131,38,36,"[",'[',0},{481,131,38,36,"]",']',0},
+            {52,174,38,36,"a",'a',0},{93,174,38,36,"s",'s',0},{134,174,38,36,"d",'d',0},
+            {175,174,38,36,"f",'f',0},{216,174,38,36,"g",'g',0},{257,174,38,36,"h",'h',0},
+            {298,174,38,36,"j",'j',0},{339,174,38,36,"k",'k',0},{380,174,38,36,"l",'l',0},
+            {421,174,38,36,";",';',0},{462,174,38,36,"'",'\'',0},
+            {74,217,38,36,"z",'z',0},{115,217,38,36,"x",'x',0},{156,217,38,36,"c",'c',0},
+            {197,217,38,36,"v",'v',0},{238,217,38,36,"b",'b',0},{279,217,38,36,"n",'n',0},
+            {320,217,38,36,"m",'m',0},{361,217,38,36,",",',',0},{402,217,38,36,".",'.',0},
+            {443,217,38,36,"/",'/',0},
+            {520,88,82,36,"Backspace",0,1},
+            {14,260,58,36,"Shift",0,2},{80,260,350,36,"Space",0,4},
+            {438,260,82,36,"Cancel",0,6},{528,260,78,36,"OK",0,5},
+            {14,217,58,36,"Clear",0,3}
+        };
+        count = sizeof(keys) / sizeof(keys[0]);
+        return keys;
     }
+
     void refresh() {
-        char visible[128];
+        char visibleText[128];
         size_t n = strlen(value);
-        if (n > 76) {
-            snprintf(visible, sizeof(visible), "...%s", value + n - 73);
-        } else {
-            snprintf(visible, sizeof(visible), "%s", value);
-        }
-        pathText->SetText(visible);
+        if (n > 76) snprintf(visibleText, sizeof(visibleText), "...%s", value + n - 73);
+        else snprintf(visibleText, sizeof(visibleText), "%s", value);
+        (void)visibleText;
     }
-    void onKey(GuiButton *sender, int, const POINT &) {
-        for (int i = 0; i < keyCount; ++i) {
-            if (keys[i].button != sender) continue;
-            Key &key = keys[i];
-            size_t n = strlen(value);
-            if (key.action == 1) { // backspace
-                if (n) value[n - 1] = 0;
-            } else if (key.action == 2) { // shift
-                shifted = !shifted;
-            } else if (key.action == 3) { // clear
-                value[0] = 0;
-            } else if (key.action == 4) { // space
-                if (n + 1 < sizeof(value)) { value[n] = ' '; value[n+1] = 0; }
-            } else if (key.action == 5) { // accept
-                result = 1;
-                SetVisible(false);
-            } else if (key.action == 6) { // cancel
-                result = -1;
-                SetVisible(false);
-            } else if (key.value && n + 1 < sizeof(value)) {
-                char ch = key.value;
-                if (shifted && ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
-                value[n] = ch;
-                value[n+1] = 0;
-                if (shifted) shifted = false;
-            }
-            refresh();
-            return;
+
+    void activate(int index) {
+        int count = 0;
+        const KeyDef *keys = layout(count);
+        if (index < 0 || index >= count) return;
+        const KeyDef &key = keys[index];
+        size_t n = strlen(value);
+        if (key.action == 1) {
+            if (n) value[n - 1] = 0;
+        } else if (key.action == 2) {
+            shifted = !shifted;
+        } else if (key.action == 3) {
+            value[0] = 0;
+        } else if (key.action == 4) {
+            if (n + 1 < sizeof(value)) { value[n] = ' '; value[n + 1] = 0; }
+        } else if (key.action == 5) {
+            result = 1;
+            visible = false;
+        } else if (key.action == 6) {
+            result = -1;
+            visible = false;
+        } else if (key.character && n + 1 < sizeof(value)) {
+            char ch = key.character;
+            if (shifted && ch >= 'a' && ch <= 'z') ch = (char)(ch - 'a' + 'A');
+            value[n] = ch;
+            value[n + 1] = 0;
+            if (shifted) shifted = false;
         }
+        focus = index;
     }
+
 public:
-    WccPathKeyboard() : GuiFrame(620, 365), keyCount(0), trigger(0),
-                        heading(0), pathText(0), result(0), shifted(false) {
-        memset(keys, 0, sizeof(keys));
+    WccPathKeyboard() : result(0), visible(false), shifted(false), focus(0) {
         value[0] = 0;
-        SetPosition(10, 55);
-        trigger = new GuiTrigger();
-        trigger->SetSimpleTrigger(-1, WPAD_BUTTON_A, PAD_BUTTON_A);
-        heading = new GuiText("Save WAD as", 18, (GXColor){0, 75, 125, 255});
-        heading->SetPosition(18, 12);
-        Append(heading);
-        pathText = new GuiText("", 13, (GXColor){34, 67, 88, 255});
-        pathText->SetPosition(18, 42);
-        Append(pathText);
-        const char *rows[4] = {"1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"};
-        const int starts[4] = {30, 30, 52, 74};
-        for (int row = 0; row < 4; ++row) {
-            int x = starts[row];
-            for (int col = 0; rows[row][col]; ++col) {
-                char caption[2] = {rows[row][col], 0};
-                addKey(x, 88 + row * 43, 38, 36, caption, rows[row][col], 0);
-                x += 41;
-            }
-        }
-        addKey(520, 88, 82, 36, "Backspace", 0, 1);
-        addKey(14, 217, 58, 36, "Shift", 0, 2);
-        addKey(14, 260, 58, 36, "Clear", 0, 3);
-        addKey(80, 260, 350, 36, "Space", 0, 4);
-        addKey(438, 260, 82, 36, "Cancel", 0, 6);
-        addKey(528, 260, 78, 36, "OK", 0, 5);
-        SetVisible(false);
     }
-    ~WccPathKeyboard() {
-        for (int i = 0; i < keyCount; ++i) {
-            delete keys[i].button;
-            delete keys[i].label;
-            delete keys[i].normal;
-            delete keys[i].over;
-        }
-        delete heading;
-        delete pathText;
-        delete trigger;
-    }
+
     void open(const char *initial) {
         snprintf(value, sizeof(value), "%s", initial ? initial : "");
         result = 0;
         shifted = false;
-        refresh();
-        SetVisible(true);
+        focus = 0;
+        visible = true;
     }
-    bool active() { return IsVisible() || result != 0; }
+
+    bool active() const { return visible || result != 0; }
+
     int poll(char *out, size_t outSize) {
-        if (result == 0) return 0;
+        if (!result) return 0;
         int completed = result;
-        if (completed > 0 && out && outSize)
-            snprintf(out, outSize, "%s", value);
+        if (completed > 0 && out && outSize) snprintf(out, outSize, "%s", value);
         result = 0;
         return completed;
     }
-    void Draw() {
-        if (!IsVisible()) return;
-        GRRLIB_Rectangle(GetLeft(), GetTop(), GetWidth(), GetHeight(),
-                         RGBA(160, 207, 231, 255), 1);
-        GRRLIB_Rectangle(GetLeft()+2, GetTop()+2, GetWidth()-4, GetHeight()-4,
-                         RGBA(255, 255, 255, 255), 1);
-        GuiFrame::Draw();
+
+    void update(WPADData *remote, u16 padDown) {
+        if (!visible) return;
+        int count = 0;
+        const KeyDef *keys = layout(count);
+        if (remote && remote->ir.valid) {
+            if (!(remote->btns_d & WPAD_BUTTON_A)) return;
+            const int px = (int)remote->ir.x;
+            const int py = (int)remote->ir.y;
+            for (int i = 0; i < count; ++i) {
+                const int x = 10 + keys[i].x;
+                const int y = 55 + keys[i].y;
+                if (px >= x && px < x + keys[i].w &&
+                    py >= y && py < y + keys[i].h) {
+                    activate(i);
+                    return;
+                }
+            }
+            return;
+        }
+
+        if (remote && (remote->btns_d & WPAD_BUTTON_LEFT)) focus = (focus + count - 1) % count;
+        if (remote && (remote->btns_d & WPAD_BUTTON_RIGHT)) focus = (focus + 1) % count;
+        if (remote && (remote->btns_d & WPAD_BUTTON_UP)) focus = (focus + count - 10) % count;
+        if (remote && (remote->btns_d & WPAD_BUTTON_DOWN)) focus = (focus + 10) % count;
+        if ((remote && (remote->btns_d & WPAD_BUTTON_A)) || (padDown & PAD_BUTTON_A))
+            activate(focus);
+    }
+
+    void draw() {
+        if (!visible) return;
+        int count = 0;
+        const KeyDef *keys = layout(count);
+        GRRLIB_Rectangle(10, 55, 620, 365, RGBA(160,207,231,255), 1);
+        GRRLIB_Rectangle(12, 57, 616, 361, RGBA(255,255,255,255), 1);
+        wcc_gui_draw_text(28, 68, 18, RGBA(0,75,125,255), "Save WAD as");
+        char shown[128];
+        size_t n = strlen(value);
+        if (n > 76) snprintf(shown, sizeof(shown), "...%s", value + n - 73);
+        else snprintf(shown, sizeof(shown), "%s", value);
+        wcc_gui_draw_text(28, 94, 13, RGBA(34,67,88,255), shown);
+        for (int i = 0; i < count; ++i) {
+            const int x = 10 + keys[i].x;
+            const int y = 55 + keys[i].y;
+            const bool selected = i == focus;
+            const u32 fill = selected ? RGBA(205,235,250,255) : RGBA(247,253,255,255);
+            GRRLIB_Rectangle(x, y + 1, keys[i].w, keys[i].h, RGBA(135,184,211,255), 1);
+            GRRLIB_Rectangle(x + 1, y, keys[i].w - 2, keys[i].h - 1, fill, 1);
+            const char *caption = keys[i].caption;
+            char upper[2] = {0,0};
+            if (shifted && keys[i].character >= 'a' && keys[i].character <= 'z') {
+                upper[0] = (char)(keys[i].character - 'a' + 'A');
+                caption = upper;
+            }
+            wcc_gui_draw_text(x + 5, y + 10, keys[i].action ? 10 : 14,
+                              RGBA(0,75,125,255), caption);
+        }
+        wcc_gui_draw_text(28, 385, 10, RGBA(91,123,142,255),
+                          "Point and press A, or use D-pad and A. B cancels.");
     }
 };
-
 class WccNavigationButton : public GuiButton {
     const char *label;
 public:
@@ -674,9 +690,6 @@ void wcc_gui_init(void)
     wccHomeMenuForeground = new WccHomeMenuForeground();
     wccRootFrame->Append(wccHomeMenuForeground);
 
-    /* Keep modal input UI last: GuiFrame draws and updates children in order,
-       so the keyboard must sit above every normal screen and menu element. */
-    wccRootFrame->Append(wccPathKeyboard);
 }
 
 void wcc_gui_keyboard_open(const char *initial)
@@ -771,7 +784,10 @@ void wcc_gui_update(void)
         wccInputTrigger.pad.btns_d = PAD_ButtonsDown(0);
         wccInputTrigger.pad.btns_h = PAD_ButtonsHeld(0);
         wccInputTrigger.pad.btns_u = PAD_ButtonsUp(0);
-        wccRootFrame->Update(&wccInputTrigger);
+        if (wccPathKeyboard && wccPathKeyboard->active())
+            wccPathKeyboard->update(remote, PAD_ButtonsDown(0));
+        else
+            wccRootFrame->Update(&wccInputTrigger);
     }
 }
 
@@ -780,13 +796,12 @@ void wcc_gui_draw(void)
     if (!wccRootFrame)
         return;
     wccRootFrame->Draw();
+    if (wccPathKeyboard) wccPathKeyboard->draw();
     ++frameCount;
 }
 
 void wcc_gui_shutdown(void)
 {
-    if (wccRootFrame && wccPathKeyboard)
-        wccRootFrame->Remove(wccPathKeyboard);
     delete wccPathKeyboard;
     wccPathKeyboard = 0;
     if (wccRootFrame && wccBaseBackground)
