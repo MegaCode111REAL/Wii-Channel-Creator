@@ -279,41 +279,73 @@ static bool ensure_output_parent(const char *output_path) {
 }
 
 static const char *create_forwarder_wad(void) {
-    if (!target_selected || !selected_target[0]) return "Select a Homebrew app first.";
-    if (console_target < 0) return "Console type is unknown. Press 1 to choose Wii or vWii.";
-    const u8 *template_data = console_target ? vwii_wad : wii_wad;
-    u32 template_size = console_target ? vwii_wad_size : wii_wad_size;
-    u8 *wad = memalign(32, template_size);
-    if (!wad) return "Not enough memory for the WAD template.";
-    memcpy(wad, template_data, template_size);
-    make_title_id(selected_target, console_target, generated_title_id);
-    const char *error = wad_retarget(wad, template_size, selected_target, generated_title_id);
-    if (error) { free(wad); return error; }
+    if (!target_selected || !selected_target[0])
+        return "Select a Homebrew app first.";
+    if (console_target < 0)
+        return "Console type is unknown. Press 1 to choose Wii or vWii.";
+    if (!selected_app_file[0] || !output_wad_path[0])
+        return "Choose a .app banner file and output path first.";
+    if (!is_valid_channel_app(selected_app_file))
+        return "Selected .app is not a valid IMET/U8 channel banner file.";
+    if (!has_suffix(output_wad_path, ".wad"))
+        return "Output filename must end in .wad.";
 
     char output[PATH_SIZE];
-    if (!selected_app_file[0] || !output_wad_path[0]) {
-        free(wad);
-        return "Choose a .app banner template and output path first.";
-    }
-    if (!is_valid_channel_app(selected_app_file)) {
-        free(wad);
-        return "Selected .app is not a valid IMET/U8 channel banner file.";
-    }
-    if (!has_suffix(output_wad_path, ".wad")) {
-        free(wad);
-        return "Output filename must end in .wad.";
-    }
     snprintf(output, sizeof(output), "%s", output_wad_path);
-    if (!ensure_output_parent(output)) {
-        free(wad);
+    if (!ensure_output_parent(output))
         return "Could not create the output folder on that device.";
+
+    FILE *app_file = fopen(selected_app_file, "rb");
+    if (!app_file)
+        return "Could not open the selected banner .app.";
+    if (fseek(app_file, 0, SEEK_END) != 0) {
+        fclose(app_file);
+        return "Could not determine the selected .app size.";
     }
-    if (!write_output(output, wad, template_size)) {
+    long app_length = ftell(app_file);
+    if (app_length < 0x644 || (unsigned long)app_length > 0xFFFFFFFFUL) {
+        fclose(app_file);
+        return "Selected .app has an unsupported size.";
+    }
+    rewind(app_file);
+    u8 *app_data = memalign(32, (u32)app_length);
+    if (!app_data) {
+        fclose(app_file);
+        return "Not enough memory to read the selected .app.";
+    }
+    if (fread(app_data, 1, (u32)app_length, app_file) != (u32)app_length) {
+        free(app_data);
+        fclose(app_file);
+        return "Could not read the complete selected .app.";
+    }
+    fclose(app_file);
+
+    const u8 *template_data = console_target ? vwii_wad : wii_wad;
+    u32 wad_size = console_target ? vwii_wad_size : wii_wad_size;
+    u8 *wad = memalign(32, wad_size);
+    if (!wad) {
+        free(app_data);
+        return "Not enough memory for the WAD template.";
+    }
+    memcpy(wad, template_data, wad_size);
+
+    make_title_id(selected_target, console_target, generated_title_id);
+    const char *error = wad_retarget(wad, wad_size, selected_target, generated_title_id);
+    if (!error)
+        error = wad_inject_banner(&wad, &wad_size, app_data, (u32)app_length);
+    free(app_data);
+    if (error) {
         free(wad);
-        return "Could not write the WAD to the selected output path.";
+        return error;
+    }
+
+    if (!write_output(output, wad, wad_size)) {
+        free(wad);
+        return "Could not write the completed WAD to the selected output path.";
     }
     free(wad);
-    snprintf(wad_status, sizeof(wad_status), "Created forwarder WAD: %.92s (selected .app was not injected).", output);
+    snprintf(wad_status, sizeof(wad_status),
+             "Created forwarder WAD with custom banner: %.92s", output);
     return NULL;
 }
 
@@ -513,7 +545,7 @@ static void select_app_template(const char *path) {
     make_title_id(selected_target, console_target < 0 ? 0 : console_target,
                   generated_title_id);
     snprintf(wad_status, sizeof(wad_status),
-             "Template: %.70s. Output path is ready; custom banner injection is not yet connected.",
+             "Banner: %.70s. Choose the output path, then create the channel.",
              selected_app_title);
     wcc_gui_keyboard_open(output_wad_path);
 }
