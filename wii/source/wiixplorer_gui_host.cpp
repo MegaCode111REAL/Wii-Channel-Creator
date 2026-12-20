@@ -14,6 +14,7 @@ static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
 static GuiElement *wccHeaderBackground = 0;
 static GuiElement *wccHomeMenuLayer = 0;
+static GuiElement *wccHomeMenuForeground = 0;
 static GuiElement *wccHomeButtons[3] = { 0, 0, 0 };
 static GuiElement *wccCreateButton = 0;
 static GuiElement *wccSwitchConsoleButton = 0;
@@ -35,6 +36,7 @@ static GuiElement *wccContentPanel = 0;
 extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
 extern "C" void wcc_draw_home_menu_button(int index);
+extern "C" void wcc_draw_home_menu_foreground(void);
 extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
 extern "C" void wcc_draw_panel(int x, int y, int width, int height);
 extern "C" void wcc_draw_header_background(void);
@@ -353,6 +355,20 @@ public:
     }
 };
 
+
+class WccHomeMenuForeground : public GuiElement {
+public:
+    WccHomeMenuForeground() {
+        SetSize(640, 480);
+        SetPosition(0, 0);
+    }
+    void Draw() {
+        if (IsVisible())
+            wcc_draw_home_menu_foreground();
+        UpdateEffects();
+    }
+};
+
 class WccHomeMenuButton : public GuiButton {
     int index;
 public:
@@ -461,6 +477,8 @@ void wcc_gui_init(void)
         wccHomeButtons[i] = new WccHomeMenuButton(i);
         wccRootFrame->Append(wccHomeButtons[i]);
     }
+    wccHomeMenuForeground = new WccHomeMenuForeground();
+    wccRootFrame->Append(wccHomeMenuForeground);
 }
 
 void wcc_gui_set_creation_mode(int visible)
@@ -570,6 +588,8 @@ void wcc_gui_shutdown(void)
         wccRootFrame->Remove(wccScrollBar);
     if (wccRootFrame && wccPreviewImage)
         wccRootFrame->Remove(wccPreviewImage);
+    if (wccRootFrame && wccHomeMenuForeground)
+        wccRootFrame->Remove(wccHomeMenuForeground);
     if (wccRootFrame && wccHomeMenuLayer)
         wccRootFrame->Remove(wccHomeMenuLayer);
     for (int i = 0; i < 3; ++i) {
@@ -624,6 +644,8 @@ void wcc_gui_shutdown(void)
     wccHeaderBackground = 0;
     delete wccScreenElement;
     wccScreenElement = 0;
+    delete wccHomeMenuForeground;
+    wccHomeMenuForeground = 0;
     delete wccHomeMenuLayer;
     wccHomeMenuLayer = 0;
     delete wccRootFrame;
