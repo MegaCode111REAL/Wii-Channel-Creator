@@ -1508,8 +1508,9 @@ static void draw_wii_pointer_overlay(void) {
             const int y = (int)wd->ir.y;
             /* Preserve the normal Wii pointer artwork; draw the crosshair only as a fallback. */
             if (wii_cursor && wii_cursor->data) {
-                wcc_gui_draw_texture(wii_cursor, x - 12.0f, y - 10.0f,
-                                     0.75f, 0.75f, 255);
+                /* 96px cursor art: scale to 48px and align the fingertip with the IR hotspot. */
+                wcc_gui_draw_texture(wii_cursor, x - 20.0f, y - 6.0f,
+                                     0.5f, 0.5f, 255);
             } else {
                 wcc_gui_draw_rect(x - 2, y - 13, 5, 27, RGBA(8, 35, 55, 255), 1);
                 wcc_gui_draw_rect(x - 13, y - 2, 27, 5, RGBA(8, 35, 55, 255), 1);
