@@ -415,36 +415,7 @@ static void draw_button(int x, int y, int w, const char *label, bool active) {
 }
 
 static void draw_home_menu_overlay(void) {
-    const u32 white = RGBA(255,255,255,255);
-    const u32 black = RGBA(0,0,0,255);
-
-    /*
-     * Diagnostic-safe HOME overlay:
-     * keep the menu actions, but avoid controller probing, battery polling,
-     * and the WiiXplorer texture/IR hover path until HOME activation is stable.
-     */
-    GRRLIB_Rectangle(0, 0, 640, 480, RGBA(0,0,0,150), 1);
-    draw_round_rect(54, 54, 532, 372, 12, RGBA(22,54,77,245));
-    draw_round_rect(58, 58, 524, 364, 10, RGBA(235,244,249,255));
-    GRRLIB_Rectangle(58, 58, 524, 64, RGBA(0,92,145,255), 1);
-    draw_text(82, 76, 30, white, "Home Menu");
-    draw_text(82, 142, 16, black, "Wii Channel Creator");
-
-    if (home_menu_page == 0) {
-        draw_button(104, 218, 180, "MENU", home_menu_selection == 0);
-        draw_button(356, 218, 180, "SHUTDOWN", home_menu_selection == 1);
-    } else if (home_menu_page == 1) {
-        draw_text(92, 166, 20, black, "Return to:");
-        draw_text(112, 218, 18, black, home_menu_selection == 0 ? "> Homebrew Channel" : "  Homebrew Channel");
-        draw_text(112, 254, 18, black, home_menu_selection == 1 ? "> Wii Menu" : "  Wii Menu");
-        draw_text(112, 290, 18, black, home_menu_selection == 2 ? "> Cancel" : "  Cancel");
-    } else {
-        draw_text(92, 166, 20, black, "Power options:");
-        draw_text(112, 218, 18, black, home_menu_selection == 0 ? "> Standby" : "  Standby");
-        draw_text(112, 254, 18, black, home_menu_selection == 1 ? "> Idle" : "  Idle");
-        draw_text(112, 290, 18, black, home_menu_selection == 2 ? "> Cancel" : "  Cancel");
-    }
-    draw_text(82, 382, 12, RGBA(65,88,105,255), "A Select    B Back    HOME Close");
+    /* Empty diagnostic stub: no HOME overlay drawing occurs in this build. */
 }
 
 static void draw_ui(void) {
@@ -626,50 +597,9 @@ int main(int argc, char **argv) {
         WPADData *wd = WPAD_Data(0);
 
         if (home_menu_open) {
-            if ((down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B)) != 0) {
-                if (home_menu_page == 0) home_menu_open = false;
-                else { home_menu_page = 0; home_menu_selection = 0; }
-            } else {
-                if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) {
-                    float px = wd->ir.x, py = wd->ir.y;
-                    if ((hm_top && py < hm_top->h) ||
-                        (hm_bottom && py >= 480 - hm_bottom->h)) {
-                        home_menu_open = false;
-                        draw_ui();
-                        continue;
-                    } else if (home_menu_page == 0 && hm_button &&
-                               py >= 240 - hm_button->h/2 && py <= 240 + hm_button->h/2) {
-                        int left = 320 - 140 - hm_button->w/2;
-                        int right = 320 + 140 - hm_button->w/2;
-                        if (px >= left && px <= left + hm_button->w) home_menu_selection = 0;
-                        else if (px >= right && px <= right + hm_button->w) home_menu_selection = 1;
-                    } else if (home_menu_page != 0 && py >= 274 && py <= 304) {
-                        if (px >= 92 && px <= 224) home_menu_selection = 0;
-                        else if (px >= 254 && px <= 386) home_menu_selection = 1;
-                        else if (px >= 416 && px <= 548) home_menu_selection = 2;
-                    }
-                } else if (down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) {
-                    int choices = home_menu_page == 0 ? 2 : 3;
-                    home_menu_selection = (home_menu_selection + 1) % choices;
-                }
-
-                if (down & WPAD_BUTTON_A) {
-                    if (home_menu_page == 0) {
-                        home_menu_page = home_menu_selection == 0 ? 1 : 2;
-                        home_menu_selection = 0;
-                    } else if (home_menu_page == 1) {
-                        if (home_menu_selection == 0) exit(0); /* Return to the Homebrew Channel loader. */
-                        if (home_menu_selection == 1) SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);
-                        home_menu_page = 0;
-                        home_menu_selection = 0;
-                    } else {
-                        if (home_menu_selection == 0) SYS_ResetSystem(SYS_POWEROFF_STANDBY, 0, 0);
-                        if (home_menu_selection == 1) SYS_ResetSystem(SYS_POWEROFF_IDLE, 0, 0);
-                        home_menu_page = 0;
-                        home_menu_selection = 0;
-                    }
-                }
-            }
+            /* Only test the HOME/B state transition; do not draw or process menu actions. */
+            if (down & (WPAD_BUTTON_HOME | WPAD_BUTTON_B))
+                home_menu_open = false;
             draw_ui();
             continue;
         }
