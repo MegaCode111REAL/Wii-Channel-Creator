@@ -22,6 +22,7 @@ void wcc_draw_header_background(void);
 void wcc_draw_home_menu_overlay(void);
 void wcc_draw_home_menu_button(int index);
 void wcc_draw_home_menu_foreground(void);
+int wcc_validate_output_wad_path(const char *path);
 }
 
 /* WiiXplorer framework globals supplied by this standalone WCC host. */
@@ -332,13 +333,23 @@ public:
         else
             snprintf(display, sizeof(display), "%s", value);
         wcc_gui_draw_text(34, 108, 13, 0x174f79ffu, display);
+        if (!value[0]) {
+            wcc_gui_draw_text(28, 139, 9, 0x52748affu,
+                              "Use sd:/ or usb1:/ and finish the filename with .wad");
+        } else if (wcc_validate_output_wad_path(value)) {
+            wcc_gui_draw_text(28, 139, 9, 0x23845bffu,
+                              "Path format looks valid.");
+        } else {
+            wcc_gui_draw_text(28, 139, 9, 0xb04444ffu,
+                              "Expected sd:/... or usb1:/... ending in .wad.");
+        }
 
         static const char *const rows[] = {
             "1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm./:"
         };
         static const int starts[] = {28, 42, 28, 28};
         static const int widths[] = {54, 54, 54, 54};
-        static const int yPositions[] = {145, 190, 235, 280};
+        static const int yPositions[] = {153, 198, 243, 288};
 
         for (int row = 0; row < 4; ++row) {
             for (int column = 0; column < RowLength(row); ++column) {
@@ -364,11 +375,11 @@ public:
             const char *label = actions[column];
             if (column == 0 && shifted)
                 label = "SHIFT ON";
-            DrawKey(actionX[column], 332, actionW[column], 42,
+            DrawKey(actionX[column], 338, actionW[column], 42,
                     label, selectedRow == 4 && selectedColumn == column);
         }
 
-        wcc_gui_draw_text(28, 393, 10, 0x52748affu,
+        wcc_gui_draw_text(28, 398, 10, 0x52748affu,
                           "A Select   B Cancel   D-Pad Navigate   SHIFT for capitals");
         UpdateEffects();
     }
@@ -414,7 +425,7 @@ private:
     {
         static const int starts[] = {28, 42, 28, 28};
         static const int widths[] = {54, 54, 54, 54};
-        static const int yPositions[] = {145, 190, 235, 280};
+        static const int yPositions[] = {153, 198, 243, 288};
         for (int r = 0; r < 4; ++r) {
             if (y < yPositions[r] || y >= yPositions[r] + 37)
                 continue;
@@ -426,7 +437,7 @@ private:
                 return true;
             }
         }
-        if (y >= 332 && y < 374) {
+        if (y >= 338 && y < 380) {
             static const int actionX[] = {18, 112, 206, 350, 440, 530};
             static const int actionW[] = {90, 90, 138, 86, 86, 90};
             for (int c = 0; c < 6; ++c) {
