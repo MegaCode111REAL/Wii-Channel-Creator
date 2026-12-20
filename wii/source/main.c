@@ -37,6 +37,7 @@ void wcc_gui_update(void);
 void wcc_gui_draw(void);
 void wcc_gui_shutdown(void);
 void wcc_gui_set_active_tab(int tab);
+void wcc_gui_set_footer(const char *status, const char *help);
 void wcc_draw_screen_content(void);
 #ifdef __cplusplus
 }
@@ -669,8 +670,6 @@ void wcc_draw_screen_content(void) {
 
     /* Glossy blue header, rounded navigation buttons and Wii Menu palette. */
     draw_gradient_header();
-    draw_text(24, 14, 23, C_WHITE, "Wii Channel Creator");
-    draw_text(25, 43, 11, RGBA(224, 246, 255, 255), "FORWARDER TARGET SELECT");
 
     if (detail_mode != 0) {
         draw_panel(22, 91, 596, 324);
@@ -770,8 +769,6 @@ void wcc_draw_screen_content(void) {
 
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
     GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
-    draw_text(24, 444, 12, C_MUTED, creation_mode ? wad_status : target_selected ? selected_target_name : status_text);
-    draw_text(24, 463, 10, C_MUTED, creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" : detail_mode ? "A Select target   B Back   HOME Exit" : preview_active ? "B Close preview   HOME Exit" : "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
 
     if (home_menu_open) draw_home_menu_overlay();
 
@@ -788,6 +785,12 @@ static void draw_wii_pointer_overlay(void) {
 
 static void draw_ui(void) {
     wcc_gui_set_active_tab(active_tab);
+    wcc_gui_set_footer(
+        creation_mode ? wad_status : target_selected ? selected_target_name : status_text,
+        creation_mode ? "A Create WAD   1 Switch Wii/vWii   B Back   HOME Exit" :
+        detail_mode ? "A Select target   B Back   HOME Exit" :
+        preview_active ? "B Close preview   HOME Exit" :
+        "D-PAD Navigate   A Open/select   B Back   1 Switch SD/USB   HOME Exit");
     wcc_gui_update();
     wcc_gui_draw();
     draw_wii_pointer_overlay();
