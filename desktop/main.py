@@ -237,9 +237,14 @@ class Creator:
             29, 78, text="Create real Wii Menu banner content from your own media",
             anchor="w", fill="#d9f2ff", font=(FONT, 13), tags="header-text",
         )
-        self.header.create_text(
-            930, 36, text="WII MENU  /  ASSET BUILDER",
+        self.header_badge = self.header.create_text(
+            932, 36, text="WII MENU  /  ASSET BUILDER",
             anchor="e", fill="#a9dff5", font=bold_font(9), tags="header-text",
+        )
+        self.header.bind(
+            "<Configure>",
+            lambda event: self.header.coords(self.header_badge, max(500, event.width - 28), 36),
+            add="+",
         )
         self.header.create_line(28, 101, 196, 101, fill="#55c4ef", width=3)
 
