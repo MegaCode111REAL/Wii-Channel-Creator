@@ -61,9 +61,9 @@ public:
     void Draw() {
         if (!IsVisible()) return;
         const int x = GetLeft(), y = GetTop();
-        GRRLIB_Rectangle(x, y + 1, GetWidth(), GetHeight(),
+        wcc_gui_draw_rect(x, y + 1, GetWidth(), GetHeight(),
                          RGBA(135, 184, 211, 255), 1);
-        GRRLIB_Rectangle(x + 1, y, GetWidth() - 2, GetHeight() - 1,
+        wcc_gui_draw_rect(x + 1, y, GetWidth() - 2, GetHeight() - 1,
                          fill, 1);
         UpdateEffects();
     }
@@ -216,8 +216,8 @@ public:
         if (!visible) return;
         int count = 0;
         const KeyDef *keys = layout(count);
-        GRRLIB_Rectangle(10, 55, 620, 365, RGBA(160,207,231,255), 1);
-        GRRLIB_Rectangle(12, 57, 616, 361, RGBA(255,255,255,255), 1);
+        wcc_gui_draw_rect(10, 55, 620, 365, RGBA(160,207,231,255), 1);
+        wcc_gui_draw_rect(12, 57, 616, 361, RGBA(255,255,255,255), 1);
         wcc_gui_draw_text(28, 68, 18, RGBA(0,75,125,255), "Export project to");
         char shown[128];
         size_t n = strlen(value);
@@ -229,8 +229,8 @@ public:
             const int y = 55 + keys[i].y;
             const bool selected = i == focus;
             const u32 fill = selected ? RGBA(205,235,250,255) : RGBA(247,253,255,255);
-            GRRLIB_Rectangle(x, y + 1, keys[i].w, keys[i].h, RGBA(135,184,211,255), 1);
-            GRRLIB_Rectangle(x + 1, y, keys[i].w - 2, keys[i].h - 1, fill, 1);
+            wcc_gui_draw_rect(x, y + 1, keys[i].w, keys[i].h, RGBA(135,184,211,255), 1);
+            wcc_gui_draw_rect(x + 1, y, keys[i].w - 2, keys[i].h - 1, fill, 1);
             const char *caption = keys[i].caption;
             char upper[2] = {0,0};
             if (shifted && keys[i].character >= 'a' && keys[i].character <= 'z') {
@@ -275,9 +275,9 @@ public:
         const int top = y - (h - GetHeight()) / 2;
         const u32 fill = active ? RGBA(0, 119, 184, 255) : RGBA(247, 253, 255, 255);
         const u32 ink = active ? RGBA(255, 255, 255, 255) : RGBA(0, 75, 125, 255);
-        GRRLIB_Rectangle(left, top, w, h, RGBA(160, 207, 231, 255), 1);
-        GRRLIB_Rectangle(left + 1, top + 1, w - 2, h - 2, fill, 1);
-        GRRLIB_PrintfSystemFont(left + 10, top + 8, label, 12, ink);
+        wcc_gui_draw_rect(left, top, w, h, RGBA(160, 207, 231, 255), 1);
+        wcc_gui_draw_rect(left + 1, top + 1, w - 2, h - 2, fill, 1);
+        wcc_gui_draw_text(left + 10, top + 8, label, 12, ink);
         UpdateEffects();
     }
 };
@@ -309,34 +309,34 @@ public:
         const int x = GetLeft();
         const int y = GetTop();
         if (kind == 4) {
-            GRRLIB_PrintfSystemFont(x + 18, y + 6, label, 14,
+            wcc_gui_draw_text(x + 18, y + 6, label, 14,
                                     RGBA(91, 123, 142, 255));
             return;
         }
         if (selected) {
-            GRRLIB_Rectangle(x, y, GetWidth(), GetHeight(),
+            wcc_gui_draw_rect(x, y, GetWidth(), GetHeight(),
                              RGBA(213, 239, 251, 255), 1);
-            GRRLIB_Rectangle(x, y, 4, GetHeight(),
+            wcc_gui_draw_rect(x, y, 4, GetHeight(),
                              RGBA(0, 139, 205, 255), 1);
         }
         if (kind == 0 || kind == 1 || kind == 2) {
-            GRRLIB_Rectangle(x + 16, y + 7, 17, 12,
+            wcc_gui_draw_rect(x + 16, y + 7, 17, 12,
                              RGBA(241, 190, 78, 255), 1);
-            GRRLIB_Rectangle(x + 16, y + 5, 9, 4,
+            wcc_gui_draw_rect(x + 16, y + 5, 9, 4,
                              RGBA(241, 190, 78, 255), 1);
         } else {
-            GRRLIB_Rectangle(x + 18, y + 5, 13, 17,
+            wcc_gui_draw_rect(x + 18, y + 5, 13, 17,
                              RGBA(232, 247, 253, 255), 1);
-            GRRLIB_Rectangle(x + 18, y + 5, 13, 17,
+            wcc_gui_draw_rect(x + 18, y + 5, 13, 17,
                              RGBA(160, 207, 231, 255), 0);
         }
-        GRRLIB_PrintfSystemFont(x + 43, y + 6, label, 13,
+        wcc_gui_draw_text(x + 43, y + 6, label, 13,
                                 RGBA(34, 67, 88, 255));
         if (kind == 2)
-            GRRLIB_PrintfSystemFont(x + 465, y + 7, "PROJECT", 10,
+            wcc_gui_draw_text(x + 465, y + 7, "PROJECT", 10,
                                     RGBA(43, 139, 102, 255));
         else if (kind == 1)
-            GRRLIB_PrintfSystemFont(x + 473, y + 7, "APP", 10,
+            wcc_gui_draw_text(x + 473, y + 7, "APP", 10,
                                     RGBA(0, 139, 205, 255));
         UpdateEffects();
     }
@@ -374,9 +374,9 @@ public:
         if (!IsVisible())
             return;
         if (mode == 3) {
-            GRRLIB_Rectangle(GetLeft(), GetTop(), GetWidth(), GetHeight(),
+            wcc_gui_draw_rect(GetLeft(), GetTop(), GetWidth(), GetHeight(),
                              RGBA(255, 255, 255, 255), 1);
-            GRRLIB_Rectangle(GetLeft(), GetTop(), GetWidth(), GetHeight(),
+            wcc_gui_draw_rect(GetLeft(), GetTop(), GetWidth(), GetHeight(),
                              RGBA(160, 207, 231, 255), 0);
         } else {
             wcc_draw_panel(GetLeft(), GetTop(), GetWidth(), GetHeight());
@@ -403,14 +403,14 @@ public:
     void Draw() {
         if (!IsVisible())
             return;
-        GRRLIB_Rectangle(22, 91, 596, 48, RGBA(255, 255, 255, 255), 1);
-        GRRLIB_Rectangle(22, 91, 596, 48, RGBA(160, 207, 231, 255), 0);
+        wcc_gui_draw_rect(22, 91, 596, 48, RGBA(255, 255, 255, 255), 1);
+        wcc_gui_draw_rect(22, 91, 596, 48, RGBA(160, 207, 231, 255), 0);
         wcc_gui_draw_text(36, 101, 13, RGBA(0, 75, 125, 255), device);
         wcc_gui_draw_text(36, 119, 11, RGBA(91, 123, 142, 255), path);
         wcc_gui_draw_text(470, 106, 12, RGBA(0, 139, 205, 255), "A  OPEN");
         wcc_gui_draw_text(548, 106, 12, RGBA(0, 139, 205, 255), "B  BACK");
-        GRRLIB_Rectangle(22, 149, 596, 266, RGBA(160, 207, 231, 255), 1);
-        GRRLIB_Rectangle(24, 151, 592, 262, RGBA(255, 255, 255, 255), 1);
+        wcc_gui_draw_rect(22, 149, 596, 266, RGBA(160, 207, 231, 255), 1);
+        wcc_gui_draw_rect(24, 151, 592, 262, RGBA(255, 255, 255, 255), 1);
         UpdateEffects();
     }
 };
@@ -434,8 +434,8 @@ public:
             return;
         const int barHeight = 235 * 9 / count;
         const int barY = 158 + (235 - barHeight) * offset / (count - 9);
-        GRRLIB_Rectangle(610, 158, 3, 235, RGBA(232, 247, 253, 255), 1);
-        GRRLIB_Rectangle(609, barY, 5, barHeight, RGBA(0, 139, 205, 255), 1);
+        wcc_gui_draw_rect(610, 158, 3, 235, RGBA(232, 247, 253, 255), 1);
+        wcc_gui_draw_rect(609, barY, 5, barHeight, RGBA(0, 139, 205, 255), 1);
         UpdateEffects();
     }
 };
@@ -460,9 +460,10 @@ public:
         const f32 scale = sx < sy ? sx : sy;
         const f32 drawWidth = (f32)texture->w * scale;
         const f32 drawHeight = (f32)texture->h * scale;
-        GRRLIB_DrawImg(GetLeft() + (GetWidth() - drawWidth) / 2.0f,
-                       GetTop() + (GetHeight() - drawHeight) / 2.0f,
-                       texture, 0, scale, scale, RGBA(255, 255, 255, 255));
+        wcc_gui_draw_texture(texture,
+            GetLeft() + (GetWidth() - drawWidth) / 2.0f,
+            GetTop() + (GetHeight() - drawHeight) / 2.0f,
+            scale, scale, 255);
         UpdateEffects();
     }
 };
@@ -477,8 +478,8 @@ public:
     void Draw() {
         if (!IsVisible())
             return;
-        GRRLIB_Rectangle(0, 430, 640, 50, RGBA(255, 255, 255, 255), 1);
-        GRRLIB_Rectangle(0, 430, 640, 2, RGBA(160, 207, 231, 255), 1);
+        wcc_gui_draw_rect(0, 430, 640, 50, RGBA(255, 255, 255, 255), 1);
+        wcc_gui_draw_rect(0, 430, 640, 2, RGBA(160, 207, 231, 255), 1);
         UpdateEffects();
     }
 };
@@ -552,9 +553,9 @@ public:
                                    RGBA(247, 253, 255, 255);
         const u32 ink = primary ? RGBA(255, 255, 255, 255) :
                                   RGBA(0, 75, 125, 255);
-        GRRLIB_Rectangle(x, y + 1, GetWidth(), GetHeight(),
+        wcc_gui_draw_rect(x, y + 1, GetWidth(), GetHeight(),
                          RGBA(160, 207, 231, 255), 1);
-        GRRLIB_Rectangle(x + 1, y, GetWidth() - 2, GetHeight() - 1,
+        wcc_gui_draw_rect(x + 1, y, GetWidth() - 2, GetHeight() - 1,
                          fill, 1);
         wcc_gui_draw_text(x + 10, y + 8, 12, ink, label);
         UpdateEffects();
@@ -919,13 +920,105 @@ extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 rgba, const c
 }
 
 /* The frame's dim-layer primitive is mapped to WCC's existing GX renderer. */
+void wcc_gui_draw_rect(float x, float y, float width, float height,
+                        u32 rgba, int filled)
+{
+    if (width <= 0 || height <= 0)
+        return;
+    GXColor color = {
+        (u8)((rgba >> 24) & 0xFF), (u8)((rgba >> 16) & 0xFF),
+        (u8)((rgba >> 8) & 0xFF), (u8)(rgba & 0xFF)
+    };
+    GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_TEX0, GX_NONE);
+    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    const f32 right = x + width;
+    const f32 bottom = y + height;
+    if (filled) {
+        GX_Begin(GX_TRIANGLEFAN, GX_VTXFMT0, 4);
+        GX_Position3f32(x, y, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_Position3f32(right, y, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_Position3f32(right, bottom, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_Position3f32(x, bottom, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_End();
+    } else {
+        GX_Begin(GX_LINESTRIP, GX_VTXFMT0, 5);
+        GX_Position3f32(x, y, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_Position3f32(right, y, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_Position3f32(right, bottom, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_Position3f32(x, bottom, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_Position3f32(x, y, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+        GX_End();
+    }
+    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+}
+
+void wcc_gui_draw_circle(float cx, float cy, float radius, u32 rgba)
+{
+    if (radius <= 0)
+        return;
+    GXColor color = {
+        (u8)((rgba >> 24) & 0xFF), (u8)((rgba >> 16) & 0xFF),
+        (u8)((rgba >> 8) & 0xFF), (u8)(rgba & 0xFF)
+    };
+    GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_TEX0, GX_NONE);
+    GX_Begin(GX_TRIANGLEFAN, GX_VTXFMT0, 20);
+    GX_Position3f32(cx, cy, 0); GX_Color4u8(color.r,color.g,color.b,color.a);
+    for (int i = 0; i <= 18; ++i) {
+        const f32 angle = (f32)i * 6.28318530718f / 18.0f;
+        GX_Position3f32(cx + cosf(angle) * radius,
+                        cy + sinf(angle) * radius, 0);
+        GX_Color4u8(color.r,color.g,color.b,color.a);
+    }
+    GX_End();
+    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+}
+
+void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y,
+                          f32 scaleX, f32 scaleY, u8 alpha)
+{
+    if (!texture || !texture->data || !texture->w || !texture->h ||
+        !texture->tilew || !texture->tileh)
+        return;
+    GXTexObj tex;
+    GX_InitTexObj(&tex, texture->data, texture->tilew, texture->tileh,
+                  GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    GX_LoadTexObj(&tex, GX_TEXMAP0);
+    GX_InvalidateTexAll();
+    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    const f32 w = (f32)texture->w * scaleX;
+    const f32 h = (f32)texture->h * scaleY;
+    const f32 u = (f32)texture->w / (f32)texture->tilew;
+    const f32 v = (f32)texture->h / (f32)texture->tileh;
+    GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
+    GX_Position3f32(x, y, 0); GX_Color4u8(255,255,255,alpha); GX_TexCoord2f32(0,0);
+    GX_Position3f32(x+w, y, 0); GX_Color4u8(255,255,255,alpha); GX_TexCoord2f32(u,0);
+    GX_Position3f32(x+w, y+h, 0); GX_Color4u8(255,255,255,alpha); GX_TexCoord2f32(u,v);
+    GX_Position3f32(x, y+h, 0); GX_Color4u8(255,255,255,alpha); GX_TexCoord2f32(0,v);
+    GX_End();
+    GX_SetVtxDesc(GX_VA_TEX0, GX_NONE);
+}
+
 void Menu_DrawRectangle(float x, float y, float z, float width, float height,
                         GXColor *color, bool gradient, bool filled)
 {
     (void)z;
     (void)gradient;
-    if (!color || width <= 0 || height <= 0)
-        return;
-    const u32 rgba = RGBA(color->r, color->g, color->b, color->a);
-    GRRLIB_Rectangle(x, y, width, height, rgba, filled ? 1 : 0);
+    if (!color) return;
+    wcc_gui_draw_rect(x, y, width, height,
+        RGBA(color->r, color->g, color->b, color->a), filled ? 1 : 0);
 }
