@@ -11,11 +11,9 @@ on:
       - "devInit.py"
       - "requirements.txt"
       - "WiiChannelCreator.spec"
+      - "assets/**"
+      - ".github/workflows/build-desktop.yml"
       - "scripts/make_app_icons.py"
-      - "scripts/make_hbb_icon.py"
-      - "scripts/package_hbb.py"
-      - "scripts/extract_ani_cursor.py"
-      - "scripts/extract_forwarder_templates.py"
   pull_request:
     paths:
       - "desktop/**"
@@ -23,11 +21,9 @@ on:
       - "devInit.py"
       - "requirements.txt"
       - "WiiChannelCreator.spec"
+      - "assets/**"
+      - ".github/workflows/build-desktop.yml"
       - "scripts/make_app_icons.py"
-      - "scripts/make_hbb_icon.py"
-      - "scripts/package_hbb.py"
-      - "scripts/extract_ani_cursor.py"
-      - "scripts/extract_forwarder_templates.py"
 permissions:
   contents: read
 jobs:
