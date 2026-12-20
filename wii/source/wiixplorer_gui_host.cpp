@@ -13,6 +13,7 @@
 static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
 static GuiElement *wccHomeMenuLayer = 0;
+static GuiElement *wccHomeButtons[3] = { 0, 0, 0 };
 static GuiElement *wccBrowseButton = 0;
 static GuiElement *wccAboutButton = 0;
 static GuiTrigger wccInputTrigger;
@@ -26,6 +27,7 @@ static GuiElement *wccBrowserRows[9] = { 0 };
 
 extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
+extern "C" void wcc_draw_home_menu_button(int index);
 
 
 class WccNavigationButton : public GuiButton {
@@ -200,6 +202,36 @@ public:
     }
 };
 
+
+class WccHomeMenuButton : public GuiButton {
+    int index;
+public:
+    WccHomeMenuButton(int buttonIndex)
+        : GuiButton(buttonIndex == 2 ? 184 : 248,
+                    buttonIndex == 2 ? 56 : 112),
+          index(buttonIndex) {
+        SetPosition(buttonIndex == 0 ? 56 : buttonIndex == 1 ? 336 : 436,
+                    buttonIndex == 2 ? 30 : 184);
+        SetSelectable(true);
+        SetClickable(true);
+        SetVisible(false);
+    }
+    void Draw() {
+        if (IsVisible())
+            wcc_draw_home_menu_button(index);
+        UpdateEffects();
+    }
+    void Update(GuiTrigger *trigger) {
+        if (!trigger || !trigger->wpad.ir.valid) {
+            SetScale(1.0f);
+            return;
+        }
+        const bool hovered = IsInside((int)trigger->wpad.ir.x,
+                                      (int)trigger->wpad.ir.y);
+        SetScale(hovered ? 1.04f : 1.0f);
+    }
+};
+
 class WccScreenElement : public GuiElement {
 public:
     WccScreenElement() {
@@ -247,6 +279,21 @@ void wcc_gui_init(void)
     wccRootFrame->Append(wccHelpLabel);
     wccHomeMenuLayer = new WccHomeMenuElement();
     wccRootFrame->Append(wccHomeMenuLayer);
+    for (int i = 0; i < 3; ++i) {
+        wccHomeButtons[i] = new WccHomeMenuButton(i);
+        wccRootFrame->Append(wccHomeButtons[i]);
+    }
+}
+
+void wcc_gui_set_home_menu_state(int open, int selection)
+{
+    for (int i = 0; i < 3; ++i) {
+        if (!wccHomeButtons[i])
+            continue;
+        wccHomeButtons[i]->SetVisible(open != 0);
+        wccHomeButtons[i]->SetState(open && i == selection ?
+                                    STATE_SELECTED : STATE_DEFAULT);
+    }
 }
 
 void wcc_gui_set_active_tab(int tab)
@@ -307,6 +354,12 @@ void wcc_gui_shutdown(void)
         wccRootFrame->Remove(wccPreviewImage);
     if (wccRootFrame && wccHomeMenuLayer)
         wccRootFrame->Remove(wccHomeMenuLayer);
+    for (int i = 0; i < 3; ++i) {
+        if (wccRootFrame && wccHomeButtons[i])
+            wccRootFrame->Remove(wccHomeButtons[i]);
+        delete wccHomeButtons[i];
+        wccHomeButtons[i] = 0;
+    }
     for (int i = 0; i < 9; ++i) {
         if (wccRootFrame && wccBrowserRows[i])
             wccRootFrame->Remove(wccBrowserRows[i]);
