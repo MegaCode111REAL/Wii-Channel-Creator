@@ -313,7 +313,7 @@ static const char *create_forwarder_wad(void) {
         return "Could not write the WAD to the selected output path.";
     }
     free(wad);
-    snprintf(wad_status, sizeof(wad_status), "Created %s", output);
+    snprintf(wad_status, sizeof(wad_status), "Created forwarder WAD: %.92s (selected .app was not injected).", output);
     return NULL;
 }
 
