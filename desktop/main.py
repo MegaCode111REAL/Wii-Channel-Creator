@@ -306,14 +306,18 @@ class Creator:
             self.step = target
             self._show_step()
 
-    def _shortcut_back(self, _event=None):
+    def _shortcut_back(self, event=None):
+        if event is not None and isinstance(event.widget, tk.Entry) and event.keysym in ("Left", "Right"):
+            return None
         if self.busy:
             return "break"
         if self.step > 0:
             self._back()
         return "break"
 
-    def _shortcut_next(self, _event=None):
+    def _shortcut_next(self, event=None):
+        if event is not None and isinstance(event.widget, tk.Entry) and event.keysym in ("Left", "Right"):
+            return None
         if self.busy:
             return "break"
         if self.step < len(STEP_NAMES) - 1:
@@ -563,7 +567,7 @@ class Creator:
 
     def _check_tools(self):
         ffmpeg = find_tool("ffmpeg")
-        self.status.set("Bundled FFmpeg detected · Ready" if ffmpeg else "FFmpeg unavailable · Run devInit.py to install it")
+        self.status.set("FFmpeg ready · Build tools available" if ffmpeg else "FFmpeg unavailable · Run devInit.py to install it")
 
     def _next(self):
         if self.step == 0 and not self._validate_file(self.banner.get(), "Choose a banner video first."):
