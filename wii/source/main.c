@@ -1379,11 +1379,15 @@ void wcc_draw_screen_content(void) {
         draw_text(45, 208, 13, C_TEXT, "Browse SD and USB storage for Homebrew applications.");
         draw_text(45, 236, 13, C_TEXT, "Folders with boot.dol / boot.elf, meta.xml and icon.png are recognised.");
         draw_text(45, 264, 13, C_TEXT, "Choose a desktop-generated .app as banner content.");
-        draw_text(45, 292, 13, C_TEXT, "A valid forwarder WAD still requires a supported template and authorised signing inputs.");
-        draw_text(45, 330, 12, C_MUTED, "CONTROLS");
-        draw_text(45, 354, 11, C_TEXT, "A Open / select    B Back    1 or - Switch device    + Show hidden files");
-        draw_text(45, 382, 11, C_TEXT, "HOME Open system menu    2 Return to file browser");
-        draw_text(45, 424, 10, C_MUTED,
+        draw_wrapped_text(45, 292, 12, C_TEXT,
+                          "A valid forwarder WAD still requires a supported template and authorised signing inputs.",
+                          76, 2);
+        draw_text(45, 334, 12, C_MUTED, "CONTROLS");
+        draw_text(45, 358, 11, C_TEXT, "A Open / select    B Back    1 or - Switch device    + Show hidden files");
+        draw_text(45, 386, 11, C_TEXT, "HOME System menu    2 Return to file browser");
+        draw_text(45, 416, 10, C_MUTED, device_name);
+        draw_text(180, 416, 10, C_MUTED, "Version " WCC_DEFAULT_VERSION);
+        draw_text(45, 438, 10, C_MUTED,
                   target_selected ? selected_target : "No Homebrew target selected.");
     } else if (!detail_mode && !creation_mode && !preview_active) {
         int row;
@@ -1673,7 +1677,7 @@ int main(int argc, char **argv) {
                 console_target = console_target == 0 ? 1 : 0;
                 snprintf(export_status, sizeof(export_status), "Ready to create a %s forwarder WAD.",
                          console_target ? "vWii" : "Wii");
-            } else if (!detail_mode && !preview_active) {
+            } else if (!detail_mode && !preview_active && active_tab == 0) {
                 switch_device();
             }
         }
