@@ -1499,7 +1499,7 @@ void wcc_draw_screen_content(void) {
             draw_text(190, 442, 9, C_TEXT, selected_label);
         }
         draw_text(454, 442, 9, C_BLUE,
-                  app_picker_mode ? "A SELECT  B BACK" : "A OPEN  B UP  + HIDDEN");
+                  app_picker_mode ? "A SELECT  B BACK  + HIDDEN" : "A OPEN  B UP  + HIDDEN");
     }
 }
 
@@ -1740,7 +1740,7 @@ int main(int argc, char **argv) {
                 snprintf(export_status, sizeof(export_status),
                          "%s selected. WAD export is not available in this build.",
                          console_target ? "vWii" : "Wii");
-            } else if (!detail_mode && !preview_active && !app_picker_mode) {
+            } else if (!detail_mode && !preview_active) {
                 switch_device();
             }
         }
