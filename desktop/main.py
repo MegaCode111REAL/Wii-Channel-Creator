@@ -652,8 +652,14 @@ class Creator:
         if not self._validate_file(self.icon.get(), "Choose an icon image or video first."):
             return
         title = self.title.get().strip()
-        if not title or len(title) > 42:
-            messagebox.showerror("Channel title", "Enter a title between 1 and 42 characters.")
+        if not title or len(title) > 42 or any(ord(char) < 0x20 for char in title):
+            messagebox.showerror("Channel title", "Enter a title between 1 and 42 characters, without control characters.")
+            return
+        if self.audio.get().strip() and not Path(self.audio.get().strip()).expanduser().is_file():
+            messagebox.showerror("Audio file", "The selected audio file no longer exists. Choose another file or clear the optional audio field.")
+            return
+        if not self.output.get().strip():
+            messagebox.showerror("Output folder", "Choose a project output folder.")
             return
         self.busy = True
         self.build_button.configure(state="disabled")
@@ -665,9 +671,13 @@ class Creator:
         )
         threading.Thread(target=self._worker, args=args, daemon=True).start()
 
+    def _worker_status(self, message: str):
+        self.root.after(0, lambda value=message: self.status.set(value))
+
     def _worker(self, banner: str, icon: str, audio: str, title: str, output: str):
         project = None
         try:
+            self._worker_status("Preparing project folder…")
             base = Path(output).expanduser()
             base.mkdir(parents=True, exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -675,9 +685,12 @@ class Creator:
             project.mkdir()
             meta = project / "meta"
             meta.mkdir()
+            self._worker_status("Extracting banner frames…")
             banner_frames = self._extract_video_frames(banner, project / "banner_frames", banner=True)
+            self._worker_status("Encoding Wii banner animation…")
             build_banner_bin(banner_frames, meta / "banner.bin")
 
+            self._worker_status("Preparing channel icon…")
             icon_path = Path(icon)
             if icon_path.suffix.lower() in {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}:
                 icon_frames = self._extract_video_frames(icon, project / "icon_frames", banner=False)
@@ -685,10 +698,12 @@ class Creator:
             else:
                 build_static_icon_bin(icon_path, meta / "icon.bin")
 
+            self._worker_status("Encoding channel sound…")
             chosen_audio = audio or banner
             pcm = self._extract_audio(chosen_audio, strict=bool(audio))
             build_sound_bin_from_pcm(pcm, meta / "sound.bin", sample_rate=AUDIO_RATE)
 
+            self._worker_status("Packaging channel banner content…")
             app_path = build_channel_banner_app(meta, project / "00000000.app", title)
             manifest = {
                 "format": "wii-channel-creator-project",
@@ -714,6 +729,7 @@ class Creator:
                 },
                 "status": "channel-banner-content-built-not-installable-wad",
             }
+            self._worker_status("Writing project manifest and documentation…")
             (project / "project.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
             (project / "README.txt").write_text(
                 "Wii Channel Creator output\n"
@@ -731,7 +747,9 @@ class Creator:
     def _done(self, project: Path, app_path: Path):
         self.busy = False
         self.progress.stop()
-        self.status.set("Built: " + project.name)
+        if hasattr(self, "build_button") and self.build_button.winfo_exists():
+            self.build_button.configure(state="normal")
+        self.status.set("Build complete · " + project.name)
         messagebox.showinfo(
             "Wii channel content created",
             f"Successfully generated and verified:\n\n"
