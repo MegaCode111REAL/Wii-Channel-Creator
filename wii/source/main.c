@@ -1318,7 +1318,12 @@ void wcc_draw_screen_content(void) {
     /* Persistent application chrome: render independently of the active view. */
     wcc_gui_draw_rect(0, 70, 640, 1, C_BORDER, 1);
     draw_text(24, 20, 23, C_WHITE, "Wii Channel Creator");
-    draw_text(440, 24, 12, C_WHITE, creation_mode ? (output_path_confirmed ? "STEP 4/4" : "STEP 3/4") : app_picker_mode ? "STEP 2/4" : detail_mode ? "STEP 1/4" : active_tab == 0 ? "STEP 1/4  2 ABOUT" : "ABOUT");
+    draw_text(440, 24, 12, C_WHITE,
+              preview_active ? "PREVIEW" :
+              creation_mode ? (output_path_confirmed ? "STEP 4/4" : "STEP 3/4") :
+              app_picker_mode ? "STEP 2/4" :
+              detail_mode ? "STEP 1/4" :
+              active_tab == 0 ? "STEP 1/4  2 ABOUT" : "ABOUT");
     wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
     if (creation_mode)
         draw_workflow_stepper(output_path_confirmed ? 4 : 3);
@@ -1332,8 +1337,9 @@ void wcc_draw_screen_content(void) {
         draw_wrapped_text(28, 128, 9, C_MUTED, current_path, 90, 1);
         wcc_gui_draw_rect(470, 84, 142, 42, C_BORDER, 1);
         wcc_gui_draw_rect(472, 86, 138, 38, C_WHITE, 1);
-        draw_text(483, 98, 11, C_BLUE,
-                  active_tab == 0 ? "A  OPEN     1  DEVICE" : "B  BACK");
+        draw_text(472, 98, 10, C_BLUE,
+                  app_picker_mode ? "A SELECT  B BACK" :
+                  active_tab == 0 ? "A OPEN  1 DEVICE" : "B BACK");
     }
 
     if (detail_mode != 0) {
@@ -1426,9 +1432,14 @@ void wcc_draw_screen_content(void) {
         draw_text(34, 154, 10, C_MUTED,
                   app_picker_mode ? "BANNER CONTENT FILES" : "FILES AND APPLICATIONS");
         if (entry_count == 0) {
+            const bool folder_open_failed = strncmp(status_text, "Cannot open", 11) == 0;
             draw_text(52, 220, 17, C_NAVY,
-                      storage_ready ? "This folder is empty." : "Storage is unavailable.");
+                      !storage_ready ? "Storage is unavailable." :
+                      folder_open_failed ? "This folder could not be opened." :
+                      "This folder is empty.");
             draw_text(52, 250, 11, C_MUTED,
+                      !storage_ready ? "Check that SD/USB storage is connected and FAT32 formatted." :
+                      folder_open_failed ? "Press B to go back, or switch storage with 1 or -." :
                       "Press 1 or - to switch between SD and USB.");
         }
         for (row = 0; row < VISIBLE_ROWS; ++row) {
