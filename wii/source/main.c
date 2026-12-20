@@ -366,7 +366,7 @@ static bool is_valid_homebrew_folder(const char *folder) {
 
 static const char *device_root_for_path(const char *path) {
     if (!strncmp(path, "sd:/", 4)) return "sd:/";
-    if (!strncmp(path, "usb1:/", 6)) return "usb1:/";
+    if (!strncmp(path, "usb1:/", 6) || !strncmp(path, "usb:/", 5)) return "usb1:/";
     return "sd:/";
 }
 
@@ -493,7 +493,7 @@ static void go_up(void) {
     while (len > 4 && current_path[len-1] == '/') current_path[--len] = 0;
     last = strrchr(current_path, '/');
     if (last && last >= current_path + 4) last[1] = 0;
-    else snprintf(current_path, sizeof(current_path), "%s:/", current_path[0] == 's' ? "sd" : "usb");
+    else snprintf(current_path, sizeof(current_path), "%s", current_path[0] == 's' ? "sd:/" : "usb1:/");
     scan_directory();
 }
 
@@ -927,11 +927,13 @@ void wcc_draw_screen_content(void) {
         draw_wrapped_text(42, 320, 11, C_TEXT,
                           selected_app_file[0] ? selected_app_file : "No .app selected",
                           82, 2);
-        draw_text(42, 360, 12, C_MUTED, "Output WAD path");
-        draw_wrapped_text(42, 378, 11, C_BLUE,
+        draw_text(42, 350, 12, C_MUTED, "Output WAD path");
+        /* Keep the editable path in the left column so it cannot cover the
+           action buttons on the right. */
+        draw_wrapped_text(42, 368, 11, C_BLUE,
                           output_wad_path[0] ? output_wad_path : "Not set",
-                          82, 2);
-        draw_wrapped_text(42, 410, 10, C_MUTED, wad_status, 92, 1);
+                          48, 2);
+        draw_wrapped_text(42, 410, 10, C_MUTED, wad_status, 58, 1);
     } else if (preview_active && preview_texture) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);

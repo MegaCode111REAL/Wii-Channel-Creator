@@ -508,6 +508,10 @@ public:
     WccActionButton(int x, int y, int width, const char *text, bool isPrimary)
         : GuiButton(width, 30), label(text), primary(isPrimary) {
         SetPosition(x, y);
+        /* These actions are driven by the Wii A/1 buttons in main.c. Do not
+           let the generic GuiButton hit-test consume clicks on nearby text. */
+        SetSelectable(false);
+        SetClickable(false);
         SetVisible(false);
     }
     void Draw() {
@@ -648,8 +652,8 @@ void wcc_gui_init(void)
     wccAboutButton = new WccNavigationButton(520, 18, 96, "ABOUT");
     wccRootFrame->Append(wccBrowseButton);
     wccRootFrame->Append(wccAboutButton);
-    wccCreateButton = new WccActionButton(42, 382, 180, "CREATE WAD  (A)", true);
-    wccSwitchConsoleButton = new WccActionButton(238, 382, 160, "SWITCH CONSOLE (1)", false);
+    wccCreateButton = new WccActionButton(430, 382, 180, "CREATE WAD  (A)", true);
+    wccSwitchConsoleButton = new WccActionButton(430, 344, 180, "SWITCH CONSOLE (1)", false);
     wccRootFrame->Append(wccCreateButton);
     wccRootFrame->Append(wccSwitchConsoleButton);
     wccFooterPanel = new WccFooterPanel();
