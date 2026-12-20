@@ -42,6 +42,11 @@ void GuiButton::Init()
 }
 
 /* Safe defaults for the base vtable; screen-specific widgets override these. */
+void GuiButton::SetBounds(iRect bounds)
+{
+    GuiElement::SetBounds(bounds);
+}
+
 void GuiButton::Draw()
 {
     if (IsVisible())
