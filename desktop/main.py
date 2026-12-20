@@ -179,6 +179,7 @@ class Creator:
         self.title = tk.StringVar(value="My Channel")
         self.output = tk.StringVar(value=str(Path.home() / "WiiChannelProjects"))
         self.status = tk.StringVar(value="Ready")
+        self.status.trace_add("write", self._refresh_status_style)
         self.step = 0
         self.busy = False
         self.step_items = []
@@ -262,14 +263,28 @@ class Creator:
 
         footer = tk.Frame(self.root, bg=BG, padx=28, pady=10)
         footer.pack(fill="x")
-        tk.Label(
-            footer, textvariable=self.status, bg=BG, fg=MUTED,
-            font=(FONT, 11),
-        ).pack(side="left")
+        self.status_label = tk.Label(
+            footer, textvariable=self.status, bg=BG, fg=SUCCESS,
+            font=(FONT, 10, "bold"),
+        )
+        self.status_label.pack(side="left")
         ttk.Button(
             footer, text="Advanced WAD tools…", style="Wii.TButton",
             command=self._open_tools,
         ).pack(side="right")
+
+    def _refresh_status_style(self, *_args):
+        message = self.status.get().lower()
+        if any(word in message for word in ("failed", "unavailable", "error")):
+            color = DANGER
+        elif any(word in message for word in ("building", "preparing", "extracting", "encoding", "packaging", "writing")):
+            color = BLUE
+        elif any(word in message for word in ("ready", "complete", "created")):
+            color = SUCCESS
+        else:
+            color = MUTED
+        if hasattr(self, "status_label") and self.status_label.winfo_exists():
+            self.status_label.configure(fg=color)
 
     def _draw_step_bar(self):
         for child in self.step_bar.winfo_children():
