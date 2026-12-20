@@ -93,6 +93,7 @@ static bool app_picker_mode = false;
 static char selected_app_file[PATH_SIZE] = "";
 static char selected_app_title[128] = "";
 static char output_wad_path[PATH_SIZE] = "";
+static bool output_path_confirmed = false;
 static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
 
 static FILE *wcc_log_file = NULL;
@@ -638,6 +639,7 @@ static void begin_app_template_picker(void) {
     selected_app_file[0] = 0;
     selected_app_title[0] = 0;
     output_wad_path[0] = 0;
+    output_path_confirmed = false;
     snprintf(current_path, sizeof(current_path), "%s",
              selected_target_device);
     snprintf(device_name, sizeof(device_name), "%s",
@@ -705,8 +707,9 @@ static void select_app_template(const char *path) {
              device_root_for_path(path), selected_app_title);
     app_picker_mode = false;
     creation_mode = true;
+    output_path_confirmed = false;
     snprintf(export_status, sizeof(export_status),
-             "Banner .app: %.70s. Choose where to save the forwarder WAD.",
+             "Banner .app: %.70s. Confirm the output path.",
              selected_app_title);
     wcc_gui_keyboard_open(output_wad_path);
 }
@@ -1299,10 +1302,10 @@ void wcc_draw_screen_content(void) {
     /* Persistent application chrome: render independently of the active view. */
     wcc_gui_draw_rect(0, 70, 640, 1, C_BORDER, 1);
     draw_text(24, 20, 23, C_WHITE, "Wii Channel Creator");
-    draw_text(440, 24, 12, C_WHITE, creation_mode ? "STEP 3/4" : app_picker_mode ? "STEP 2/4" : detail_mode ? "STEP 1/4" : active_tab == 0 ? "STEP 1/4" : "ABOUT");
+    draw_text(440, 24, 12, C_WHITE, creation_mode ? (output_path_confirmed ? "STEP 4/4" : "STEP 3/4") : app_picker_mode ? "STEP 2/4" : detail_mode ? "STEP 1/4" : active_tab == 0 ? "STEP 1/4" : "ABOUT");
     wcc_gui_draw_rect(420, 16, 1, 38, RGBA(255, 255, 255, 100), 1);
     if (creation_mode)
-        draw_workflow_stepper(3);
+        draw_workflow_stepper(output_path_confirmed ? 4 : 3);
     if (!detail_mode && !creation_mode && !preview_active) {
         wcc_gui_draw_rect(0, 72, 640, 72, RGBA(241, 248, 252, 255), 1);
         draw_text(28, 86, 11, C_MUTED,
@@ -1360,6 +1363,13 @@ void wcc_draw_screen_content(void) {
         draw_wrapped_text(358, 300, 11, C_BLUE,
                           output_wad_path[0] ? output_wad_path : "Tap here to choose a .wad output path",
                           43, 2);
+        if (output_path_confirmed) {
+            draw_panel(40, 356, 576, 46);
+            draw_text(56, 365, 12, RGBA(170, 90, 20, 255), "WAD EXPORT NOT AVAILABLE YET");
+            draw_wrapped_text(56, 383, 9, C_TEXT,
+                              "The output path is saved, but this build cannot create a valid WAD. No file will be written.",
+                              100, 1);
+        }
         draw_wrapped_text(42, 410, 10, C_MUTED, export_status, 92, 1);
     } else if (preview_active && preview_texture) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
@@ -1417,8 +1427,14 @@ void wcc_draw_screen_content(void) {
         }
         wcc_gui_draw_rect(18, 434, 604, 28, RGBA(235, 244, 249, 255), 1);
         draw_text(28, 442, 10, C_MUTED, status_text);
-        draw_text(500, 442, 10, C_BLUE,
-                  app_picker_mode ? "A SELECT  B BACK" : "A OPEN  B UP");
+        if (entry_count > 0 && selected >= 0 && selected < entry_count) {
+            char selected_label[64];
+            snprintf(selected_label, sizeof(selected_label), "Selected: %.25s",
+                     entries[selected].name);
+            draw_text(190, 442, 9, C_TEXT, selected_label);
+        }
+        draw_text(454, 442, 9, C_BLUE,
+                  app_picker_mode ? "A SELECT  B BACK" : "A OPEN  B UP  + HIDDEN");
     }
 }
 
@@ -1608,10 +1624,12 @@ int main(int argc, char **argv) {
                                                         sizeof(output_wad_path));
             if (keyboard_result > 0) {
                 creation_mode = true;
+                output_path_confirmed = true;
                 snprintf(export_status, sizeof(export_status),
-                         "WAD output: %.110s. Press A to create the forwarder WAD.",
+                         "Output path confirmed: %.120s",
                          output_wad_path);
             } else if (keyboard_result < 0) {
+                output_path_confirmed = false;
                 app_picker_mode = true;
                 creation_mode = false;
             }
@@ -1694,8 +1712,11 @@ int main(int argc, char **argv) {
                 wcc_gui_keyboard_open(output_wad_path);
             } else if (down & WPAD_BUTTON_A) {
                 const char *error = create_forwarder_wad();
-                if (error)
-                    snprintf(export_status, sizeof(export_status), "WAD creation unavailable: %.150s", error);
+                if (error) {
+                    output_path_confirmed = true;
+                    snprintf(export_status, sizeof(export_status),
+                             "WAD export unavailable: %.145s", error);
+                }
             }
         } else if (detail_mode) {
             if (down & WPAD_BUTTON_A) {
