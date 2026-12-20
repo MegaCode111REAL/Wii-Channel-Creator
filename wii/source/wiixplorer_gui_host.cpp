@@ -6,6 +6,7 @@
 #include <grrlib.h>
 #include "GUI/gui_frame.h"
 #include "GUI/gui_button.h"
+#include "GUI/gui_text.h"
 #include "GUI/VideoOperations/video.h"
 
 static GuiFrame *wccRootFrame = 0;
@@ -122,13 +123,14 @@ public:
     }
 };
 
-class WccTextElement : public GuiElement {
+class WccTextElement : public GuiText {
     char text[256];
     u32 color;
     unsigned fontSize;
 public:
     WccTextElement(int x, int y, unsigned size, u32 ink, const char *initial)
-        : color(ink), fontSize(size) {
+        : GuiText(initial, (int)size, (GXColor){255, 255, 255, 255}),
+          color(ink), fontSize(size) {
         SetPosition(x, y);
         SetSize(600, (int)size + 4);
         SetSelectable(false);
@@ -137,6 +139,7 @@ public:
     }
     void SetText(const char *value) {
         snprintf(text, sizeof(text), "%s", value ? value : "");
+        GuiText::SetText(value ? value : "");
     }
     void Draw() {
         if (!IsVisible() || !text[0])
