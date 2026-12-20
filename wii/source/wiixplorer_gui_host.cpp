@@ -12,6 +12,7 @@
 
 static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
+static GuiElement *wccHeaderBackground = 0;
 static GuiElement *wccHomeMenuLayer = 0;
 static GuiElement *wccHomeButtons[3] = { 0, 0, 0 };
 static GuiElement *wccCreateButton = 0;
@@ -36,6 +37,7 @@ extern "C" void wcc_draw_home_menu_overlay(void);
 extern "C" void wcc_draw_home_menu_button(int index);
 extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
 extern "C" void wcc_draw_panel(int x, int y, int width, int height);
+extern "C" void wcc_draw_header_background(void);
 
 
 class WccNavigationButton : public GuiButton {
@@ -381,6 +383,20 @@ public:
     }
 };
 
+
+class WccHeaderBackground : public GuiElement {
+public:
+    WccHeaderBackground() {
+        SetPosition(0, 0);
+        SetSize(640, 70);
+    }
+    void Draw() {
+        if (IsVisible())
+            wcc_draw_header_background();
+        UpdateEffects();
+    }
+};
+
 class WccScreenElement : public GuiElement {
 public:
     WccScreenElement() {
@@ -408,6 +424,8 @@ void wcc_gui_init(void)
     wccRootFrame->SetPosition(0, 0);
     wccScreenElement = new WccScreenElement();
     wccRootFrame->Append(wccScreenElement);
+    wccHeaderBackground = new WccHeaderBackground();
+    wccRootFrame->Append(wccHeaderBackground);
     wccPreviewImage = new WccPreviewImage();
     wccRootFrame->Append(wccPreviewImage);
     wccContentPanel = new WccContentPanel();
@@ -536,6 +554,8 @@ void wcc_gui_draw(void)
 
 void wcc_gui_shutdown(void)
 {
+    if (wccRootFrame && wccHeaderBackground)
+        wccRootFrame->Remove(wccHeaderBackground);
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
     if (wccRootFrame && wccFooterPanel)
@@ -598,6 +618,8 @@ void wcc_gui_shutdown(void)
     delete wccAboutButton;
     wccBrowseButton = 0;
     wccAboutButton = 0;
+    delete wccHeaderBackground;
+    wccHeaderBackground = 0;
     delete wccScreenElement;
     wccScreenElement = 0;
     delete wccHomeMenuLayer;
