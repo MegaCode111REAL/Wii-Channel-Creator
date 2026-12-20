@@ -740,8 +740,6 @@ void wcc_draw_screen_content(void) {
         draw_text(45, 336, 12, C_MUTED, target_selected ? selected_target : "No forwarder target selected.");
     }
 
-    GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
-    GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
 
 
 }
