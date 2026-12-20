@@ -12,6 +12,7 @@
 
 static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
+static GuiElement *wccBaseBackground = 0;
 static GuiElement *wccHeaderBackground = 0;
 static GuiElement *wccHomeMenuLayer = 0;
 static GuiElement *wccHomeMenuForeground = 0;
@@ -399,6 +400,20 @@ public:
 };
 
 
+
+class WccBaseBackground : public GuiElement {
+public:
+    WccBaseBackground() {
+        SetPosition(0, 0);
+        SetSize(640, 480);
+    }
+    void Draw() {
+        if (IsVisible())
+            GRRLIB_FillScreen(RGBA(218, 239, 250, 255));
+        UpdateEffects();
+    }
+};
+
 class WccHeaderBackground : public GuiElement {
 public:
     WccHeaderBackground() {
@@ -437,6 +452,8 @@ void wcc_gui_init(void)
         return;
     wccRootFrame = new GuiFrame(screenwidth, screenheight);
     wccRootFrame->SetPosition(0, 0);
+    wccBaseBackground = new WccBaseBackground();
+    wccRootFrame->Append(wccBaseBackground);
     wccScreenElement = new WccScreenElement();
     wccRootFrame->Append(wccScreenElement);
     wccHeaderBackground = new WccHeaderBackground();
@@ -574,6 +591,8 @@ void wcc_gui_draw(void)
 
 void wcc_gui_shutdown(void)
 {
+    if (wccRootFrame && wccBaseBackground)
+        wccRootFrame->Remove(wccBaseBackground);
     if (wccRootFrame && wccHeaderBackground)
         wccRootFrame->Remove(wccHeaderBackground);
     if (wccRootFrame && wccScreenElement)
@@ -640,6 +659,8 @@ void wcc_gui_shutdown(void)
     delete wccAboutButton;
     wccBrowseButton = 0;
     wccAboutButton = 0;
+    delete wccBaseBackground;
+    wccBaseBackground = 0;
     delete wccHeaderBackground;
     wccHeaderBackground = 0;
     delete wccScreenElement;
