@@ -803,7 +803,8 @@ int main(int argc, char **argv) {
     hm_close = GRRLIB_LoadTexture(homemenu_close_png);
     hm_wiimote = GRRLIB_LoadTexture(wiimote_png);
     hm_battery = GRRLIB_LoadTexture(battery_png);
-    hm_battery_bar = GRRLIB_LoadTexture(battery_bar_png);\n    wii_cursor = GRRLIB_LoadTexture(wii_pointer_png);
+    hm_battery_bar = GRRLIB_LoadTexture(battery_bar_png);
+    wii_cursor = GRRLIB_LoadTexture(wii_pointer_png);
 
     console_target = detect_console_target();
     if (!fatInitDefault()) {
@@ -953,7 +954,8 @@ int main(int argc, char **argv) {
     if (hm_close) GRRLIB_FreeTexture(hm_close);
     if (hm_wiimote) GRRLIB_FreeTexture(hm_wiimote);
     if (hm_battery) GRRLIB_FreeTexture(hm_battery);
-    if (hm_battery_bar) GRRLIB_FreeTexture(hm_battery_bar);\n    if (wii_cursor) GRRLIB_FreeTexture(wii_cursor);
+    if (hm_battery_bar) GRRLIB_FreeTexture(hm_battery_bar);
+    if (wii_cursor) GRRLIB_FreeTexture(wii_cursor);
     GRRLIB_Exit();
     return 0;
 }
