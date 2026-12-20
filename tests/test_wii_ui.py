@@ -30,6 +30,19 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("A always activates the highlighted item, independent of IR position.", main)
         self.assertIn("if (hover_row >= 0 && hover_row < entry_count) selected = hover_row;", main)
 
+    def test_scrollbar_can_be_dragged_and_reports_warnings(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        host = (ROOT / "wii" / "source" / "wiixplorer_gui_host.cpp").read_text(encoding="utf-8")
+        self.assertIn("static bool scrollbar_dragging = false;", main)
+        self.assertIn("WPAD_ButtonsHeld(0)", main)
+        self.assertIn('wcc_log("scrollbar drag start:', main)
+        self.assertIn('wcc_log("scrollbar drag end:', main)
+        self.assertIn("wcc_log_warning(", main)
+        self.assertIn("wcc_log_error(", main)
+        self.assertIn("invalid texture %p", host)
+        self.assertIn("texture ready %p", host)
+        self.assertIn("wcc_log_render_diagnostic(2, message)", host)
+
     def test_diagnostics_and_high_contrast_pointer_exist(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn('fopen("sd:/wcc.log", "a")', main)
