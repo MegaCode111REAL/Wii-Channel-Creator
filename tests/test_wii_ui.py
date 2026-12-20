@@ -119,6 +119,13 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("static const int yPositions[] = {153, 198, 243, 288};", host)
         self.assertIn("if (y >= 338 && y < 380)", host)
 
+    def test_banner_picker_can_switch_storage_and_toggle_hidden_files(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        self.assertIn('app_picker_mode ? "A SELECT  B BACK  + HIDDEN"', main)
+        self.assertIn("else if (!detail_mode && !preview_active)", main)
+        self.assertIn("if (down & WPAD_BUTTON_PLUS)", main)
+        self.assertIn('draw_text(530, 132, 9, C_BLUE, "1 DEVICE")', main)
+
     def test_browser_header_matches_the_active_screen(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn('preview_active ? "PREVIEW"', main)
