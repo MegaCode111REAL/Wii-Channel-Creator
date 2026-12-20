@@ -474,7 +474,6 @@ static void draw_home_menu_background(void) {
                               pointer->ir.x < 640 && pointer->ir.y >= 368 &&
                               pointer->ir.y < 480;
     const char *heading = "Home Menu";
-    int i;
 
     if (home_menu_page == 1)
         heading = "Return to";
