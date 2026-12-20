@@ -680,7 +680,7 @@ void wcc_gui_init(void)
     wccAboutButton = new WccNavigationButton(520, 18, 96, "ABOUT");
     wccRootFrame->Append(wccBrowseButton);
     wccRootFrame->Append(wccAboutButton);
-    wccCreateButton = new WccActionButton(430, 382, 180, "CREATE WAD  (A)", true);
+    wccCreateButton = new WccActionButton(430, 382, 180, "EXPORT PROJECT (A)", true);
     wccSwitchConsoleButton = new WccActionButton(430, 344, 180, "SWITCH CONSOLE (1)", false);
     wccRootFrame->Append(wccCreateButton);
     wccRootFrame->Append(wccSwitchConsoleButton);
