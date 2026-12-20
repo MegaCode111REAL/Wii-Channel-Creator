@@ -171,9 +171,14 @@ static bool normalize_boot_path(const char *argument, char *out, size_t out_size
     }
 
     length = strlen(out);
-    if (length < 12 || strcasecmp(out + length - 8, "boot.dol") != 0) {
-        out[0] = 0;
-        return false;
+    {
+        const char *last_slash = strrchr(out, '/');
+        const char *device_root = out + (out[0] == 's' ? 3 : 5);
+        if (length < 12 || !last_slash || last_slash <= device_root ||
+            strcasecmp(last_slash + 1, "boot.dol") != 0) {
+            out[0] = 0;
+            return false;
+        }
     }
     relative = out + (out[0] == 's' ? 4 : 6);
     while (*relative) {
