@@ -727,7 +727,7 @@ static void scan_directory(void) {
     wcc_log("scan: path=%s hidden=%d", current_path, show_hidden ? 1 : 0);
     dir = opendir(current_path);
     if (!dir) {
-        wcc_log("scan failed: path=%s errno=%d", current_path, errno);
+        wcc_log_error("directory scan failed: path=%s errno=%d", current_path, errno);
         snprintf(status_text, sizeof(status_text), "Cannot open %.100s", current_path);
         return;
     }
@@ -974,9 +974,9 @@ static void draw_home_texture_alpha(GRRLIB_texImg *texture, f32 x, f32 y,
         }
         wcc_gui_draw_texture(texture, x, y, scale, scale, alpha);
     } else if (!texture) {
-        wcc_log("HOME draw skipped: texture pointer is NULL at %.1f,%.1f", x, y);
+        wcc_log_warning("HOME draw skipped: texture pointer is NULL at %.1f,%.1f", x, y);
     } else {
-        wcc_log("HOME draw skipped: texture data is NULL at %.1f,%.1f", x, y);
+        wcc_log_error("HOME draw skipped: texture data is NULL at %.1f,%.1f", x, y);
     }
 }
 
@@ -1518,6 +1518,7 @@ int main(int argc, char **argv) {
 
     if (storage_ready) {
         wcc_log("startup: storage ready; cursor=%p", (void*)wii_cursor);
+        if (!wii_cursor) wcc_log_warning("Wii pointer image failed to load; vector cursor fallback is active.");
         if (wii_cursor) wcc_log("cursor texture: %ux%u format=%u", (unsigned)wii_cursor->w, (unsigned)wii_cursor->h, (unsigned)wii_cursor->format);
         static const char *const update_files[] = {
             "boot.dol", "meta.xml", "icon.png", "version.txt", NULL
@@ -1537,6 +1538,8 @@ int main(int argc, char **argv) {
             snprintf(status_text, sizeof(status_text),
                      "Auto-updater unavailable: launch from an SD/USB boot.dol path.");
         }
+    } else {
+        wcc_log_warning("storage unavailable at startup; browser will be limited.");
     }
 
     while (SYS_MainLoop()) {
