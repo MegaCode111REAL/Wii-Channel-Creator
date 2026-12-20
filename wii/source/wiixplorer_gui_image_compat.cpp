@@ -53,8 +53,8 @@ GuiImage::~GuiImage()
 
 float GuiImage::GetAngle() { return imageangle; }
 void GuiImage::SetAngle(float a) { imageangle = a; }
-void GuiImage::SetTileHorizontal(int t) { tileHorizontal = t > 0 ? t : 1; }
-void GuiImage::SetTileVertical(int t) { tileVertical = t > 0 ? t : 1; }
+void GuiImage::SetTileHorizontal(int t) { tileHorizontal = t > 0 ? (t > 64 ? 64 : t) : 1; }
+void GuiImage::SetTileVertical(int t) { tileVertical = t > 0 ? (t > 64 ? 64 : t) : 1; }
 
 void GuiImage::SetImage(GuiImageData *img)
 {
@@ -65,6 +65,12 @@ void GuiImage::SetImage(GuiImageData *img)
 
 void GuiImage::SetImage(u8 *img, int w, int h, int f)
 {
+    if (!img || w <= 0 || h <= 0) {
+        image = 0;
+        width = height = 0;
+        imgType = IMAGE_DATA;
+        return;
+    }
     image = img;
     width = w;
     height = h;
@@ -181,8 +187,8 @@ void GuiImage::SetImageColor(GXColor *c, int colorCount)
 
 void GuiImage::SetSize(int w, int h)
 {
-    width = w;
-    height = h;
+    width = w > 0 ? w : 0;
+    height = h > 0 ? h : 0;
 }
 
 void GuiImage::Draw()
