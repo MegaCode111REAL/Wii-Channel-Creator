@@ -28,7 +28,7 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("pointer_moved_this_frame && wd && wd->ir.valid", main)
         self.assertIn("wcc_last_pointer_x + 2.0f", main)
         self.assertIn("A always activates the highlighted item, independent of IR position.", main)
-        self.assertIn("if (row >= 0 && row < entry_count) selected = row;", main)
+        self.assertIn("if (hover_row >= 0 && hover_row < entry_count) selected = hover_row;", main)
 
     def test_diagnostics_and_high_contrast_pointer_exist(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
