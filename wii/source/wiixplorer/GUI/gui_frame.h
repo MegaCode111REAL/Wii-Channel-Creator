@@ -59,7 +59,6 @@ class GuiFrame : public GuiElement
 		void ResetState();
 		//!Sets the window's state
 		//!\param s State
-		using GuiElement::SetState;
 		void SetState(int s);
 		//!Gets the index of the GuiElement inside the window that is currently selected
 		//!\return index of selected GuiElement
