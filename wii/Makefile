@@ -26,7 +26,7 @@ export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) $(foreach dir,$(DATA)
 export DEPSDIR := $(CURDIR)/$(BUILD)
 
 CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-CPPFILES := $(notdir $(wildcard source/*.cpp)) gui_element.cpp gui_frame.cpp wiixplorer_gui_button_compat.cpp wiixplorer_gui_text_compat.cpp wiixplorer_gui_image_compat.cpp wiixplorer_gui_trigger_compat.cpp
+CPPFILES := $(notdir $(wildcard source/*.cpp)) gui_element.cpp gui_frame.cpp wiixplorer_gui_button_compat.cpp wiixplorer_gui_text_compat.cpp wiixplorer_gui_image_compat.cpp wiixplorer_gui_trigger_compat.cpp wiixplorer_gui_host.cpp
 sFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 SFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.S)))
 BINFILES := $(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
