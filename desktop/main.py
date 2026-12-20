@@ -172,9 +172,15 @@ class Creator:
         self.status = tk.StringVar(value="Ready")
         self.step = 0
         self.busy = False
+        self.step_items = []
 
         self._style()
         self._build_shell()
+        self.root.bind("<Alt-Left>", self._shortcut_back)
+        self.root.bind("<Alt-Right>", self._shortcut_next)
+        self.root.bind("<Control-Left>", self._shortcut_back)
+        self.root.bind("<Control-Right>", self._shortcut_next)
+        self.root.bind("<Escape>", self._shortcut_back)
         self._show_step()
         self._check_tools()
 
@@ -266,20 +272,53 @@ class Creator:
     def _draw_step_bar(self):
         for child in self.step_bar.winfo_children():
             child.destroy()
+        self.step_items = []
         for index, name in enumerate(STEP_NAMES):
             active = index == self.step
             complete = index < self.step
+            reachable = index <= self.step and not self.busy
             color = BLUE if active else ("#72b9d9" if complete else "#b7d5e4")
-            item = tk.Frame(self.step_bar, bg=BG)
+            item = tk.Frame(self.step_bar, bg=BG, cursor="hand2" if reachable else "")
             item.pack(side="left", expand=True, fill="x")
-            dot = tk.Canvas(item, width=28, height=28, bg=BG, highlightthickness=0)
+            dot = tk.Canvas(item, width=32, height=32, bg=BG, highlightthickness=0,
+                            cursor="hand2" if reachable else "")
             dot.pack()
-            dot.create_oval(2, 2, 26, 26, fill=color, outline="")
-            dot.create_text(14, 14, text=str(index + 1), fill=WHITE, font=(FONT, 11, "bold"))
-            tk.Label(
-                item, text=name, bg=BG, fg=NAVY if active else MUTED,
+            dot.create_oval(2, 2, 30, 30, fill=color, outline="")
+            dot.create_text(16, 16, text="✓" if complete else str(index + 1),
+                            fill=WHITE, font=(FONT, 11, "bold"))
+            label = tk.Label(
+                item, text=name, bg=BG,
+                fg=NAVY if active else (BLUE if complete else MUTED),
                 font=bold_font(11) if active else (FONT, 11),
-            ).pack(pady=(3, 0))
+                cursor="hand2" if reachable else "",
+            )
+            label.pack(pady=(3, 0))
+            self.step_items.append((item, dot, label))
+            if reachable:
+                for widget in (item, dot, label):
+                    widget.bind("<Button-1>", lambda _event, target=index: self._jump_to_step(target))
+
+    def _jump_to_step(self, target: int):
+        """Allow returning to completed steps without bypassing validation."""
+        if self.busy or target < 0 or target > self.step:
+            return
+        if target != self.step:
+            self.step = target
+            self._show_step()
+
+    def _shortcut_back(self, _event=None):
+        if self.busy:
+            return "break"
+        if self.step > 0:
+            self._back()
+        return "break"
+
+    def _shortcut_next(self, _event=None):
+        if self.busy:
+            return "break"
+        if self.step < len(STEP_NAMES) - 1:
+            self._next()
+        return "break"
 
     def _show_step(self):
         self._draw_step_bar()
