@@ -5,6 +5,7 @@
  */
 #include <grrlib.h>
 #include "GUI/gui_frame.h"
+#include "GUI/gui_button.h"
 #include "GUI/VideoOperations/video.h"
 
 static GuiFrame *wccRootFrame = 0;
@@ -22,13 +23,12 @@ extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
 
 
-class WccNavigationButton : public GuiElement {
+class WccNavigationButton : public GuiButton {
     const char *label;
 public:
     WccNavigationButton(int x, int y, int width, const char *text)
-        : label(text) {
+        : GuiButton(width, 30), label(text) {
         SetPosition(x, y);
-        SetSize(width, 30);
         SetSelectable(true);
         SetClickable(true);
     }
