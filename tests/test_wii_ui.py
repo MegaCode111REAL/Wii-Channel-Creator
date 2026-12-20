@@ -43,6 +43,16 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("texture ready %p", host)
         self.assertIn("wcc_log_render_diagnostic(2, message)", host)
 
+    def test_normal_wii_pointer_is_not_obscured_by_fallback_crosshair(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        start = main.index("static void draw_wii_pointer_overlay(void)")
+        end = main.index("static void draw_update_popup", start)
+        pointer = main[start:end]
+        self.assertIn("if (wii_cursor && wii_cursor->data)", pointer)
+        self.assertIn("} else {", pointer)
+        self.assertIn("wcc_gui_draw_texture(wii_cursor", pointer)
+        self.assertIn("RGBA(70, 220, 255, 255)", pointer)
+
     def test_diagnostics_and_high_contrast_pointer_exist(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn('fopen("sd:/wcc.log", "a")', main)
