@@ -65,6 +65,16 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("if (hm_wiimote && hm_wiimote->data)", main)
         self.assertIn("if (hm_battery_bar && hm_battery && hm_battery_bar->data && hm_battery->data)", main)
 
+    def test_png_preview_is_actually_drawn_and_has_back_hint(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        preview_start = main.index("} else if (preview_active && preview_texture) {")
+        preview_end = main.index("} else if (active_tab == 1)", preview_start)
+        preview = main[preview_start:preview_end]
+        self.assertIn("wcc_gui_draw_texture(preview_texture", preview)
+        self.assertIn("scale_x", preview)
+        self.assertIn("scale_y", preview)
+        self.assertIn('"B BACK"', preview)
+
     def test_about_screen_is_reachable_and_explains_controls(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn("down & WPAD_BUTTON_2", main)
