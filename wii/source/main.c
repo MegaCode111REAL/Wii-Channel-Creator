@@ -413,20 +413,44 @@ static void read_json_string(const char *path, const char *key, char *out, size_
     fclose(file);
 }
 
+static bool join_path(char *out, size_t out_size,
+                       const char *base, const char *leaf) {
+    if (!out || !out_size || !base || !leaf)
+        return false;
+    size_t base_len = strlen(base);
+    size_t leaf_len = strlen(leaf);
+    if (base_len == 0)
+        return false;
+    size_t separator = base[base_len - 1] == '/' ? 0 : 1;
+    if (base_len + separator + leaf_len + 1 > out_size)
+        return false;
+    memcpy(out, base, base_len);
+    if (separator)
+        out[base_len++] = '/';
+    memcpy(out + base_len, leaf, leaf_len + 1);
+    return true;
+}
+
 static void open_folder_details(const BrowserEntry *entry) {
     detail_mode = entry->is_homebrew ? 1 : 2;
-    snprintf(detail_path, sizeof(detail_path), "%s", entry->path);
-    snprintf(detail_title, sizeof(detail_title), "%s", entry->name);
+    memcpy(detail_path, entry->path, strlen(entry->path) + 1);
+    snprintf(detail_title, sizeof(detail_title), "%.127s", entry->name);
     if (detail_mode == 1) {
         char meta_path[PATH_SIZE];
-        snprintf(meta_path, sizeof(meta_path), "%s/meta.xml", entry->path);
+        if (!join_path(meta_path, sizeof(meta_path), entry->path, "meta.xml")) {
+            snprintf(detail_line1, sizeof(detail_line1), "Path is too long.");
+            return;
+        }
         read_xml_tag(meta_path, "coder", detail_line1, sizeof(detail_line1));
         read_xml_tag(meta_path, "version", detail_line2, sizeof(detail_line2));
         read_xml_tag(meta_path, "short_description", detail_line3, sizeof(detail_line3));
         read_xml_tag(meta_path, "long_description", detail_line4, sizeof(detail_line4));
     } else {
         char manifest_path[PATH_SIZE];
-        snprintf(manifest_path, sizeof(manifest_path), "%s/project.json", entry->path);
+        if (!join_path(manifest_path, sizeof(manifest_path), entry->path, "project.json")) {
+            snprintf(detail_line1, sizeof(detail_line1), "Path is too long.");
+            return;
+        }
         read_json_string(manifest_path, "project_name", detail_line1, sizeof(detail_line1));
         read_json_string(manifest_path, "created_utc", detail_line2, sizeof(detail_line2));
         read_json_string(manifest_path, "status", detail_line3, sizeof(detail_line3));
@@ -447,8 +471,8 @@ static bool has_file(const char *folder, const char *name) {
     struct stat st;
     size_t length = strlen(folder);
     if (length == 0 || length + strlen(name) + 2 >= sizeof(p)) return false;
-    snprintf(p, sizeof(p), "%s%s%s", folder,
-             folder[length-1] == '/' ? "" : "/", name);
+    if (!join_path(p, sizeof(p), folder, name))
+        return false;
     return stat(p, &st) == 0 && !S_ISDIR(st.st_mode);
 }
 
@@ -570,8 +594,8 @@ static void scan_directory(void) {
         item = &entries[entry_count];
         memset(item, 0, sizeof(*item));
         snprintf(item->name, sizeof(item->name), "%s", de->d_name);
-        snprintf(item->path, sizeof(item->path), "%s%s%s", current_path,
-                 current_path[strlen(current_path)-1] == '/' ? "" : "/", de->d_name);
+        if (!join_path(item->path, sizeof(item->path), current_path, de->d_name))
+            continue;
         item->is_dir = stat(item->path, &st) == 0 && S_ISDIR(st.st_mode);
         if (item->is_dir) {
             item->is_project = has_file(item->path, "project.json");
@@ -1309,10 +1333,12 @@ int main(int argc, char **argv) {
         } else if (detail_mode) {
             if (down & WPAD_BUTTON_A) {
                 char executable[PATH_SIZE];
-                if (has_file(detail_path, "boot.dol"))
-                    snprintf(executable, sizeof(executable), "%s/boot.dol", detail_path);
-                else
-                    snprintf(executable, sizeof(executable), "%s/boot.elf", detail_path);
+                if (!join_path(executable, sizeof(executable), detail_path,
+                               has_file(detail_path, "boot.dol") ? "boot.dol" : "boot.elf")) {
+                    snprintf(export_status, sizeof(export_status), "Homebrew path is too long.");
+                    draw_ui();
+                    continue;
+                }
 
                 snprintf(selected_target, sizeof(selected_target), "%s",
                          forwarder_relative_path(executable));
