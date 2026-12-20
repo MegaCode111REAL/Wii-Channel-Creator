@@ -100,18 +100,59 @@ void Menu_DrawImgCut(const u8 *img, int width, int height, int format,
                          scaleX, scaleY, alpha, x1, x2, y1, y2);
 }
 
-extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y,
-                                     f32 scaleX, f32 scaleY, u8 alpha)
-{
-    if (!texture || !texture->data || texture->w == 0 || texture->h == 0 ||
-        texture->tilew == 0 || texture->tileh == 0 ||
-        scaleX <= 0.0f || scaleY <= 0.0f || alpha == 0)
-        return;
+extern "C" void wcc_log_render_diagnostic(int severity, const char *message);
 
-    /* Use GRRLIB's 2D renderer here. The old raw GX path configured a texture
-     * and emitted vertices without loading the 2D projection/model-view
-     * matrices, so the HOME artwork and Wii pointer could be clipped or
-     * rendered off-screen depending on the preceding GX state. */
+extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y,
+                                      f32 scaleX, f32 scaleY, u8 alpha)
+{
+    static const GRRLIB_texImg *reported[32];
+    static unsigned reported_count = 0;
+    if (!texture) {
+        static bool null_reported = false;
+        if (!null_reported) {
+            null_reported = true;
+            wcc_log_render_diagnostic(1, "wcc_gui_draw_texture received a NULL texture");
+        }
+        return;
+    }
+    if (!texture->data || texture->w == 0 || texture->h == 0 ||
+        texture->tilew == 0 || texture->tileh == 0) {
+        bool seen = false;
+        for (unsigned i = 0; i < reported_count; ++i)
+            if (reported[i] == texture) seen = true;
+        if (!seen && reported_count < 32) {
+            reported[reported_count++] = texture;
+            char message[192];
+            snprintf(message, sizeof(message),
+                     "invalid texture %p data=%p size=%ux%u tile=%ux%u format=%u",
+                     (const void *)texture, texture->data,
+                     (unsigned)texture->w, (unsigned)texture->h,
+                     (unsigned)texture->tilew, (unsigned)texture->tileh,
+                     (unsigned)texture->format);
+            wcc_log_render_diagnostic(2, message);
+        }
+        return;
+    }
+    if (scaleX <= 0.0f || scaleY <= 0.0f || alpha == 0) {
+        wcc_log_render_diagnostic(1, "texture draw skipped because scale or alpha is zero");
+        return;
+    }
+    bool seen = false;
+    for (unsigned i = 0; i < reported_count; ++i)
+        if (reported[i] == texture) seen = true;
+    if (!seen && reported_count < 32) {
+        reported[reported_count++] = texture;
+        char message[192];
+        snprintf(message, sizeof(message),
+                 "texture ready %p size=%ux%u tile=%ux%u format=%u draw=%.1f,%.1f scale=%.2f,%.2f",
+                 (const void *)texture, (unsigned)texture->w, (unsigned)texture->h,
+                 (unsigned)texture->tilew, (unsigned)texture->tileh,
+                 (unsigned)texture->format, x, y, scaleX, scaleY);
+        wcc_log_render_diagnostic(0, message);
+    }
+
+    /* GRRLIB's 2D renderer supplies the projection/model-view state required
+       by the HOME artwork and pointer. */
     GRRLIB_DrawImg(x, y, texture, 0.0f, scaleX, scaleY,
                    RGBA(255, 255, 255, alpha));
 }
