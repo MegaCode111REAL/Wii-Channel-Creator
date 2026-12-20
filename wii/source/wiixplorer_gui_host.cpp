@@ -43,9 +43,9 @@ extern "C" void wcc_draw_home_menu_overlay(void);
 extern "C" void wcc_draw_home_menu_button(int index);
 extern "C" void wcc_draw_home_menu_foreground(void);
 extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 color, const char *text);
-extern "C" extern "C" void wcc_gui_draw_rect(float x, float y, float width, float height, u32 rgba, int filled);
+extern "C" void wcc_gui_draw_rect(float x, float y, float width, float height, u32 rgba, int filled);
 extern "C" void wcc_gui_draw_circle(float x, float y, float radius, u32 rgba);
-extern "C" extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y, f32 scaleX, f32 scaleY, u8 alpha);
+extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y, f32 scaleX, f32 scaleY, u8 alpha);
 extern "C" void wcc_draw_panel(int x, int y, int width, int height);
 extern "C" void wcc_draw_header_background(void);
 
