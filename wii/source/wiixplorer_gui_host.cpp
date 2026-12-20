@@ -8,7 +8,6 @@
  * WiiXplorer GUI portions retain their upstream GPL-3.0-or-later notices.
  */
 #include <grrlib.h>
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "GUI/gui_frame.h"
@@ -48,9 +47,13 @@ static void wcc_draw_raw_texture(const u8 *image, int texWidth, int texHeight,
                                  float angle, float scaleX, float scaleY,
                                  u8 alpha, int x1, int x2, int y1, int y2)
 {
+    GRRLIB_texImg texture;
+    (void)z;
     if (!image || texWidth <= 0 || texHeight <= 0 ||
-        x2 <= x1 || y2 <= y1 || scaleX <= 0 || scaleY <= 0)
+        x2 <= x1 || y2 <= y1 || scaleX <= 0.0f || scaleY <= 0.0f ||
+        alpha == 0)
         return;
+
     if (x1 < 0) x1 = 0;
     if (y1 < 0) y1 = 0;
     if (x2 > texWidth) x2 = texWidth;
@@ -58,53 +61,19 @@ static void wcc_draw_raw_texture(const u8 *image, int texWidth, int texHeight,
     if (x2 <= x1 || y2 <= y1)
         return;
 
-    if (format == GX_TF_RGBA8)
-        DCFlushRange((void *)image, (u32)texWidth * (u32)texHeight * 4u);
-    GX_InvalidateTexAll();
-    GXTexObj tex;
-    GX_InitTexObj(&tex, (void *)image, texWidth, texHeight,
-                  format, GX_CLAMP, GX_CLAMP, GX_FALSE);
-    GX_LoadTexObj(&tex, GX_TEXMAP0);
-    GX_SetNumChans(1);
-    GX_SetNumTexGens(1);
-    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
-    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
-    GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-    GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
-    GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-    GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-    GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+    memset(&texture, 0, sizeof(texture));
+    texture.w = (u32)texWidth;
+    texture.h = (u32)texHeight;
+    texture.tilew = (u32)texWidth;
+    texture.tileh = (u32)texHeight;
+    texture.format = (u32)format;
+    texture.data = (void *)image;
 
-    const float cropW = (float)(x2 - x1);
-    const float cropH = (float)(y2 - y1);
-    const float drawW = cropW * scaleX;
-    const float drawH = cropH * scaleY;
-    const float centerX = x + drawW * 0.5f;
-    const float centerY = y + drawH * 0.5f;
-    const float radians = angle * 0.017453292519943295f;
-    const float cs = cosf(radians);
-    const float sn = sinf(radians);
-    const float u0 = (float)x1 / (float)texWidth;
-    const float u1 = (float)x2 / (float)texWidth;
-    const float v0 = (float)y1 / (float)texHeight;
-    const float v1 = (float)y2 / (float)texHeight;
-    const float px[4] = {-drawW * 0.5f, drawW * 0.5f, drawW * 0.5f, -drawW * 0.5f};
-    const float py[4] = {-drawH * 0.5f, -drawH * 0.5f, drawH * 0.5f, drawH * 0.5f};
-    const float tu[4] = {u0, u1, u1, u0};
-    const float tv[4] = {v0, v0, v1, v1};
-
-    GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
-    for (int i = 0; i < 4; ++i) {
-        const float rx = px[i] * cs - py[i] * sn;
-        const float ry = px[i] * sn + py[i] * cs;
-        GX_Position3f32(centerX + rx, centerY + ry, z);
-        GX_Color4u8(255, 255, 255, alpha);
-        GX_TexCoord2f32(tu[i], tv[i]);
-    }
-    GX_End();
+    /* Reuse GRRLIB's configured 2D projection and texture state. */
+    GRRLIB_DrawPart(x, y, (f32)x1, (f32)y1,
+                    (f32)(x2 - x1), (f32)(y2 - y1),
+                    &texture, angle, scaleX, scaleY,
+                    RGBA(255, 255, 255, alpha));
 }
 
 void Menu_DrawImg(const u8 *img, int width, int height, int format,
