@@ -14,7 +14,7 @@ This is the graphical Wii-side channel-project exporter. Its root frame, element
 
 - After choosing the Homebrew target, browse the device filesystem and select a .app file.
 - The app checks for IMET metadata and a U8 archive, reads the English IMET title when available, and uses that title to suggest an output filename.
-- The default output path is <device root>/wads/<channel title>.app.
+- The default output path is <device root>/projects/<channel title>.app.
 - Select the output-path field to edit it with the on-screen Wii keyboard. The app creates missing parent folders before writing.
 - The app detects an original Wii or Wii U vWii. Press **1** on the creation screen to switch the target manually.
 - Press **A** to export the banner app and its forwarder-target manifest.
