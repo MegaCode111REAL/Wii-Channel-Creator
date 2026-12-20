@@ -36,6 +36,7 @@ void wcc_gui_init(void);
 void wcc_gui_update(void);
 void wcc_gui_draw(void);
 void wcc_gui_shutdown(void);
+void wcc_draw_screen_content(void);
 #ifdef __cplusplus
 }
 #endif
@@ -661,7 +662,7 @@ static void handle_home_menu_input(u32 down, WPADData *wd) {
         activate_home_menu_selection();
 }
 
-static void draw_ui(void) {
+void wcc_draw_screen_content(void) {
     int i, end;
     GRRLIB_FillScreen(C_BG);
 
@@ -781,6 +782,9 @@ static void draw_ui(void) {
         GRRLIB_DrawImg(wd->ir.x - 12.0f, wd->ir.y - 10.0f,
                        wii_cursor, 0, 0.5f, 0.5f, C_WHITE);
     }
+}
+
+static void draw_ui(void) {
     wcc_gui_update();
     wcc_gui_draw();
     GRRLIB_Render();
