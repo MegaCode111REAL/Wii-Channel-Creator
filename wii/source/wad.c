@@ -231,7 +231,6 @@ const char *wad_inject_banner(uint8_t **wad_ptr, uint32_t *wad_size,
     if (banner_index < 0)
         return "forwarder template has no IMET/U8 banner content";
 
-    uint8_t *banner_record = old.tmd + 0x1E4 + (uint32_t)banner_index * CONTENT_RECORD;
     uint32_t new_stored = align_to(app_size, BLOCK);
     uint32_t new_stride = align_to(new_stored, WAD_ALIGN);
 
