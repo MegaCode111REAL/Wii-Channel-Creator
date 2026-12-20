@@ -24,7 +24,7 @@ A modified installable WAD requires the correct forwarder content and valid titl
 
 ## HOME menu
 
-Press **HOME** to open the WiiXplorer-inspired HOME overlay. The top and bottom artwork files are 768×112 pixels and use WiiXplorer's original left-aligned x=0 placement, extending beyond the 640×480 viewport. The 88×344 Wii Remote artwork is positioned at y=120 so it remains fully visible. The normal Wii pointer is drawn above the overlay.
+Press **HOME** to open the WiiXplorer-inspired HOME overlay. The top and bottom artwork files are 768×112 pixels and use WiiXplorer's original left-aligned x=0 placement, extending beyond the 640×480 viewport. The 88×344 Wii Remote artwork uses WiiXplorer's original bottom alignment and y offset (rendered at y=368 on a 480px screen). The normal Wii pointer is drawn above the overlay.
 
 ## Build
 
