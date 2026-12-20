@@ -493,8 +493,19 @@ extern "C" void wcc_gui_update(void)
 
 extern "C" void wcc_gui_draw(void)
 {
-    if (wccRootFrame)
+    if (wccRootFrame) {
         wccRootFrame->Draw();
+        return;
+    }
+
+    /* Keep the application usable if allocating the GUI frame failed. */
+    wcc_draw_header_background();
+    wcc_draw_screen_content();
+    wcc_draw_home_menu_overlay();
+    wcc_draw_home_menu_button(0);
+    wcc_draw_home_menu_button(1);
+    wcc_draw_home_menu_button(2);
+    wcc_draw_home_menu_foreground();
 }
 
 extern "C" void wcc_gui_shutdown(void)
