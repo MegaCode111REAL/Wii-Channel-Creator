@@ -310,7 +310,7 @@ class Creator:
             reachable = index <= self.step and not self.busy
             item = tk.Frame(track, bg=BG, cursor="hand2" if reachable else "")
             item.pack(side="left", expand=True, fill="x")
-            line = tk.Frame(item, bg=BLUE if complete or active else "#c5dce7", height=3)
+            line = tk.Frame(item, bg=BLUE if complete else "#c5dce7", height=3)
             line.pack(fill="x", pady=(0, 9))
             dot_row = tk.Frame(item, bg=BG)
             dot_row.pack()
