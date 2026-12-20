@@ -9,8 +9,44 @@
 
 static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
+static GuiElement *wccBrowseButton = 0;
+static GuiElement *wccAboutButton = 0;
 
 extern "C" void wcc_draw_screen_content(void);
+
+
+class WccNavigationButton : public GuiElement {
+    const char *label;
+public:
+    WccNavigationButton(int x, int y, int width, const char *text)
+        : label(text) {
+        SetPosition(x, y);
+        SetSize(width, 30);
+        SetSelectable(true);
+        SetClickable(true);
+    }
+    void SetActive(bool active) {
+        SetState(active ? STATE_SELECTED : STATE_DEFAULT);
+    }
+    void Draw() {
+        if (!IsVisible())
+            return;
+        const bool active = (GetState() == STATE_SELECTED);
+        const int x = GetLeft();
+        const int y = GetTop();
+        const float scale = GetScale();
+        const int w = (int)(GetWidth() * scale);
+        const int h = (int)(GetHeight() * scale);
+        const int left = x - (w - GetWidth()) / 2;
+        const int top = y - (h - GetHeight()) / 2;
+        const u32 fill = active ? RGBA(0, 119, 184, 255) : RGBA(247, 253, 255, 255);
+        const u32 ink = active ? RGBA(255, 255, 255, 255) : RGBA(0, 75, 125, 255);
+        GRRLIB_Rectangle(left, top, w, h, RGBA(160, 207, 231, 255), 1);
+        GRRLIB_Rectangle(left + 1, top + 1, w - 2, h - 2, fill, 1);
+        GRRLIB_PrintfSystemFont(left + 10, top + 8, label, 12, ink);
+        UpdateEffects();
+    }
+};
 
 class WccScreenElement : public GuiElement {
 public:
@@ -40,6 +76,18 @@ void wcc_gui_init(void)
     wccRootFrame->SetPosition(0, 0);
     wccScreenElement = new WccScreenElement();
     wccRootFrame->Append(wccScreenElement);
+    wccBrowseButton = new WccNavigationButton(430, 18, 82, "BROWSE");
+    wccAboutButton = new WccNavigationButton(520, 18, 96, "ABOUT");
+    wccRootFrame->Append(wccBrowseButton);
+    wccRootFrame->Append(wccAboutButton);
+}
+
+void wcc_gui_set_active_tab(int tab)
+{
+    if (wccBrowseButton)
+        static_cast<WccNavigationButton *>(wccBrowseButton)->SetActive(tab == 0);
+    if (wccAboutButton)
+        static_cast<WccNavigationButton *>(wccAboutButton)->SetActive(tab == 1);
 }
 
 void wcc_gui_update(void)
@@ -60,6 +108,14 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    if (wccRootFrame && wccBrowseButton)
+        wccRootFrame->Remove(wccBrowseButton);
+    if (wccRootFrame && wccAboutButton)
+        wccRootFrame->Remove(wccAboutButton);
+    delete wccBrowseButton;
+    delete wccAboutButton;
+    wccBrowseButton = 0;
+    wccAboutButton = 0;
     delete wccScreenElement;
     wccScreenElement = 0;
     delete wccRootFrame;
