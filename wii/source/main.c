@@ -28,6 +28,7 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
+#include <stdarg.h>
 
 /* WiiXplorer GUI framework lifecycle, hosted by WCC. */
 #ifdef __cplusplus
@@ -93,6 +94,28 @@ static char selected_app_file[PATH_SIZE] = "";
 static char selected_app_title[128] = "";
 static char output_wad_path[PATH_SIZE] = "";
 static int console_target = -1; /* -1 unknown, 0 Wii, 1 vWii */
+
+static FILE *wcc_log_file = NULL;
+static int wcc_pointer_was_valid = 0;
+
+static void wcc_log(const char *format, ...) {
+    va_list args;
+    if (!wcc_log_file || !format) return;
+    va_start(args, format);
+    vfprintf(wcc_log_file, format, args);
+    va_end(args);
+    fputc('\n', wcc_log_file);
+    fflush(wcc_log_file);
+}
+
+static void wcc_log_init(void) {
+    wcc_log_file = fopen("sd:/wcc.log", "a");
+    if (!wcc_log_file) wcc_log_file = fopen("usb1:/wcc.log", "a");
+    if (wcc_log_file) {
+        wcc_log("\n=== Wii Channel Creator session ===");
+        wcc_log("Logging to removable storage; build %s", WCC_DEFAULT_VERSION);
+    }
+}
 
 static char export_status[192] = "Choose a Wii/vWii target and create a forwarder WAD from the selected banner .app.";
 static char preview_path[PATH_SIZE] = "";
@@ -646,8 +669,10 @@ static void scan_directory(void) {
     struct stat st;
     entry_count = selected = scroll_offset = 0;
     scan_truncated = false;
+    wcc_log("scan: path=%s hidden=%d", current_path, show_hidden ? 1 : 0);
     dir = opendir(current_path);
     if (!dir) {
+        wcc_log("scan failed: path=%s errno=%d", current_path, errno);
         snprintf(status_text, sizeof(status_text), "Cannot open %.100s", current_path);
         return;
     }
@@ -677,6 +702,7 @@ static void scan_directory(void) {
     qsort(entries, entry_count, sizeof(BrowserEntry), compare_entries);
     snprintf(status_text, sizeof(status_text), "%d items%s", entry_count,
              scan_truncated ? " (more items not shown)" : "");
+    wcc_log("scan complete: path=%s entries=%d truncated=%d", current_path, entry_count, scan_truncated ? 1 : 0);
 }
 
 static void go_up(void) {
@@ -702,7 +728,8 @@ static void switch_device(void) {
 }
 
 static void enter_selected(void) {
-    if (entry_count <= 0) return;
+    if (entry_count <= 0 || selected < 0 || selected >= entry_count) return;
+    wcc_log("activate: index=%d name=%s path=%s dir=%d", selected, entries[selected].name, entries[selected].path, entries[selected].is_dir ? 1 : 0);
     if (entries[selected].is_dir) {
         if (app_picker_mode) {
             snprintf(current_path, sizeof(current_path), "%s", entries[selected].path);
@@ -1271,15 +1298,17 @@ void wcc_draw_screen_content(void) {
 static void draw_wii_pointer_overlay(void) {
     WPADData *wd = WPAD_Data(0);
     if (wd && wd->ir.valid) {
-        if (wii_cursor && wii_cursor->data) {
-            wcc_gui_draw_texture(wii_cursor, wd->ir.x - 12.0f, wd->ir.y - 10.0f,
-                                 0.5f, 0.5f, 255);
-        } else {
+        {
             const int x = (int)wd->ir.x;
             const int y = (int)wd->ir.y;
-            wcc_gui_draw_rect(x - 1, y - 10, 3, 21, RGBA(255, 255, 255, 255), 1);
-            wcc_gui_draw_rect(x - 10, y - 1, 21, 3, RGBA(255, 255, 255, 255), 1);
-            wcc_gui_draw_rect(x, y, 1, 1, RGBA(0, 55, 95, 255), 1);
+            /* High-contrast crosshair remains visible if the cursor PNG fails. */
+            if (wii_cursor && wii_cursor->data)
+                wcc_gui_draw_texture(wii_cursor, x - 12.0f, y - 10.0f, 0.75f, 0.75f, 255);
+            wcc_gui_draw_rect(x - 2, y - 13, 5, 27, RGBA(8, 35, 55, 255), 1);
+            wcc_gui_draw_rect(x - 13, y - 2, 27, 5, RGBA(8, 35, 55, 255), 1);
+            wcc_gui_draw_rect(x - 1, y - 11, 3, 23, RGBA(70, 220, 255, 255), 1);
+            wcc_gui_draw_rect(x - 11, y - 1, 23, 3, RGBA(70, 220, 255, 255), 1);
+            wcc_gui_draw_circle(x, y, 4, RGBA(255, 255, 255, 255));
         }
     }
 }
@@ -1337,10 +1366,7 @@ static void pointer_action(float x, float y) {
     if (active_tab == 1) return;
     if (y >= LIST_TOP && y < LIST_BOTTOM) {
         row = (int)((y - LIST_TOP) / ROW_H) + scroll_offset;
-        if (row >= 0 && row < entry_count) {
-            selected = row;
-            enter_selected();
-        }
+        if (row >= 0 && row < entry_count) selected = row;
     }
 }
 
@@ -1365,6 +1391,7 @@ int main(int argc, char **argv) {
 
     console_target = detect_console_target();
     storage_ready = fatInitDefault();
+    if (storage_ready) wcc_log_init();
     if (!storage_ready) {
         snprintf(status_text, sizeof(status_text), "Storage init failed. Check FAT32 SD/USB.");
     } else {
@@ -1379,6 +1406,8 @@ int main(int argc, char **argv) {
     }
 
     if (storage_ready) {
+        wcc_log("startup: storage ready; cursor=%p", (void*)wii_cursor);
+        if (wii_cursor) wcc_log("cursor texture: %ux%u format=%u", (unsigned)wii_cursor->w, (unsigned)wii_cursor->h, (unsigned)wii_cursor->format);
         static const char *const update_files[] = {
             "boot.dol", "meta.xml", "icon.png", "version.txt", NULL
         };
@@ -1455,6 +1484,14 @@ int main(int argc, char **argv) {
         }
 
         if (down & WPAD_BUTTON_HOME) {
+            wcc_log("HOME opened: top=%p top_over=%p bottom=%p bottom_over=%p button=%p close=%p remote=%p battery=%p battery_bar=%p cursor=%p",
+                    (void*)hm_top, (void*)hm_top_over, (void*)hm_bottom, (void*)hm_bottom_over,
+                    (void*)hm_button, (void*)hm_close, (void*)hm_wiimote, (void*)hm_battery,
+                    (void*)hm_battery_bar, (void*)wii_cursor);
+            if (hm_top) wcc_log("HOME top: %ux%u fmt=%u", (unsigned)hm_top->w, (unsigned)hm_top->h, (unsigned)hm_top->format);
+            if (hm_bottom) wcc_log("HOME bottom: %ux%u fmt=%u", (unsigned)hm_bottom->w, (unsigned)hm_bottom->h, (unsigned)hm_bottom->format);
+            if (hm_button) wcc_log("HOME button: %ux%u fmt=%u", (unsigned)hm_button->w, (unsigned)hm_button->h, (unsigned)hm_button->format);
+            if (hm_wiimote) wcc_log("HOME remote: %ux%u fmt=%u", (unsigned)hm_wiimote->w, (unsigned)hm_wiimote->h, (unsigned)hm_wiimote->format);
             home_menu_open = true;
             home_menu_closing = false;
             home_menu_anim = 0;
@@ -1540,15 +1577,22 @@ int main(int argc, char **argv) {
                 begin_app_template_picker();
             }
         } else if (!preview_active && active_tab == 0) {
-            if ((down & WPAD_BUTTON_UP) && selected > 0) selected--;
-            if ((down & WPAD_BUTTON_DOWN) && selected + 1 < entry_count) selected++;
+            /* Pointer hover and D-pad operate on the same persistent selection. */
+            if (wd && wd->ir.valid && wd->ir.x >= 28 && wd->ir.x < 612 &&
+                wd->ir.y >= LIST_TOP && wd->ir.y < LIST_BOTTOM) {
+                int hover_row = (int)((wd->ir.y - LIST_TOP) / ROW_H) + scroll_offset;
+                if (hover_row >= 0 && hover_row < entry_count) selected = hover_row;
+            }
+            if ((down & WPAD_BUTTON_UP) && entry_count > 0)
+                selected = selected <= 0 ? entry_count - 1 : selected - 1;
+            if ((down & WPAD_BUTTON_DOWN) && entry_count > 0)
+                selected = selected + 1 >= entry_count ? 0 : selected + 1;
             if (selected < scroll_offset) scroll_offset = selected;
             if (selected >= scroll_offset + VISIBLE_ROWS)
                 scroll_offset = selected - VISIBLE_ROWS + 1;
 
-            if (wd && wd->ir.valid && (down & WPAD_BUTTON_A)) {
-                pointer_action(wd->ir.x, wd->ir.y);
-            } else if (down & WPAD_BUTTON_A) {
+            if (down & WPAD_BUTTON_A) {
+                /* A always activates the highlighted item, independent of IR position. */
                 enter_selected();
             }
             if (down & WPAD_BUTTON_PLUS) {
@@ -1581,6 +1625,8 @@ int main(int argc, char **argv) {
     if (hm_battery) GRRLIB_FreeTexture(hm_battery);
     if (hm_battery_bar) GRRLIB_FreeTexture(hm_battery_bar);
     if (wii_cursor) GRRLIB_FreeTexture(wii_cursor);
+    wcc_log("shutdown: clean exit");
+    if (wcc_log_file) { fclose(wcc_log_file); wcc_log_file = NULL; }
     GRRLIB_Exit();
     return 0;
 }
