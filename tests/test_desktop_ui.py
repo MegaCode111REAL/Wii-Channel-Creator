@@ -33,6 +33,24 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn("f\"{length}/42 characters\"", source)
         self.assertIn('counter_label.configure(fg="#b04444" if length > 42 else MUTED)', source)
 
+    def test_build_feedback_names_the_active_processing_stage(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        for stage in (
+            "Preparing project folder",
+            "Extracting banner frames",
+            "Encoding Wii banner animation",
+            "Preparing channel icon",
+            "Encoding channel sound",
+            "Packaging channel banner content",
+        ):
+            with self.subTest(stage=stage):
+                self.assertIn(stage, source)
+
+    def test_build_button_is_reenabled_after_success(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn('self.build_button.configure(state="normal")', source)
+        self.assertIn('self.status.set("Build complete · " + project.name)', source)
+
     def test_keyboard_navigation_cannot_bypass_validation_or_busy_state(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
         self.assertIn("self._next()", source)
