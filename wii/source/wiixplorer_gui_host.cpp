@@ -23,6 +23,7 @@ static GuiElement *wccTitleLabel = 0;
 static GuiElement *wccSubtitleLabel = 0;
 static GuiElement *wccStatusLabel = 0;
 static GuiElement *wccHelpLabel = 0;
+static GuiElement *wccFooterPanel = 0;
 static GuiText *wccTransientTextRenderer = 0;
 static GuiElement *wccPreviewImage = 0;
 static GuiElement *wccBrowserRows[9] = { 0 };
@@ -260,6 +261,22 @@ public:
     }
 };
 
+
+class WccFooterPanel : public GuiElement {
+public:
+    WccFooterPanel() {
+        SetPosition(0, 430);
+        SetSize(640, 50);
+    }
+    void Draw() {
+        if (!IsVisible())
+            return;
+        GRRLIB_Rectangle(0, 430, 640, 50, RGBA(255, 255, 255, 255), 1);
+        GRRLIB_Rectangle(0, 430, 640, 2, RGBA(160, 207, 231, 255), 1);
+        UpdateEffects();
+    }
+};
+
 class WccTextElement : public GuiText {
     char text[256];
     u32 color;
@@ -411,6 +428,8 @@ void wcc_gui_init(void)
     wccSwitchConsoleButton = new WccActionButton(238, 382, 160, "SWITCH CONSOLE (1)", false);
     wccRootFrame->Append(wccCreateButton);
     wccRootFrame->Append(wccSwitchConsoleButton);
+    wccFooterPanel = new WccFooterPanel();
+    wccRootFrame->Append(wccFooterPanel);
     wccTitleLabel = new WccTextElement(24, 14, 23, RGBA(255, 255, 255, 255), "Wii Channel Creator");
     wccSubtitleLabel = new WccTextElement(25, 43, 11, RGBA(224, 246, 255, 255), "FORWARDER TARGET SELECT");
     wccStatusLabel = new WccTextElement(24, 444, 12, RGBA(91, 123, 142, 255), "");
@@ -519,6 +538,8 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    if (wccRootFrame && wccFooterPanel)
+        wccRootFrame->Remove(wccFooterPanel);
     if (wccRootFrame && wccContentPanel)
         wccRootFrame->Remove(wccContentPanel);
     if (wccRootFrame && wccBrowserPanel)
@@ -566,6 +587,8 @@ void wcc_gui_shutdown(void)
     wccScrollBar = 0;
     delete wccPreviewImage;
     wccPreviewImage = 0;
+    delete wccFooterPanel;
+    wccFooterPanel = 0;
     delete wccTitleLabel;
     delete wccSubtitleLabel;
     delete wccStatusLabel;
