@@ -22,6 +22,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -215,30 +216,49 @@ static u32 read_be32(const unsigned char *p) {
            ((u32)p[2] << 8) | (u32)p[3];
 }
 
-/* Validate the U8 header and root node table rather than accepting a magic
- * byte sequence that merely happens to occur somewhere in the .app. */
-static bool valid_u8_archive_at(const unsigned char *archive, size_t available) {
+/* Validate the U8 archive by reading each bounded structure from the file.
+ * Never trust offsets from the archive to index a small stack buffer. */
+static bool valid_u8_archive_file(FILE *file, long file_size, long archive_offset) {
+    unsigned char archive_header[0x20];
+    unsigned char root_node[12];
     u32 root_offset, header_size, data_offset, root_type, root_count;
     unsigned long long table_end;
-    if (!archive || available < 0x20 ||
-        read_be32(archive) != 0x55AA382D)
+    long remaining;
+
+    if (!file || archive_offset < 0 || archive_offset > file_size)
+        return false;
+    remaining = file_size - archive_offset;
+    if (remaining < (long)sizeof(archive_header) ||
+        fseek(file, archive_offset, SEEK_SET) != 0 ||
+        fread(archive_header, 1, sizeof(archive_header), file) != sizeof(archive_header))
+        return false;
+    if (read_be32(archive_header) != 0x55AA382D)
         return false;
 
-    root_offset = read_be32(archive + 4);
-    header_size = read_be32(archive + 8);
-    data_offset = read_be32(archive + 12);
+    root_offset = read_be32(archive_header + 4);
+    header_size = read_be32(archive_header + 8);
+    data_offset = read_be32(archive_header + 12);
     if (root_offset < 0x20 || header_size < 12 ||
-        root_offset > available || header_size > available - root_offset ||
-        data_offset < root_offset + header_size || data_offset > available)
+        root_offset > (u32)remaining ||
+        header_size > (u32)remaining - root_offset ||
+        data_offset < root_offset + header_size ||
+        data_offset > (u32)remaining)
         return false;
 
-    root_type = read_be32(archive + root_offset);
-    root_count = read_be32(archive + root_offset + 8);
+    if ((unsigned long long)archive_offset + root_offset > (unsigned long long)LONG_MAX ||
+        fseek(file, archive_offset + (long)root_offset, SEEK_SET) != 0 ||
+        fread(root_node, 1, sizeof(root_node), file) != sizeof(root_node))
+        return false;
+
+    root_type = read_be32(root_node);
+    root_count = read_be32(root_node + 8);
     table_end = (unsigned long long)root_offset +
                 (unsigned long long)root_count * 12ULL;
     if ((root_type >> 24) != 1 || (root_type & 0x00FFFFFF) != 0 ||
-        root_count == 0 || table_end > (unsigned long long)root_offset + header_size)
+        root_count == 0 ||
+        table_end > (unsigned long long)root_offset + header_size)
         return false;
+
     return true;
 }
 
@@ -248,10 +268,12 @@ static bool is_valid_channel_app(const char *path) {
     size_t got;
     long file_size;
     bool has_imet = false, has_u8 = false;
+
     if (!path || !has_suffix(path, ".app"))
         return false;
     file = fopen(path, "rb");
-    if (!file) return false;
+    if (!file)
+        return false;
     if (fseek(file, 0, SEEK_END) != 0 ||
         (file_size = ftell(file)) < 0x100 ||
         fseek(file, 0, SEEK_SET) != 0) {
@@ -259,20 +281,26 @@ static bool is_valid_channel_app(const char *path) {
         return false;
     }
     got = fread(header, 1, sizeof(header), file);
-    fclose(file);
-    if (got < 0x100) return false;
+    if (ferror(file) || got < 0x100) {
+        fclose(file);
+        return false;
+    }
 
     has_imet = (got >= 0x44 && !memcmp(header + 0x40, "IMET", 4)) ||
                (got >= 0x84 && !memcmp(header + 0x80, "IMET", 4));
-    if (!has_imet) return false;
+    if (!has_imet) {
+        fclose(file);
+        return false;
+    }
 
-    for (size_t i = 0x100; i + 0x20 <= got; ++i) {
+    for (size_t i = 0x100; i + 4 <= got; ++i) {
         if (read_be32(header + i) == 0x55AA382D &&
-            valid_u8_archive_at(header + i, (size_t)file_size - i)) {
+            valid_u8_archive_file(file, file_size, (long)i)) {
             has_u8 = true;
             break;
         }
     }
+    fclose(file);
     return has_u8;
 }
 
