@@ -40,6 +40,7 @@ void wcc_gui_set_active_tab(int tab);
 void wcc_gui_set_footer(const char *status, const char *help);
 void wcc_gui_set_browser_row(int slot, const char *label, int kind, int selected, int visible);
 void wcc_draw_screen_content(void);
+void wcc_draw_home_menu_overlay(void);
 #ifdef __cplusplus
 }
 #endif
@@ -560,6 +561,11 @@ static void draw_home_menu_overlay(void) {
 
 }
 
+void wcc_draw_home_menu_overlay(void) {
+    if (home_menu_open)
+        draw_home_menu_overlay();
+}
+
 static void close_home_menu(void) {
     if (!home_menu_open || home_menu_closing) return;
     home_menu_closing = true;
@@ -750,7 +756,6 @@ void wcc_draw_screen_content(void) {
     GRRLIB_Rectangle(0, 430, 640, 50, C_WHITE, 1);
     GRRLIB_Rectangle(0, 430, 640, 2, C_BORDER, 1);
 
-    if (home_menu_open) draw_home_menu_overlay();
 
 }
 
