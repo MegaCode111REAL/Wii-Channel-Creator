@@ -19,6 +19,14 @@ Python 3.10+ and Tkinter are required. FFmpeg is supplied by the `imageio-ffmpeg
 
 The desktop application generates `meta/banner.bin`, `meta/icon.bin`, `meta/sound.bin`, and the IMET/U8 `00000000.app` banner-content file. That `.app` contains the channel's banner, icon, sound and title metadata. It is the input to the Wii app, not a WAD and not the Wii app's output.
 
+### Desktop wizard controls and feedback
+
+- Click any completed step in the progress row to return to it; future steps stay locked until validation succeeds.
+- `Alt+Left` / `Ctrl+Left` or `Escape` goes back. `Alt+Right` / `Ctrl+Right` advances after validation.
+- File pickers show whether a selected file exists. The optional audio step has a **Clear** control.
+- The channel-title field shows its 42-character limit. The output-folder field indicates whether the folder exists or will be created.
+- During a build, the status line reports the current processing stage.
+
 ## Intended Wii workflow
 
 1. Desktop: build the channel assets and generate `00000000.app`.
