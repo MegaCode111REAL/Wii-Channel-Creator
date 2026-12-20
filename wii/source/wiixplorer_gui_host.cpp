@@ -9,6 +9,7 @@
 
 static GuiFrame *wccRootFrame = 0;
 static GuiElement *wccScreenElement = 0;
+static GuiElement *wccHomeMenuLayer = 0;
 static GuiElement *wccBrowseButton = 0;
 static GuiElement *wccAboutButton = 0;
 static GuiElement *wccTitleLabel = 0;
@@ -18,6 +19,7 @@ static GuiElement *wccHelpLabel = 0;
 static GuiElement *wccBrowserRows[9] = { 0 };
 
 extern "C" void wcc_draw_screen_content(void);
+extern "C" void wcc_draw_home_menu_overlay(void);
 
 
 class WccNavigationButton : public GuiElement {
@@ -144,6 +146,20 @@ public:
     }
 };
 
+
+class WccHomeMenuElement : public GuiElement {
+public:
+    WccHomeMenuElement() {
+        SetSize(640, 480);
+        SetPosition(0, 0);
+    }
+    void Draw() {
+        if (IsVisible())
+            wcc_draw_home_menu_overlay();
+        UpdateEffects();
+    }
+};
+
 class WccScreenElement : public GuiElement {
 public:
     WccScreenElement() {
@@ -187,6 +203,8 @@ void wcc_gui_init(void)
     wccRootFrame->Append(wccSubtitleLabel);
     wccRootFrame->Append(wccStatusLabel);
     wccRootFrame->Append(wccHelpLabel);
+    wccHomeMenuLayer = new WccHomeMenuElement();
+    wccRootFrame->Append(wccHomeMenuLayer);
 }
 
 void wcc_gui_set_active_tab(int tab)
@@ -232,6 +250,8 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    if (wccRootFrame && wccHomeMenuLayer)
+        wccRootFrame->Remove(wccHomeMenuLayer);
     for (int i = 0; i < 9; ++i) {
         if (wccRootFrame && wccBrowserRows[i])
             wccRootFrame->Remove(wccBrowserRows[i]);
@@ -257,6 +277,8 @@ void wcc_gui_shutdown(void)
     wccAboutButton = 0;
     delete wccScreenElement;
     wccScreenElement = 0;
+    delete wccHomeMenuLayer;
+    wccHomeMenuLayer = 0;
     delete wccRootFrame;
     wccRootFrame = 0;
 }
