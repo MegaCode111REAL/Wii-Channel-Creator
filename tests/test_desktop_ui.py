@@ -28,6 +28,8 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn("Optional · banner audio will be used when available.", source)
         self.assertIn('row, text="Clear", style="Wii.TButton"', source)
         self.assertIn('variable.set(""), refresh_selection()', source)
+        self.assertIn("browse_button.configure(command=choose_and_refresh)", source)
+        self.assertNotIn("for child in row.winfo_children()", source)
 
     def test_title_field_has_live_wii_title_length_counter(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
