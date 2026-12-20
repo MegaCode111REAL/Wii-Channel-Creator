@@ -131,7 +131,7 @@ class WiiUiRegressionTests(unittest.TestCase):
     def test_browser_header_matches_the_active_screen(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         self.assertIn('preview_active ? "PREVIEW"', main)
-        self.assertIn('app_picker_mode ? "A SELECT  B BACK"', main)
+        self.assertIn('app_picker_mode ? "A SELECT  B BACK  + HIDDEN"', main)
         self.assertIn('"This folder could not be opened."', main)
         self.assertIn('"Check that SD/USB storage is connected and FAT32 formatted."', main)
 
