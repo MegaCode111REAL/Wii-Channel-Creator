@@ -140,11 +140,13 @@ public:
 
 
 class WccContentPanel : public GuiElement {
+    int mode;
 public:
-    WccContentPanel() {
+    WccContentPanel() : mode(0) {
         SetVisible(false);
     }
-    void SetMode(int mode) {
+    void SetMode(int nextMode) {
+        mode = nextMode;
         if (mode == 1) {
             SetPosition(22, 91);
             SetSize(596, 324);
@@ -153,13 +155,25 @@ public:
             SetPosition(22, 94);
             SetSize(596, 300);
             SetVisible(true);
+        } else if (mode == 3) {
+            SetPosition(22, 91);
+            SetSize(596, 324);
+            SetVisible(true);
         } else {
             SetVisible(false);
         }
     }
     void Draw() {
-        if (IsVisible())
+        if (!IsVisible())
+            return;
+        if (mode == 3) {
+            GRRLIB_Rectangle(GetLeft(), GetTop(), GetWidth(), GetHeight(),
+                             RGBA(255, 255, 255, 255), 1);
+            GRRLIB_Rectangle(GetLeft(), GetTop(), GetWidth(), GetHeight(),
+                             RGBA(160, 207, 231, 255), 0);
+        } else {
             wcc_draw_panel(GetLeft(), GetTop(), GetWidth(), GetHeight());
+        }
         UpdateEffects();
     }
 };
