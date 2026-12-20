@@ -927,13 +927,14 @@ void wcc_draw_screen_content(void) {
         draw_wrapped_text(42, 320, 11, C_TEXT,
                           selected_app_file[0] ? selected_app_file : "No .app selected",
                           82, 2);
-        draw_text(42, 350, 12, C_MUTED, "Output WAD path");
-        /* Keep the editable path in the left column so it cannot cover the
-           action buttons on the right. */
-        draw_wrapped_text(42, 368, 11, C_BLUE,
-                          output_wad_path[0] ? output_wad_path : "Not set",
-                          48, 2);
-        draw_wrapped_text(42, 410, 10, C_MUTED, wad_status, 58, 1);
+        draw_text(350, 266, 12, C_MUTED, "OUTPUT WAD PATH - SELECT TO EDIT");
+        /* Clearly outlined editable field in the right column. */
+        GRRLIB_Rectangle(346, 284, 270, 58, C_BORDER, 1);
+        GRRLIB_Rectangle(349, 287, 264, 52, C_WHITE, 1);
+        draw_wrapped_text(358, 300, 11, C_BLUE,
+                          output_wad_path[0] ? output_wad_path : "Tap here to choose a save path",
+                          43, 2);
+        draw_wrapped_text(42, 410, 10, C_MUTED, wad_status, 92, 1);
     } else if (preview_active && preview_texture) {
         draw_text(38, 103, 15, C_NAVY, "Image preview");
         draw_text(38, 126, 10, C_MUTED, preview_path);
@@ -1035,6 +1036,10 @@ static void draw_ui(void) {
 
 static void pointer_action(float x, float y) {
     int row;
+    if (creation_mode && x >= 346 && x <= 616 && y >= 284 && y <= 342) {
+        wcc_gui_keyboard_open(output_wad_path);
+        return;
+    }
     if (y >= 18 && y <= 48 && x >= 430 && x <= 616) {
         active_tab = (x >= 520) ? 1 : 0;
         return;
@@ -1196,7 +1201,11 @@ int main(int argc, char **argv) {
         }
 
         if (creation_mode) {
-            if (down & WPAD_BUTTON_A) {
+            if ((down & WPAD_BUTTON_A) && wd && wd->ir.valid &&
+                wd->ir.x >= 346 && wd->ir.x <= 616 &&
+                wd->ir.y >= 284 && wd->ir.y <= 342) {
+                wcc_gui_keyboard_open(output_wad_path);
+            } else if (down & WPAD_BUTTON_A) {
                 const char *error = create_forwarder_wad();
                 if (error)
                     snprintf(wad_status, sizeof(wad_status), "WAD creation failed: %.150s", error);
