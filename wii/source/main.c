@@ -461,6 +461,10 @@ static bool valid_export_path(const char *path) {
     return true;
 }
 
+int wcc_validate_output_wad_path(const char *path) {
+    return path && has_suffix(path, ".wad") && valid_export_path(path) ? 1 : 0;
+}
+
 static const char *create_forwarder_wad(void) {
     if (!target_selected || !selected_target[0])
         return "Select a Homebrew executable first.";
