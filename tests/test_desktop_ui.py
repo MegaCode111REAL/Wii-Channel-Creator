@@ -51,6 +51,18 @@ class DesktopUiRegressionTests(unittest.TestCase):
         self.assertIn('self.build_button.configure(state="normal")', source)
         self.assertIn('self.status.set("Build complete · " + project.name)', source)
 
+    def test_output_folder_has_live_status_and_file_path_guard(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("def refresh_output_status(_event=None):", source)
+        self.assertIn("New output folder will be created when you build.", source)
+        self.assertIn("This path exists but is not a folder.", source)
+        self.assertIn("The selected output path is a file, not a folder.", source)
+        self.assertIn("output_browse.configure(command=choose_output_and_refresh)", source)
+
+    def test_wizard_shortcuts_leave_text_cursor_navigation_alone(self):
+        source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
+        self.assertIn('isinstance(event.widget, tk.Entry) and event.keysym in ("Left", "Right")', source)
+
     def test_keyboard_navigation_cannot_bypass_validation_or_busy_state(self):
         source = (ROOT / "desktop" / "main.py").read_text(encoding="utf-8")
         self.assertIn("self._next()", source)
