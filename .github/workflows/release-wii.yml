@@ -7,6 +7,7 @@ on:
       - "v*"
     paths:
       - "wii/**"
+      - "tests/test_wad_safety.py"
       - "libwiiupdate"
       - "scripts/make_hbb_icon.py"
       - ".github/workflows/release-wii.yml"
