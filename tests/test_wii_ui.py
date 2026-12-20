@@ -53,6 +53,7 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("wcc_gui_draw_texture(wii_cursor, x - 20.0f, y - 6.0f", pointer)
         self.assertIn("0.5f, 0.5f, 255", pointer)
         self.assertIn("RGBA(70, 220, 255, 255)", pointer)
+        self.assertEqual(png_dimensions(ROOT / "wii" / "data" / "wii_pointer.png"), (96, 96))
 
     def test_diagnostics_and_high_contrast_pointer_exist(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
