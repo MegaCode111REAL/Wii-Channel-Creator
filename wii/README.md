@@ -1,6 +1,6 @@
 # Wii Channel Creator — Wii homebrew app
 
-This is the graphical Wii-side forwarder-channel creator. The current interface is an original WiiXplorer-inspired design built with GRRLIB and a small host layer for selected WiiXplorer GUI classes. It is not a complete migration to WiiXplorer's original GUI renderer.
+This is the graphical Wii-side channel-project exporter. The current interface is an original WiiXplorer-inspired design built with GRRLIB and a small host layer for selected WiiXplorer GUI classes. It is not a complete migration to WiiXplorer's original GUI renderer.
 
 ## Select a Homebrew app
 
@@ -14,16 +14,14 @@ This is the graphical Wii-side forwarder-channel creator. The current interface 
 
 - After choosing the Homebrew target, browse the device filesystem and select a .app file.
 - The app checks for IMET metadata and a U8 archive, reads the English IMET title when available, and uses that title to suggest an output filename.
-- The default output path is <device root>/wads/<channel title>.wad.
+- The default output path is <device root>/wads/<channel title>.app.
 - Select the output-path field to edit it with the on-screen Wii keyboard. The app creates missing parent folders before writing.
 - The app detects an original Wii or Wii U vWii. Press **1** on the creation screen to switch the target manually.
-- Press **A** to create the selected console's forwarder WAD.
+- Press **A** to export the banner app and its forwarder-target manifest.
 
 **Project export:** the selected `.app` is validated as IMET/U8 banner content and copied to the chosen `.app` output path. A companion `.app.txt` manifest records the selected Wii/vWii target and Homebrew executable path. This is a reusable channel project export, not an installable WAD.
 
 The Wii app does not forge title signatures, retarget signed WADs, install channels, or write to NAND. The desktop WAD tools can inspect WAD section layouts and assemble exact user-supplied sections without changing signatures. A modified installable WAD requires a legitimate signing process and authorized signing credentials.
-
-The WAD templates are extracted during CI from the checked-in Empty Slot Creator homebrew binary. Its GPL-3.0-or-later WAD retargeting and IOS AES/SHA-1 implementation are adapted with attribution in source/wad.c and source/crypto_wii.c.
 
 ## HOME menu
 
@@ -37,7 +35,7 @@ The HOME artwork is included under data/wiixplorer/ and embedded into the execut
 
 The release workflow builds GRRLIB and the application with the devkitPPC Wii toolchain.
 
-For a local build, run the template extraction step first:
+For a local build, run:
 
 ```sh
 make -C wii clean all
@@ -48,7 +46,7 @@ Output: wii/boot.dol.
 ## Controls
 
 - D-pad Up/Down: select entries
-- A: open a folder / inspect an app / select the forwarder target / choose a .app / create the WAD
+- A: open a folder / inspect an app / select the project target / choose a .app / export the project
 - B: go up one folder or return to the previous screen
 - 1 or −: switch SD/USB in the browser; switch Wii/vWii on the creation screen with **1**
 - +: toggle hidden files
