@@ -139,6 +139,14 @@ class WiiUiRegressionTests(unittest.TestCase):
         self.assertIn("No file will be written", main)
         self.assertNotIn("Press A to create the forwarder WAD.", main)
 
+    def test_pointer_is_the_final_draw_layer(self):
+        main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
+        start = main.index("static void draw_ui(void)")
+        end = main.index("int main(int argc, char **argv)", start)
+        draw = main[start:end]
+        self.assertLess(draw.index("wcc_gui_draw();"), draw.index("draw_wii_pointer_overlay();"))
+        self.assertLess(draw.index("draw_wii_pointer_overlay();"), draw.index("GRRLIB_Render();"))
+
     def test_home_artwork_is_not_covered_by_opaque_fallbacks(self):
         main = (ROOT / "wii" / "source" / "main.c").read_text(encoding="utf-8")
         button_start = main.index("static void draw_home_menu_button(int index)")
