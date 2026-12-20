@@ -26,6 +26,7 @@ static GuiElement *wccHelpLabel = 0;
 static GuiText *wccTransientTextRenderer = 0;
 static GuiElement *wccPreviewImage = 0;
 static GuiElement *wccBrowserRows[9] = { 0 };
+static GuiElement *wccScrollBar = 0;
 
 extern "C" void wcc_draw_screen_content(void);
 extern "C" void wcc_draw_home_menu_overlay(void);
@@ -131,6 +132,32 @@ public:
     }
 };
 
+
+
+class WccBrowserScrollBar : public GuiElement {
+    int count;
+    int offset;
+public:
+    WccBrowserScrollBar() : count(0), offset(0) {
+        SetPosition(609, 158);
+        SetSize(5, 235);
+        SetVisible(false);
+    }
+    void SetData(int itemCount, int scrollOffset) {
+        count = itemCount;
+        offset = scrollOffset;
+        SetVisible(count > 9);
+    }
+    void Draw() {
+        if (!IsVisible())
+            return;
+        const int barHeight = 235 * 9 / count;
+        const int barY = 158 + (235 - barHeight) * offset / (count - 9);
+        GRRLIB_Rectangle(610, 158, 3, 235, RGBA(232, 247, 253, 255), 1);
+        GRRLIB_Rectangle(609, barY, 5, barHeight, RGBA(0, 139, 205, 255), 1);
+        UpdateEffects();
+    }
+};
 
 class WccPreviewImage : public GuiImage {
     GRRLIB_texImg *texture;
@@ -292,6 +319,8 @@ void wcc_gui_init(void)
     wccRootFrame->Append(wccScreenElement);
     wccPreviewImage = new WccPreviewImage();
     wccRootFrame->Append(wccPreviewImage);
+    wccScrollBar = new WccBrowserScrollBar();
+    wccRootFrame->Append(wccScrollBar);
     for (int i = 0; i < 9; ++i) {
         wccBrowserRows[i] = new WccBrowserRow(i);
         wccRootFrame->Append(wccBrowserRows[i]);
@@ -347,6 +376,12 @@ void wcc_gui_set_active_tab(int tab)
         static_cast<WccNavigationButton *>(wccAboutButton)->SetActive(tab == 1);
 }
 
+void wcc_gui_set_scrollbar(int count, int offset)
+{
+    if (wccScrollBar)
+        static_cast<WccBrowserScrollBar *>(wccScrollBar)->SetData(count, offset);
+}
+
 void wcc_gui_set_browser_row(int slot, const char *label, int kind,
                              int selected, int visible)
 {
@@ -393,6 +428,8 @@ void wcc_gui_shutdown(void)
 {
     if (wccRootFrame && wccScreenElement)
         wccRootFrame->Remove(wccScreenElement);
+    if (wccRootFrame && wccScrollBar)
+        wccRootFrame->Remove(wccScrollBar);
     if (wccRootFrame && wccPreviewImage)
         wccRootFrame->Remove(wccPreviewImage);
     if (wccRootFrame && wccHomeMenuLayer)
@@ -426,6 +463,8 @@ void wcc_gui_shutdown(void)
     if (wccRootFrame && wccHelpLabel) wccRootFrame->Remove(wccHelpLabel);
     delete wccTransientTextRenderer;
     wccTransientTextRenderer = 0;
+    delete wccScrollBar;
+    wccScrollBar = 0;
     delete wccPreviewImage;
     wccPreviewImage = 0;
     delete wccTitleLabel;
