@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "GUI/gui_frame.h"
+#include "GUI/gui_trigger.h"
 #include "GUI/gui_text.h"
 #include "GUI/gui_image.h"
 #include "GUI/VideoOperations/video.h"
@@ -83,7 +84,7 @@ static void wcc_draw_raw_texture(const u8 *image, int texWidth, int texHeight,
     GX_LoadTexObj(&tex, GX_TEXMAP0);
     GX_SetNumChans(1);
     GX_SetNumTexGens(1);
-    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TEX0, GX_IDENTITY);
+    GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
     GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
     GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
@@ -328,8 +329,9 @@ public:
             const int count = RowLength(row);
             for (int column = 0; column < count; ++column) {
                 const int x = starts[row] + column * widths[row];
+                char keyLabel[2] = { rows[row][column], 0 };
                 DrawKey(x, yPositions[row], widths[row] - 5, 38,
-                        rows[row][column], row == selectedRow &&
+                        keyLabel, row == selectedRow &&
                         column == selectedColumn);
             }
         }
