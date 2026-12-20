@@ -542,11 +542,6 @@ static void draw_home_menu_overlay(void) {
         }
     }
 
-    if (pointer_valid && alpha > 180) {
-        GRRLIB_Circle(pointer->ir.x, pointer->ir.y, 9,
-                      RGBA(255, 255, 255, 230), 1);
-        GRRLIB_Circle(pointer->ir.x, pointer->ir.y, 5, C_BLUE, 1);
-    }
 }
 
 static void close_home_menu(void) {
