@@ -98,15 +98,28 @@ class RoundedEntry(tk.Frame):
             bg=WHITE, fg=TEXT, insertbackground=NAVY,
         )
         self.window = self.canvas.create_window(8, 22, anchor="w", window=self.entry)
+        self.focused = False
         self.canvas.bind("<Configure>", self._redraw)
+        self.entry.bind("<FocusIn>", self._focus_in, add="+")
+        self.entry.bind("<FocusOut>", self._focus_out, add="+")
 
-    def _redraw(self, event):
-        width, height = max(1, event.width), max(1, event.height)
+    def _focus_in(self, _event=None):
+        self.focused = True
+        self._redraw()
+
+    def _focus_out(self, _event=None):
+        self.focused = False
+        self._redraw()
+
+    def _redraw(self, event=None):
+        width = max(1, event.width if event else self.canvas.winfo_width())
+        height = max(1, event.height if event else self.canvas.winfo_height())
         self.canvas.delete("field-border")
         self.canvas.create_polygon(
-            *_rounded_points(1, 1, width - 2, height - 2, 5),
-            smooth=True, splinesteps=12, fill=WHITE, outline=BLUE,
-            width=2, tags="field-border",
+            *_rounded_points(1, 1, width - 2, height - 2, 6),
+            smooth=True, splinesteps=12, fill=WHITE,
+            outline=FOCUS if self.focused else BORDER,
+            width=2 if self.focused else 1, tags="field-border",
         )
         self.canvas.tag_lower("field-border")
         self.canvas.coords(self.window, 9, height / 2)
@@ -248,22 +261,6 @@ class Creator:
             footer, text="Advanced WAD tools…", style="Wii.TButton",
             command=self._open_tools,
         ).pack(side="right")
-
-    def _animate_scanlines(self):
-        """Move very subtle, crisp scan lines upward through the header."""
-        if not self.header.winfo_exists():
-            return
-        width = max(1, self.header.winfo_width())
-        height = max(1, self.header.winfo_height())
-        self.header.delete("scanline")
-        offset = (-self.scan_phase) % 8
-        for y in range(offset, height, 8):
-            self.header.create_line(
-                0, y, width, y, fill="#315d70", width=1, tags="scanline",
-            )
-        self.header.tag_lower("scanline")
-        self.scan_phase = (self.scan_phase + 1) % 8
-        self.root.after(100, self._animate_scanlines)
 
     def _draw_step_bar(self):
         for child in self.step_bar.winfo_children():
