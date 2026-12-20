@@ -19,11 +19,9 @@ This is the graphical Wii-side forwarder-channel creator. The current interface 
 - The app detects an original Wii or Wii U vWii. Press **1** on the creation screen to switch the target manually.
 - Press **A** to create the selected console's forwarder WAD.
 
-**Custom banner integration:** the selected `.app` file is read and validated as IMET/U8 banner content. During WAD creation, the Wii app locates the template's banner-content entry, replaces it with the selected file, updates its content size and SHA-1 record, rebuilds the encrypted content section and updates the TMD metadata signature. The forwarder executable and other template content are preserved. The output filename is based on the selected banner's English IMET title when available.
+**Project export:** the selected `.app` is validated as IMET/U8 banner content and copied to the chosen `.app` output path. A companion `.app.txt` manifest records the selected Wii/vWii target and Homebrew executable path. This is a reusable channel project export, not an installable WAD.
 
-The WAD uses modified channel metadata signatures. Whether a particular console/installer accepts the resulting package depends on that environment; the app does not install the WAD or modify NAND.
-
-The WAD is not installed by this app. The app does not write to NAND. Use appropriate care and only install WADs you trust.
+The Wii app does not forge title signatures, retarget signed WADs, install channels, or write to NAND. The desktop WAD tools can inspect WAD section layouts and assemble exact user-supplied sections without changing signatures. A modified installable WAD requires a legitimate signing process and authorized signing credentials.
 
 The WAD templates are extracted during CI from the checked-in Empty Slot Creator homebrew binary. Its GPL-3.0-or-later WAD retargeting and IOS AES/SHA-1 implementation are adapted with attribution in source/wad.c and source/crypto_wii.c.
 
@@ -37,12 +35,11 @@ The HOME artwork is included under data/wiixplorer/ and embedded into the execut
 
 ## Build
 
-The release workflow extracts wii.wad and vwii.wad from apps-2/emptyslot/boot.dol, then embeds them as C arrays using devkitPro's bin2o. It builds GRRLIB and the application with the devkitPPC Wii toolchain.
+The release workflow builds GRRLIB and the application with the devkitPPC Wii toolchain.
 
 For a local build, run the template extraction step first:
 
 ```sh
-python scripts/extract_forwarder_templates.py --input apps-2/emptyslot/boot.dol --output wii/data
 make -C wii clean all
 ```
 
