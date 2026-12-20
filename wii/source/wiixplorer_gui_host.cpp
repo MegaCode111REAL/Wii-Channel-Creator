@@ -341,7 +341,7 @@ void wcc_gui_shutdown(void)
 }
 
 
-void wcc_gui_draw_text(int x, int y, unsigned size, u32 rgba, const char *value)
+extern "C" void wcc_gui_draw_text(int x, int y, unsigned size, u32 rgba, const char *value)
 {
     static GuiText *renderer = 0;
     if (!renderer)
