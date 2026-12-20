@@ -383,14 +383,14 @@ class Creator:
                 relief="solid", bd=1,
             )
             title_field.pack(fill="x", ipady=8, pady=(0, 4))
-            title_counter = tk.StringVar(value=f"{len(self.title.get())}/42 characters")
+            title_counter = tk.StringVar(value=f"{len(self.title.get().strip())}/42 characters")
             counter_label = tk.Label(
                 self.card, textvariable=title_counter, bg=WHITE, fg=MUTED,
                 font=(FONT, 9),
             )
             counter_label.pack(anchor="e", pady=(0, 12))
             def update_title_counter(_event=None):
-                length = len(self.title.get())
+                length = len(self.title.get().strip())
                 title_counter.set(f"{length}/42 characters")
                 counter_label.configure(fg="#b04444" if length > 42 else MUTED)
             title_field.entry.bind("<KeyRelease>", update_title_counter)
