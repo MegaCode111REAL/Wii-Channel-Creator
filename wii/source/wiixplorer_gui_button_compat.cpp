@@ -41,6 +41,43 @@ void GuiButton::Init()
     clickable = true;
 }
 
+/*
+ * WiiXplorer button ownership/configuration helpers. The WCC renderer keeps
+ * its own Draw/Update overrides, but these setters retain the normal
+ * WiiXplorer parent-child relationships so the keyboard can use GuiButton.
+ */
+#include "GUI/gui_image.h"
+#include "GUI/gui_text.h"
+
+void GuiButton::SetImage(GuiImage *img)
+{
+    image = img;
+    if (img) img->SetParent(this);
+}
+
+void GuiButton::SetImageOver(GuiImage *img)
+{
+    imageOver = img;
+    if (img) img->SetParent(this);
+}
+
+void GuiButton::SetLabel(GuiText *txt, int index)
+{
+    if (index < 0 || index >= 3)
+        return;
+    label[index] = txt;
+    if (txt) txt->SetParent(this);
+}
+
+void GuiButton::SetTrigger(GuiTrigger *t)
+{
+    if (!trigger[0]) trigger[0] = t;
+    else if (!trigger[1]) trigger[1] = t;
+    else if (!trigger[2]) trigger[2] = t;
+    else if (!trigger[3]) trigger[3] = t;
+    else trigger[0] = t;
+}
+
 /* Safe defaults for the base vtable; screen-specific widgets override these. */
 void GuiButton::SetBounds(iRect bounds)
 {
