@@ -919,6 +919,11 @@ static void draw_file_icon(int x, int y, int kind, bool selected_row) {
         wcc_gui_draw_rect(x + 1, y + 2, 21, 17, RGBA(92, 177, 145, 255), 1);
         wcc_gui_draw_circle(x + 7, y + 7, 2, C_WHITE);
         wcc_gui_draw_rect(x + 4, y + 13, 14, 4, C_WHITE, 1);
+    } else if (kind == 5) { /* executable */
+        wcc_gui_draw_rect(x + 3, y + 1, 17, 20, RGBA(225, 243, 232, 255), 1);
+        wcc_gui_draw_rect(x + 6, y + 5, 10, 2, RGBA(43, 139, 102, 255), 1);
+        wcc_gui_draw_rect(x + 6, y + 10, 10, 2, RGBA(43, 139, 102, 255), 1);
+        wcc_gui_draw_rect(x + 6, y + 15, 7, 2, RGBA(43, 139, 102, 255), 1);
     } else {
         wcc_gui_draw_rect(x + 3, y + 1, 16, 20, RGBA(232, 240, 245, 255), 1);
         wcc_gui_draw_rect(x + 6, y + 6, 10, 2, ink, 1);
@@ -1413,7 +1418,12 @@ void wcc_draw_screen_content(void) {
                 wcc_gui_draw_rect(28, y, 584, ROW_H - 1,
                                   RGBA(247, 251, 253, 255), 1);
             snprintf(label, sizeof(label), "%.88s", entries[index].name);
-            draw_file_icon(38, y + 2, entries[index].is_dir ? 1 : (app_picker_mode && has_suffix(entries[index].name, ".app")) ? 2 : has_suffix(entries[index].name, ".png") ? 3 : 4, index == selected);
+            const int icon_kind = entries[index].is_dir ? 1 :
+                (app_picker_mode && has_suffix(entries[index].name, ".app")) ? 2 :
+                has_suffix(entries[index].name, ".png") ? 3 :
+                (has_suffix(entries[index].name, ".dol") ||
+                 has_suffix(entries[index].name, ".elf")) ? 5 : 4;
+            draw_file_icon(38, y + 2, icon_kind, index == selected);
             draw_text(66, y + 6, 12,
                       index == selected ? C_NAVY : C_TEXT, label);
             if (index == selected)
@@ -1675,7 +1685,8 @@ int main(int argc, char **argv) {
         if (down & WPAD_BUTTON_1) {
             if (creation_mode) {
                 console_target = console_target == 0 ? 1 : 0;
-                snprintf(export_status, sizeof(export_status), "Ready to create a %s forwarder WAD.",
+                snprintf(export_status, sizeof(export_status),
+                         "%s selected. WAD export is not available in this build.",
                          console_target ? "vWii" : "Wii");
             } else if (!detail_mode && !preview_active && active_tab == 0) {
                 switch_device();
