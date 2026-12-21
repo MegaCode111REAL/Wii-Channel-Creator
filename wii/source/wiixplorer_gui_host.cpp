@@ -141,14 +141,52 @@ extern "C" void wcc_gui_draw_texture(GRRLIB_texImg *texture, f32 x, f32 y,
     bool seen = false;
     for (unsigned i = 0; i < reported_count; ++i)
         if (reported[i] == texture) seen = true;
-    if (!seen && reported_count < 32) {
-        reported[reported_count++] = texture;
+    if (!seen) {
+        /*
+         * PNG/texture decoders write these buffers on the CPU. GX samples them
+         * through the data cache, so publish the complete tiled allocation
+         * before the first draw. Flushing only w*h can leave the padded tile
+         * rows stale (and makes apparently-valid images render blank or partial).
+         */
+        const u32 pixels = texture->tilew * texture->tileh;
+        u32 byte_count = 0;
+        switch (texture->format) {
+            case GX_TF_RGBA8:
+                byte_count = pixels * 4u;
+                break;
+            case GX_TF_RGB565:
+            case GX_TF_RGB5A3:
+            case GX_TF_IA8:
+            case GX_TF_CI14X2:
+                byte_count = pixels * 2u;
+                break;
+            case GX_TF_I8:
+            case GX_TF_IA4:
+            case GX_TF_CI8:
+                byte_count = pixels;
+                break;
+            case GX_TF_I4:
+            case GX_TF_CI4:
+            case GX_TF_CMPR:
+                byte_count = (pixels + 1u) / 2u;
+                break;
+            default:
+                wcc_log_render_diagnostic(1, "unknown texture format; cache flush skipped");
+                break;
+        }
+        if (byte_count > 0) {
+            DCFlushRange(texture->data, byte_count);
+            GX_InvalidateTexAll();
+        }
+        if (reported_count < 32)
+            reported[reported_count++] = texture;
         char message[192];
         snprintf(message, sizeof(message),
-                 "texture ready %p size=%ux%u tile=%ux%u format=%u draw=%.1f,%.1f scale=%.2f,%.2f",
+                 "texture ready %p size=%ux%u tile=%ux%u format=%u cache=%lu draw=%.1f,%.1f scale=%.2f,%.2f",
                  (const void *)texture, (unsigned)texture->w, (unsigned)texture->h,
                  (unsigned)texture->tilew, (unsigned)texture->tileh,
-                 (unsigned)texture->format, x, y, scaleX, scaleY);
+                 (unsigned)texture->format, (unsigned long)byte_count,
+                 x, y, scaleX, scaleY);
         wcc_log_render_diagnostic(0, message);
     }
 
